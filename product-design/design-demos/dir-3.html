@@ -1,0 +1,4321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>中华印刷 · PrintAI — 光感 Bento 指挥舱 · PrintOS Command</title>
+<style>
+  :root {
+    --bg-canvas: #080A0F;
+    --bg-surface: #11151E;
+    --bg-surface-2: #161C28;
+    --bg-overlay: rgba(16, 21, 32, 0.84);
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+
+    --text-primary: #F4F6FB;
+    --text-secondary: #B8C2D4;
+    --text-muted: #93A0B7;
+
+    /* HeroUI Electric Blue */
+    --primary: #006FEE;
+    --primary-bright: #338EF7;
+    --primary-soft: rgba(0, 111, 238, 0.16);
+    --primary-glow: rgba(0, 111, 238, 0.34);
+
+    /* Print Swatch Spectrum */
+    --swatch-pine: #10B981;
+    --swatch-pine-soft: rgba(16, 185, 129, 0.16);
+    --swatch-cinnabar: #F31260;
+    --swatch-cinnabar-soft: rgba(243, 18, 96, 0.16);
+    --swatch-amber: #F5A524;
+    --swatch-amber-soft: rgba(245, 165, 36, 0.16);
+    --swatch-ultra: #3B82F6;
+    --swatch-ultra-soft: rgba(59, 130, 246, 0.16);
+
+    --radius-card: 18px;
+    --radius-field: 12px;
+    --radius-pill: 9999px;
+    --font-sans: "PingFang SC", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-image:
+      radial-gradient(920px 420px at 26% -8%, rgba(0, 111, 238, 0.14), transparent 64%),
+      radial-gradient(640px 360px at 84% 4%, rgba(16, 185, 129, 0.07), transparent 62%);
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button, input, select {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+
+  /* Custom subtle scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  /* App Shell */
+  .app-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 16px 14px;
+    gap: 12px;
+    max-width: 1680px;
+    margin: 0 auto;
+  }
+
+  @media (min-width: 1240px) {
+    .app-shell {
+      height: 100vh;
+      overflow: hidden;
+    }
+  }
+
+  /* Floating HeroUI Glass Navbar */
+  .top-nav {
+    height: 60px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 0 16px;
+    background: rgba(15, 19, 29, 0.82);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(0, 0, 0, 0.42);
+    position: relative;
+    z-index: 30;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #006FEE 0%, #3B82F6 60%, #10B981 100%);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 18px rgba(0, 111, 238, 0.42);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .brand-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--primary-bright);
+    background: var(--primary-soft);
+    border: 1px solid rgba(0, 111, 238, 0.34);
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+  }
+
+  /* Portal Segmented Switch */
+  .portal-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    background: rgba(8, 10, 15, 0.78);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    gap: 4px;
+  }
+
+  .portal-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .portal-btn:hover {
+    color: var(--text-primary);
+  }
+
+  .portal-btn.active {
+    background: var(--primary);
+    color: #FFFFFF;
+    box-shadow: 0 0 20px var(--primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--swatch-cinnabar);
+    color: #FFFFFF;
+  }
+
+  .portal-btn.active .count-pill {
+    background: rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+  }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Role Switcher */
+  .role-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    background: rgba(8, 10, 15, 0.72);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+  }
+
+  .role-btn {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .role-btn:hover {
+    color: var(--text-primary);
+  }
+
+  .role-btn.active {
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  /* Live Sync Event Pill */
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    max-width: 290px;
+    padding: 0 13px;
+    border-radius: var(--radius-pill);
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.34);
+    color: #6EE7B7;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.22s ease;
+  }
+
+  .sync-pill:hover {
+    background: rgba(16, 185, 129, 0.2);
+    transform: translateY(-1px);
+  }
+
+  .sync-pill.alert-blue {
+    background: rgba(0, 111, 238, 0.18);
+    border-color: rgba(51, 142, 247, 0.5);
+    color: #93C5FD;
+    box-shadow: 0 0 18px rgba(0, 111, 238, 0.28);
+  }
+
+  .sync-pill.alert-amber {
+    background: rgba(245, 165, 36, 0.16);
+    border-color: rgba(245, 165, 36, 0.45);
+    color: #FCD34D;
+  }
+
+  .sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+    box-shadow: 0 0 10px currentColor;
+    animation: pulse-dot 2s infinite;
+  }
+
+  .sync-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.84); }
+  }
+
+  /* Bento Card Foundation */
+  .bento-card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.036) 0%, rgba(17, 21, 30, 0.96) 28%, var(--bg-surface) 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 34px rgba(0, 0, 0, 0.34);
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .bento-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 20px auto 20px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.34), rgba(255, 255, 255, 0.22), transparent);
+    pointer-events: none;
+  }
+
+  .bento-card:hover {
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .bento-card.flash-glow {
+    animation: card-flash 0.9s ease;
+  }
+
+  @keyframes card-flash {
+    0% { box-shadow: 0 0 0 0 rgba(0, 111, 238, 0.6), inset 0 1px 0 rgba(255,255,255,0.2); border-color: var(--primary-bright); }
+    55% { box-shadow: 0 0 28px 2px rgba(0, 111, 238, 0.42), inset 0 1px 0 rgba(255,255,255,0.2); border-color: var(--primary-bright); }
+    100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 34px rgba(0, 0, 0, 0.34); border-color: var(--border-subtle); }
+  }
+
+  /* HeroUI Chips & Buttons */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .chip-neutral {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: var(--text-secondary);
+  }
+
+  .chip-blue {
+    background: var(--primary-soft);
+    border-color: rgba(0, 111, 238, 0.36);
+    color: #7BB7FF;
+  }
+
+  .chip-pine {
+    background: var(--swatch-pine-soft);
+    border-color: rgba(16, 185, 129, 0.36);
+    color: #6EE7B7;
+  }
+
+  .chip-amber {
+    background: var(--swatch-amber-soft);
+    border-color: rgba(245, 165, 36, 0.38);
+    color: #FCD34D;
+  }
+
+  .chip-cinnabar {
+    background: var(--swatch-cinnabar-soft);
+    border-color: rgba(243, 18, 96, 0.4);
+    color: #FDA4AF;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: var(--radius-field);
+    background: linear-gradient(180deg, #1680FF 0%, #006FEE 100%);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0, 111, 238, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .btn-primary:hover {
+    background: linear-gradient(180deg, #2D8CFF 0%, #0A77F5 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(0, 111, 238, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-pine {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: var(--radius-field);
+    background: linear-gradient(180deg, #16C68C 0%, #0E9F6E 100%);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .btn-pine:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .btn-flat {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: var(--radius-field);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .btn-flat:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  .btn-flat-blue {
+    background: var(--primary-soft);
+    border-color: rgba(0, 111, 238, 0.38);
+    color: #7BB7FF;
+  }
+
+  .btn-flat-blue:hover {
+    background: rgba(0, 111, 238, 0.26);
+    color: #FFFFFF;
+  }
+
+  /* Main View Containers */
+  .view-panel {
+    flex: 1;
+    min-height: 0;
+    display: none;
+  }
+
+  .view-panel.active {
+    display: flex;
+  }
+
+  /* =========================================================
+     CLIENT PORTAL: Left 66% Bento Stage + Right 34% AI Copilot
+     ========================================================= */
+  .client-layout {
+    width: 100%;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .client-stage {
+    flex: 0 0 66%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .client-copilot {
+    flex: 1;
+    min-width: 340px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: linear-gradient(180deg, rgba(20, 26, 39, 0.92) 0%, rgba(13, 17, 26, 0.96) 100%);
+  }
+
+  @media (max-width: 1239px) {
+    .client-layout {
+      flex-direction: column;
+    }
+    .client-stage {
+      flex: none;
+      width: 100%;
+    }
+    .client-copilot {
+      min-width: 0;
+      min-height: 520px;
+    }
+  }
+
+  /* Stage Mode Switcher Bar */
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .segmented-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(17, 21, 30, 0.88);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+  }
+
+  .seg-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .seg-tab:hover {
+    color: var(--text-primary);
+  }
+
+  .seg-tab.active {
+    background: rgba(0, 111, 238, 0.2);
+    color: #93C5FD;
+    border: 1px solid rgba(0, 111, 238, 0.42);
+    box-shadow: 0 0 16px rgba(0, 111, 238, 0.2);
+  }
+
+  .tab-dot-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--primary);
+    color: #FFFFFF;
+  }
+
+  .stage-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .stage-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  /* 4-Card Asymmetric Bento Grid */
+  .bento-grid-4 {
+    display: grid;
+    grid-template-columns: 1.38fr 1fr;
+    grid-template-rows: minmax(350px, 1.15fr) minmax(280px, 0.92fr);
+    gap: 12px;
+    height: 100%;
+    min-height: 650px;
+  }
+
+  @media (max-width: 960px) {
+    .bento-grid-4 {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto;
+      height: auto;
+    }
+  }
+
+  .card-pad {
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    height: 100%;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .card-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* Card 1: Hero Packaging & 3D Craft Preview */
+  .view-toggle-mini {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    background: rgba(8, 10, 15, 0.72);
+    border: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+  }
+
+  .view-toggle-btn {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all 0.18s ease;
+  }
+
+  .view-toggle-btn.active {
+    background: var(--primary);
+    color: #FFFFFF;
+  }
+
+  .hero-visual-box {
+    position: relative;
+    flex: 1;
+    min-height: 182px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0B0E14;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .hero-visual-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: filter 0.35s ease, transform 0.45s ease;
+  }
+
+  /* Interactive optical craft layers */
+  .fx-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+    opacity: 0;
+  }
+
+  .fx-gold {
+    background: radial-gradient(240px 140px at 46% 38%, rgba(245, 165, 36, 0.28), transparent 72%);
+    mix-blend-mode: screen;
+  }
+
+  .fx-uv {
+    background: linear-gradient(122deg, transparent 22%, rgba(59, 130, 246, 0.22) 45%, rgba(255, 255, 255, 0.16) 50%, transparent 66%);
+    mix-blend-mode: screen;
+  }
+
+  .fx-emboss {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 -42px 54px rgba(0, 0, 0, 0.46);
+  }
+
+  .hero-visual-box.has-gold .fx-gold { opacity: 1; }
+  .hero-visual-box.has-uv .fx-uv { opacity: 1; }
+  .hero-visual-box.has-emboss .fx-emboss { opacity: 1; }
+  .hero-visual-box.has-matte img { filter: contrast(0.98) saturate(0.94); }
+  .hero-visual-box:not(.has-matte) img { filter: contrast(1.07) saturate(1.1) brightness(1.04); }
+
+  .hero-caption-overlay {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 11px;
+    background: rgba(8, 10, 15, 0.78);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12px;
+  }
+
+  .dieline-stage {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(rgba(59, 130, 246, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59, 130, 246, 0.05) 1px, transparent 1px),
+      #0A0E17;
+    background-size: 20px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .craft-chips-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .craft-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: all 0.18s ease;
+  }
+
+  .craft-chip:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+    color: var(--text-primary);
+  }
+
+  .craft-chip .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .craft-chip.active {
+    background: rgba(0, 111, 238, 0.18);
+    border-color: rgba(51, 142, 247, 0.56);
+    color: #FFFFFF;
+    box-shadow: 0 0 14px rgba(0, 111, 238, 0.22);
+  }
+
+  .swatch-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  .swatch-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 6px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: all 0.18s ease;
+  }
+
+  .swatch-chip.active, .swatch-chip:hover {
+    border-color: rgba(255, 255, 255, 0.26);
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--text-primary);
+  }
+
+  .swatch-block {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  }
+
+  /* Card 2: Photo-to-Quote Competitor Recognition */
+  .ref-photo-box {
+    position: relative;
+    flex: 1;
+    min-height: 175px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #0D111A;
+  }
+
+  .ref-photo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: brightness(0.92) contrast(1.04);
+  }
+
+  .ref-pin {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: var(--radius-pill);
+    background: rgba(9, 12, 19, 0.86);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 12px;
+    font-weight: 600;
+    color: #FFFFFF;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    transform: translate(-50%, -50%);
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .ref-pin:hover, .ref-pin.active {
+    transform: translate(-50%, -50%) scale(1.06);
+    border-color: var(--primary-bright);
+    box-shadow: 0 0 18px rgba(0, 111, 238, 0.45);
+  }
+
+  .pin-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .ref-spec-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+
+  .ref-spec-item {
+    padding: 7px 9px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: border-color 0.2s ease;
+  }
+
+  .ref-spec-item.active {
+    border-color: var(--primary-bright);
+    background: rgba(0, 111, 238, 0.12);
+  }
+
+  .ref-spec-k {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .ref-spec-v {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Card 3: AI Tiered Pricing & Cost Saver */
+  .tier-bars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .tier-card {
+    padding: 10px 11px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    text-align: left;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .tier-card:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .tier-card.active {
+    background: rgba(0, 111, 238, 0.15);
+    border-color: var(--primary-bright);
+    box-shadow: 0 0 20px rgba(0, 111, 238, 0.22);
+  }
+
+  .tier-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .tier-card.active .tier-top {
+    color: #93C5FD;
+  }
+
+  .tier-unit {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.15;
+  }
+
+  .tier-meter {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  .tier-meter-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #006FEE, #3B82F6);
+    transition: width 0.3s ease;
+  }
+
+  .tier-card.active .tier-meter-fill {
+    background: linear-gradient(90deg, #10B981, #338EF7);
+  }
+
+  .tier-total {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  /* AI 5-Up Cost Saver Switch Box */
+  .saver-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    transition: all 0.22s ease;
+  }
+
+  .saver-box.off {
+    background: rgba(255, 255, 255, 0.035);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .saver-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .imposition-mini {
+    width: 66px;
+    height: 44px;
+    border-radius: 8px;
+    background: rgba(8, 10, 15, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 4px;
+    flex-shrink: 0;
+  }
+
+  .saver-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .saver-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* HeroUI Switch */
+  .heroui-switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    transition: all 0.22s ease;
+    flex-shrink: 0;
+  }
+
+  .heroui-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .heroui-switch.on {
+    background: var(--swatch-pine);
+    border-color: rgba(16, 185, 129, 0.6);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.36);
+  }
+
+  .heroui-switch.on.blue {
+    background: var(--primary);
+    border-color: rgba(51, 142, 247, 0.6);
+    box-shadow: 0 0 14px rgba(0, 111, 238, 0.36);
+  }
+
+  .heroui-switch.on::after {
+    transform: translateX(20px);
+  }
+
+  .pricing-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 4px;
+  }
+
+  .est-range-label {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .est-range-value {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  /* Card 4: Live Project Telemetry & Template Showcase */
+  .telemetry-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .tele-tile {
+    padding: 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .tele-label {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .tele-val {
+    font-size: 17px;
+    font-weight: 700;
+    margin-top: 3px;
+    color: var(--text-primary);
+  }
+
+  .template-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .template-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.038);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+    transition: all 0.18s ease;
+  }
+
+  .template-item:hover {
+    background: rgba(255, 255, 255, 0.075);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .template-item.active {
+    background: rgba(0, 111, 238, 0.14);
+    border-color: rgba(51, 142, 247, 0.52);
+  }
+
+  .template-thumb {
+    width: 52px;
+    height: 38px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .template-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .template-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .template-spec {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* =========================================================
+     RIGHT 34% AI PRINT COPILOT PANEL
+     ========================================================= */
+  .copilot-head {
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .copilot-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .copilot-id {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .copilot-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(0, 111, 238, 0.28), rgba(16, 185, 129, 0.22));
+    border: 1px solid rgba(51, 142, 247, 0.45);
+    display: grid;
+    place-items: center;
+    color: #93C5FD;
+  }
+
+  .intent-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .intent-pill {
+    height: 29px;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: all 0.18s ease;
+  }
+
+  .intent-pill:hover {
+    color: var(--text-primary);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .intent-pill.active {
+    background: var(--primary);
+    border-color: var(--primary-bright);
+    color: #FFFFFF;
+    box-shadow: 0 0 14px rgba(0, 111, 238, 0.34);
+  }
+
+  .chat-stream {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chat-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 94%;
+  }
+
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .chat-msg.user {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+
+  .chat-msg.ai {
+    align-self: flex-start;
+    align-items: flex-start;
+  }
+
+  .msg-bubble {
+    padding: 11px 13px;
+    border-radius: 15px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .chat-msg.user .msg-bubble {
+    background: linear-gradient(135deg, #006FEE 0%, #1D7CF2 100%);
+    color: #FFFFFF;
+    border-bottom-right-radius: 5px;
+    box-shadow: 0 6px 18px rgba(0, 111, 238, 0.28);
+  }
+
+  .chat-msg.ai .msg-bubble {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--text-primary);
+    border-bottom-left-radius: 5px;
+  }
+
+  .msg-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 0 4px;
+  }
+
+  .msg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .msg-action-chip {
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(0, 111, 238, 0.16);
+    border: 1px solid rgba(51, 142, 247, 0.42);
+    color: #93C5FD;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.18s ease;
+  }
+
+  .msg-action-chip:hover {
+    background: var(--primary);
+    color: #FFFFFF;
+  }
+
+  .chat-img-preview {
+    width: 148px;
+    height: 98px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    margin-top: 6px;
+    display: block;
+  }
+
+  .copilot-composer {
+    padding: 12px 14px 14px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+    background: rgba(9, 12, 19, 0.55);
+  }
+
+  .quick-tools-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .composer-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px 5px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .composer-box:focus-within {
+    border-color: var(--primary-bright);
+    box-shadow: 0 0 0 3px rgba(0, 111, 238, 0.18);
+  }
+
+  .composer-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 14px;
+    color: var(--text-primary);
+    min-width: 0;
+  }
+
+  .composer-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  /* =========================================================
+     CLIENT MODE 2: FORMAL QUOTES VIEW
+     ========================================================= */
+  .quotes-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+
+  .quote-card {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .quote-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .quote-spec-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  @media (max-width: 820px) {
+    .quote-spec-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .spec-cell {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .spec-cell-k {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .spec-cell-v {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-top: 3px;
+  }
+
+  .quote-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+    flex-wrap: wrap;
+  }
+
+  /* =========================================================
+     CLIENT MODE 3: PRODUCTION & LOGISTICS TRACKING
+     ========================================================= */
+  .tracking-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+
+  .order-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .stepper-6 {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  @media (max-width: 900px) {
+    .stepper-6 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .step-node {
+    padding: 12px 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+  }
+
+  .step-node.done {
+    background: rgba(16, 185, 129, 0.1);
+    border-color: rgba(16, 185, 129, 0.34);
+  }
+
+  .step-node.current {
+    background: rgba(0, 111, 238, 0.16);
+    border-color: var(--primary-bright);
+    box-shadow: 0 0 22px rgba(0, 111, 238, 0.25);
+  }
+
+  .step-status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .step-node.done .step-status-dot {
+    background: var(--swatch-pine);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+  }
+
+  .step-node.current .step-status-dot {
+    background: var(--primary-bright);
+    box-shadow: 0 0 12px rgba(51, 142, 247, 0.8);
+    animation: pulse-dot 1.8s infinite;
+  }
+
+  .step-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .step-time {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .tracking-bento-2 {
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .tracking-bento-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .timeline-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .timeline-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .tl-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+
+  /* =========================================================
+     ADMIN PORTAL: 5 MODULES BENTO COCKPIT
+     ========================================================= */
+  .admin-layout {
+    width: 100%;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .admin-nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .admin-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+    padding-bottom: 12px;
+  }
+
+  /* Admin Module 1: Dashboard Bento */
+  .kpi-row-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 1040px) {
+    .kpi-row-4 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .kpi-card {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .kpi-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .kpi-val {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    line-height: 1.1;
+  }
+
+  .dash-row-2 {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .dash-row-3 {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 1040px) {
+    .dash-row-2, .dash-row-3 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .gauge-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .gauge-item {
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* Admin Module 2: Pricing & Approval Workbench */
+  .workbench-grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 12px;
+    min-height: 620px;
+  }
+
+  @media (max-width: 1120px) {
+    .workbench-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .inquiry-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    max-height: 640px;
+  }
+
+  .inquiry-row {
+    padding: 12px 13px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+    transition: all 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .inquiry-row:hover {
+    background: rgba(255, 255, 255, 0.065);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .inquiry-row.active {
+    background: rgba(0, 111, 238, 0.14);
+    border-color: var(--primary-bright);
+    box-shadow: 0 0 18px rgba(0, 111, 238, 0.2);
+  }
+
+  .cost-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .cost-table th {
+    text-align: left;
+    padding: 9px 10px;
+    color: var(--text-muted);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 12px;
+  }
+
+  .cost-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: var(--text-primary);
+  }
+
+  .cost-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .markup-slider {
+    width: 100%;
+    accent-color: var(--primary);
+    height: 6px;
+    cursor: pointer;
+  }
+
+  /* Admin Module 3: Production Board */
+  .prod-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 1040px) {
+    .prod-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .prod-card {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .prod-top {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .prod-thumb {
+    width: 88px;
+    height: 66px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+  }
+
+  .prod-svg-thumb {
+    width: 88px;
+    height: 66px;
+    border-radius: 12px;
+    border: 1px solid rgba(59, 130, 246, 0.32);
+    background: radial-gradient(circle at 30% 30%, #172B4D, #0C1220);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .mini-stages {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+  }
+
+  .mini-stage-pill {
+    padding: 6px 4px;
+    border-radius: 9px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    color: var(--text-muted);
+  }
+
+  .mini-stage-pill.done {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #6EE7B7;
+  }
+
+  .mini-stage-pill.current {
+    background: rgba(0, 111, 238, 0.22);
+    border-color: var(--primary-bright);
+    color: #FFFFFF;
+  }
+
+  /* Admin Module 4: CRM */
+  .crm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 1000px) {
+    .crm-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Admin Module 5: Materials & AI Knowledge */
+  .kb-grid {
+    display: grid;
+    grid-template-columns: 1.38fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 1040px) {
+    .kb-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .rule-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* Toast */
+  .toast-wrap {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 99;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    border-radius: 14px;
+    background: rgba(17, 23, 36, 0.94);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(51, 142, 247, 0.45);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(0, 111, 238, 0.25);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    pointer-events: auto;
+    animation: toast-up 0.25s ease;
+  }
+
+  @keyframes toast-up {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .proto-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .divider-v {
+    width: 1px;
+    height: 16px;
+    background: var(--border-subtle);
+  }
+
+  /* Utility helpers */
+  .flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .flex-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hidden {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- TOP FLOATING GLASS NAVBAR -->
+  <header class="top-nav">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+          <path d="M9 9h6v6H9z"></path>
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path>
+        </svg>
+      </div>
+      <span class="brand-title">中华印刷 · PrintAI</span>
+      <span class="brand-badge">PrintOS Command</span>
+    </div>
+
+    <!-- Dual Portal Switch -->
+    <nav class="portal-switch" aria-label="双端视角切换">
+      <button class="portal-btn active" id="nav-client" onclick="switchPortal('client')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="9" rx="2"></rect>
+          <rect x="14" y="3" width="7" height="5" rx="2"></rect>
+          <rect x="14" y="12" width="7" height="9" rx="2"></rect>
+          <rect x="3" y="16" width="7" height="5" rx="2"></rect>
+        </svg>
+        <span>客户端 · 智印舱</span>
+        <span class="count-pill num hidden" id="client-badge">1</span>
+      </button>
+      <button class="portal-btn" id="nav-admin" onclick="switchPortal('admin')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20V10"></path>
+          <path d="M18 20V4"></path>
+          <path d="M6 20v-4"></path>
+        </svg>
+        <span>管理后台 · 调度舱</span>
+        <span class="count-pill num" id="admin-badge">2</span>
+      </button>
+    </nav>
+
+    <div class="nav-right">
+      <!-- Role Selector -->
+      <div class="role-group" role="group" aria-label="岗位视角模拟">
+        <button class="role-btn active" data-role="client" onclick="switchRole('client')">客户</button>
+        <button class="role-btn" data-role="pricer" onclick="switchRole('pricer')">报价员</button>
+        <button class="role-btn" data-role="sales" onclick="switchRole('sales')">营业员</button>
+        <button class="role-btn" data-role="director" onclick="switchRole('director')">厂长</button>
+      </div>
+
+      <!-- Live Cross-Portal Event Pill -->
+      <button class="sync-pill" id="sync-pill" onclick="handleSyncPillClick()" title="点击直达同步目标模块">
+        <span class="sync-dot"></span>
+        <span class="sync-text" id="sync-pill-text">双端实时同步就绪</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       CLIENT PORTAL VIEW (66% Bento Command Stage + 34% AI Copilot)
+       ========================================================= -->
+  <main class="view-panel client-layout active" id="view-client">
+
+    <!-- LEFT 66% MULTI-CARD BENTO COMMAND STAGE -->
+    <section class="client-stage">
+      <div class="stage-bar">
+        <div class="segmented-tabs" role="tablist">
+          <button class="seg-tab active" id="ctab-bento" onclick="switchClientTab('bento')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            <span>智印全景 Bento</span>
+          </button>
+          <button class="seg-tab" id="ctab-quotes" onclick="switchClientTab('quotes')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span>正式报价单</span>
+            <span class="tab-dot-badge num" id="client-quotes-count">1</span>
+          </button>
+          <button class="seg-tab" id="ctab-tracking" onclick="switchClientTab('tracking')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="3" width="15" height="13" rx="2"></rect>
+              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+              <circle cx="5.5" cy="18.5" r="2.5"></circle>
+              <circle cx="18.5" cy="18.5" r="2.5"></circle>
+            </svg>
+            <span>生产与物流追踪</span>
+            <span class="chip chip-pine" style="padding: 2px 7px;" id="client-track-stage-pill">胶印上机</span>
+          </button>
+        </div>
+
+        <div class="stage-meta">
+          <span class="proto-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>产品原型演示数据</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- CLIENT MODE 1: 智印全景 BENTO -->
+      <div class="stage-content" id="client-mode-bento">
+        <div class="bento-grid-4">
+
+          <!-- BENTO CARD 1: HERO PACKAGING & 3D CRAFT CARD -->
+          <article class="bento-card" id="bento-hero-card">
+            <div class="card-pad">
+              <div class="card-head">
+                <div class="card-title-wrap">
+                  <h2 class="card-title" id="hero-product-title">山岚茶集 · 礼盒</h2>
+                  <span class="chip chip-neutral num" id="hero-size-chip">240×180×65mm</span>
+                </div>
+                <div class="view-toggle-mini">
+                  <button class="view-toggle-btn active" id="vbtn-3d" onclick="setHeroViewMode('3d')">3D 工艺实拍</button>
+                  <button class="view-toggle-btn" id="vbtn-2d" onclick="setHeroViewMode('2d')">2D 刀版展开图</button>
+                </div>
+              </div>
+
+              <div class="hero-visual-box has-gold has-emboss has-matte" id="hero-visual-box">
+                <img src="../assets/tea-box-hero.jpg" alt="山岚茶集云雾高山茶礼盒实物光效预览" id="hero-main-img" />
+                <div class="fx-layer fx-gold"></div>
+                <div class="fx-layer fx-uv"></div>
+                <div class="fx-layer fx-emboss"></div>
+
+                <!-- 2D SVG Dieline Overlay (hidden by default) -->
+                <div class="dieline-stage hidden" id="hero-dieline-svg">
+                  <svg viewBox="0 0 540 240" width="100%" height="100%" aria-label="240x180x65mm 礼盒 2D 刀版展开图">
+                    <defs>
+                      <marker id="arr-dim" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                        <path d="M 0 1 L 8 4 L 0 7 z" fill="#93C5FD" />
+                      </marker>
+                    </defs>
+                    <!-- Bleed outer boundary -->
+                    <rect x="34" y="24" width="472" height="190" rx="4" fill="none" stroke="#10B981" stroke-width="1" stroke-dasharray="4 4" opacity="0.65"/>
+                    <!-- Outer Sleeve + Drawer Net -->
+                    <g stroke="#3B82F6" stroke-width="1.8" fill="rgba(0,111,238,0.06)">
+                      <!-- Left Wing (65mm) -->
+                      <rect x="52" y="62" width="58" height="114"/>
+                      <!-- Main Face (240x180mm) -->
+                      <rect x="110" y="62" width="176" height="114" fill="rgba(0,111,238,0.11)"/>
+                      <!-- Right Wing (65mm) -->
+                      <rect x="286" y="62" width="58" height="114"/>
+                      <!-- Top Flap -->
+                      <path d="M110 62 L120 34 L276 34 L286 62 Z"/>
+                      <!-- Bottom Flap -->
+                      <path d="M110 176 L120 204 L276 204 L286 176 Z"/>
+                      <!-- Inner Drawer Tray schematic -->
+                      <rect x="364" y="68" width="124" height="102" fill="rgba(16,185,129,0.08)" stroke="#10B981"/>
+                      <rect x="382" y="84" width="88" height="70" fill="none" stroke="#F5A524" stroke-dasharray="5 4"/>
+                    </g>
+                    <!-- Crease / Fold lines -->
+                    <g stroke="#F5A524" stroke-width="1.4" stroke-dasharray="6 4">
+                      <line x1="110" y1="62" x2="110" y2="176"/>
+                      <line x1="286" y1="62" x2="286" y2="176"/>
+                      <line x1="110" y1="62" x2="286" y2="62"/>
+                      <line x1="110" y1="176" x2="286" y2="176"/>
+                    </g>
+                    <!-- Foil emblem mark -->
+                    <path d="M168 124 Q186 102 204 118 T234 114" fill="none" stroke="#F5A524" stroke-width="2"/>
+                    <text x="198" y="144" fill="#FCD34D" font-size="12" text-anchor="middle" font-weight="600">烫哑金 + 击凸定位区</text>
+                    <!-- Dimensions -->
+                    <line x1="110" y1="222" x2="286" y2="222" stroke="#93C5FD" stroke-width="1" marker-start="url(#arr-dim)" marker-end="url(#arr-dim)"/>
+                    <text x="198" y="235" fill="#93C5FD" font-size="12" text-anchor="middle" class="num">240 mm</text>
+                    <text x="81" y="123" fill="#B8C2D4" font-size="12" text-anchor="middle" class="num">65mm</text>
+                    <text x="426" y="123" fill="#6EE7B7" font-size="12" text-anchor="middle">内托抽屉展开</text>
+                    <!-- Legend -->
+                    <g font-size="12" fill="#B8C2D4">
+                      <line x1="364" y1="38" x2="380" y2="38" stroke="#3B82F6" stroke-width="2"/><text x="386" y="42">模切刀线</text>
+                      <line x1="440" y1="38" x2="456" y2="38" stroke="#F5A524" stroke-width="2" stroke-dasharray="4 2"/><text x="462" y="42">压痕折线</text>
+                    </g>
+                  </svg>
+                </div>
+
+                <div class="hero-caption-overlay">
+                  <span id="hero-spec-summary" style="color: var(--text-primary); font-weight: 600;">350g特种纸 · 抽屉盒 · 烫哑金 / 击凸压纹 / 覆哑膜</span>
+                  <span class="chip chip-blue" style="padding: 2px 8px;" id="hero-ink-chip">松烟绿 P-5535C</span>
+                </div>
+              </div>
+
+              <!-- Interactive Craft Chips -->
+              <div class="craft-chips-row" id="craft-chips-row">
+                <button class="craft-chip active" data-craft="gold" onclick="toggleCraft('gold')">
+                  <span class="dot" style="background: var(--swatch-amber);"></span>
+                  <span>烫哑金</span>
+                </button>
+                <button class="craft-chip" data-craft="uv" onclick="toggleCraft('uv')">
+                  <span class="dot" style="background: var(--swatch-ultra);"></span>
+                  <span>局部UV</span>
+                </button>
+                <button class="craft-chip active" data-craft="emboss" onclick="toggleCraft('emboss')">
+                  <span class="dot" style="background: var(--swatch-cinnabar);"></span>
+                  <span>击凸压纹</span>
+                </button>
+                <button class="craft-chip active" data-craft="matte" onclick="toggleCraft('matte')">
+                  <span class="dot" style="background: var(--swatch-pine);"></span>
+                  <span>覆哑膜</span>
+                </button>
+              </div>
+
+              <!-- Print Color Swatch Strip -->
+              <div class="swatch-strip" id="swatch-strip">
+                <button class="swatch-chip active" onclick="selectSwatch(this, '松烟绿 P-5535C')">
+                  <span class="swatch-block" style="background: #1B4D3E;"></span>
+                  <span>松烟绿 5535</span>
+                </button>
+                <button class="swatch-chip" onclick="selectSwatch(this, '哑金箔 Foil-871')">
+                  <span class="swatch-block" style="background: #D4AF37;"></span>
+                  <span>哑金箔 871</span>
+                </button>
+                <button class="swatch-chip" onclick="selectSwatch(this, '朱砂红 P-186C')">
+                  <span class="swatch-block" style="background: #C82333;"></span>
+                  <span>朱砂红 186</span>
+                </button>
+                <button class="swatch-chip" onclick="selectSwatch(this, '群青蓝 P-286C')">
+                  <span class="swatch-block" style="background: #1D4ED8;"></span>
+                  <span>群青蓝 286</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- BENTO CARD 2: PHOTO-TO-QUOTE CRAFT RECOGNITION -->
+          <article class="bento-card" id="bento-ref-card">
+            <div class="card-pad">
+              <div class="card-head">
+                <div class="card-title-wrap">
+                  <h2 class="card-title">以图识工艺 · 竞品拆解</h2>
+                </div>
+                <span class="chip chip-pine num">置信度 96%</span>
+              </div>
+
+              <div class="ref-photo-box">
+                <img src="../assets/competitor-box-ref.jpg" alt="竞品磁吸礼盒照片工艺标注" />
+                <button class="ref-pin active" style="left: 52%; top: 37%;" onclick="focusRefPin(0, this)">
+                  <span class="pin-dot" style="background: var(--swatch-cinnabar); color: var(--swatch-cinnabar);"></span>
+                  <span>烫红铜金</span>
+                </button>
+                <button class="ref-pin" style="left: 27%; top: 55%;" onclick="focusRefPin(1, this)">
+                  <span class="pin-dot" style="background: var(--swatch-pine); color: var(--swatch-pine);"></span>
+                  <span>350g布纹纸</span>
+                </button>
+                <button class="ref-pin" style="left: 63%; top: 76%;" onclick="focusRefPin(2, this)">
+                  <span class="pin-dot" style="background: var(--swatch-ultra); color: var(--swatch-ultra);"></span>
+                  <span>磁吸盒型</span>
+                </button>
+              </div>
+
+              <div class="ref-spec-list">
+                <div class="ref-spec-item active" id="ref-spec-0">
+                  <div class="ref-spec-k">表面电化铝</div>
+                  <div class="ref-spec-v">烫红铜金</div>
+                </div>
+                <div class="ref-spec-item" id="ref-spec-1">
+                  <div class="ref-spec-k">面纸材质</div>
+                  <div class="ref-spec-v">350g布纹纸</div>
+                </div>
+                <div class="ref-spec-item" id="ref-spec-2">
+                  <div class="ref-spec-k">结构盒型</div>
+                  <div class="ref-spec-v">磁吸翻盖盒</div>
+                </div>
+              </div>
+
+              <div class="flex-between">
+                <button class="btn-flat btn-flat-blue" style="flex: 1; height: 36px;" id="apply-ref-btn" onclick="applyCompetitorCraft()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3v18M3 12h18"></path>
+                  </svg>
+                  <span>应用竞品工艺到当前方案</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- BENTO CARD 3: AI TIERED PRICING & COST SAVER -->
+          <article class="bento-card" id="bento-price-card">
+            <div class="card-pad">
+              <div class="card-head">
+                <div class="card-title-wrap">
+                  <h2 class="card-title">AI 阶梯报价与拼版降本</h2>
+                </div>
+                <span class="chip chip-amber">参考区间 · 核价后锁价</span>
+              </div>
+
+              <!-- 3-Bar Quantity Comparison -->
+              <div class="tier-bars" id="tier-bars"></div>
+
+              <!-- Interactive AI 5-Up Cost Saver Switch -->
+              <div class="saver-box" id="saver-box">
+                <div class="saver-left">
+                  <div class="imposition-mini" id="imposition-svg-wrap" title="大纸开度拼版示意图"></div>
+                  <div>
+                    <div class="saver-title">
+                      <span id="saver-mode-title">AI 5拼降本优化已启用</span>
+                      <span class="chip chip-pine num" style="padding: 2px 8px;" id="saver-badge">省 ¥2,480</span>
+                    </div>
+                    <div class="saver-desc num" id="saver-desc">由 4拼 改 5拼 开度，单套降本 14.8%，用纸利用率升至 89.4%</div>
+                  </div>
+                </div>
+                <button class="heroui-switch on" id="five-up-switch" role="switch" aria-checked="true" aria-label="切换 4拼 与 AI 5拼 降本方案" onclick="toggleFiveUp()"></button>
+              </div>
+
+              <!-- Footer Total + Submit Formal Quote -->
+              <div class="pricing-footer">
+                <div>
+                  <div class="est-range-label num" id="est-qty-summary">1,000 套参考总价区间（含 13% 税）</div>
+                  <div class="est-range-value num" id="est-range-value">¥16,400 – ¥17,200</div>
+                </div>
+                <button class="btn-primary" id="submit-inquiry-btn" onclick="submitFormalInquiry()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 2L11 13"></path>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                  <span>提交正式核价</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- BENTO CARD 4: LIVE PROJECT TELEMETRY & QUICK TEMPLATES -->
+          <article class="bento-card" id="bento-spec-card">
+            <div class="card-pad">
+              <div class="card-head">
+                <div class="card-title-wrap">
+                  <h2 class="card-title">排产预估与印品模板</h2>
+                </div>
+                <span class="chip chip-blue" id="spec-machine-chip">平张胶印</span>
+              </div>
+
+              <div class="telemetry-row">
+                <div class="tele-tile">
+                  <div class="tele-label">预计交期</div>
+                  <div class="tele-val num" id="tele-lead">7 天</div>
+                </div>
+                <div class="tele-tile">
+                  <div class="tele-label">海德堡 XL106</div>
+                  <div class="tele-val num" style="color: #6EE7B7;" id="tele-match">98%</div>
+                </div>
+                <div class="tele-tile">
+                  <div class="tele-label">纸张利用率</div>
+                  <div class="tele-val num" style="color: #93C5FD;" id="tele-util">89.4%</div>
+                </div>
+              </div>
+
+              <div class="template-list">
+                <button class="template-item active" id="tpl-tea" onclick="selectTemplate('tea')">
+                  <img class="template-thumb" src="../assets/tea-box-hero.jpg" alt="山岚茶集礼盒" />
+                  <div class="template-info">
+                    <div class="template-name">山岚茶集 · 高山茶礼盒</div>
+                    <div class="template-spec num">240×180×65mm · 350g特种纸 · 抽屉盒</div>
+                  </div>
+                  <span class="chip chip-blue" style="padding: 2px 7px;">当前</span>
+                </button>
+                <button class="template-item" id="tpl-coupon" onclick="selectTemplate('coupon')">
+                  <img class="template-thumb" src="../assets/voucher-stickers.jpg" alt="云上书店兑换券" style="object-position: left center;" />
+                  <div class="template-info">
+                    <div class="template-name">云上书店 · 烫金兑换券</div>
+                    <div class="template-spec num">10,000张 · 4拼改5拼省正数500张</div>
+                  </div>
+                  <span class="chip chip-neutral" style="padding: 2px 7px;">切换</span>
+                </button>
+                <button class="template-item" id="tpl-sticker" onclick="selectTemplate('sticker')">
+                  <img class="template-thumb" src="../assets/voucher-stickers.jpg" alt="青禾不干胶标签" style="object-position: right center;" />
+                  <div class="template-info">
+                    <div class="template-name">青禾 · 自然绿不干胶标签</div>
+                    <div class="template-spec num">卷筒柔版异形模切 · 10,000枚起</div>
+                  </div>
+                  <span class="chip chip-neutral" style="padding: 2px 7px;">切换</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <!-- CLIENT MODE 2: 正式报价单 -->
+      <div class="stage-content hidden" id="client-mode-quotes">
+        <div class="quotes-grid" id="client-quotes-list"></div>
+      </div>
+
+      <!-- CLIENT MODE 3: 生产与物流追踪 -->
+      <div class="stage-content hidden" id="client-mode-tracking">
+        <div class="tracking-stack" id="client-tracking-container"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT 34% AI PRINT COPILOT PANEL -->
+    <aside class="bento-card client-copilot" aria-label="AI 印刷助手">
+      <div class="copilot-head">
+        <div class="copilot-title-row">
+          <div class="copilot-id">
+            <div class="copilot-avatar">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"></path>
+              </svg>
+            </div>
+            <div>
+              <div style="font-size: 15px; font-weight: 700;">PrintAI 智印顾问</div>
+              <div style="font-size: 12px; color: var(--text-muted);">对话实时驱动左侧 Bento 画布</div>
+            </div>
+          </div>
+          <span class="chip chip-pine">在线联动</span>
+        </div>
+
+        <div class="intent-pills" id="intent-pills">
+          <button class="intent-pill active" data-intent="设计" onclick="selectIntent('设计')">设计</button>
+          <button class="intent-pill" data-intent="以图询价" onclick="selectIntent('以图询价')">以图询价</button>
+          <button class="intent-pill" data-intent="报价" onclick="selectIntent('报价')">报价</button>
+          <button class="intent-pill" data-intent="咨询" onclick="selectIntent('咨询')">咨询</button>
+        </div>
+      </div>
+
+      <div class="chat-stream" id="chat-stream"></div>
+
+      <div class="copilot-composer">
+        <div class="quick-tools-row">
+          <button class="btn-flat btn-flat-blue" style="height: 30px; font-size: 12px;" onclick="triggerPhotoDemo()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <span>以图识工艺演示</span>
+          </button>
+          <button class="btn-flat" style="height: 30px; font-size: 12px;" onclick="quickAsk('切换 2D 刀版展开图并检查拼版降本')">看刀版与拼版</button>
+          <button class="btn-flat" style="height: 30px; font-size: 12px;" onclick="quickAsk('把印量调到 3000 套并加上局部UV看看单价')">试算 3000 套+UV</button>
+        </div>
+
+        <form class="composer-box" onsubmit="handleChatSubmit(event)">
+          <input class="composer-input" id="chat-input" type="text" placeholder="输入盒型、材质、工艺或印量，实时联动左侧方案..." autocomplete="off" />
+          <button class="btn-primary" type="submit" style="height: 34px; padding: 0 14px; font-size: 13px;">发送</button>
+        </form>
+      </div>
+    </aside>
+  </main>
+
+  <!-- =========================================================
+       ADMIN PORTAL VIEW (5 Full Modules Exhibition Cockpit)
+       ========================================================= -->
+  <main class="view-panel admin-layout" id="view-admin">
+    <div class="admin-nav-bar">
+      <div class="segmented-tabs" role="tablist">
+        <button class="seg-tab active" id="atab-dashboard" onclick="switchAdminTab('dashboard')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>AI 经营驾驶舱</span>
+        </button>
+        <button class="seg-tab" id="atab-pricing" onclick="switchAdminTab('pricing')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+            <line x1="8" y1="6" x2="16" y2="6"></line>
+            <line x1="8" y1="10" x2="16" y2="10"></line>
+            <line x1="8" y1="14" x2="12" y2="14"></line>
+          </svg>
+          <span>智能核价工作台</span>
+          <span class="tab-dot-badge num" id="admin-pricing-count">2</span>
+        </button>
+        <button class="seg-tab" id="atab-production" onclick="switchAdminTab('production')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <span>生产全链路看板</span>
+          <span class="tab-dot-badge num" id="admin-prod-count" style="background: var(--swatch-pine);">4</span>
+        </button>
+        <button class="seg-tab" id="atab-crm" onclick="switchAdminTab('crm')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>客户 CRM</span>
+        </button>
+        <button class="seg-tab" id="atab-kb" onclick="switchAdminTab('kb')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+          </svg>
+          <span>资料与 AI 知识库</span>
+        </button>
+      </div>
+
+      <div class="flex-row">
+        <span class="chip chip-blue" id="admin-role-indicator">当前岗位：厂长（全权限审批）</span>
+        <span class="proto-note">产品原型演示数据</span>
+      </div>
+    </div>
+
+    <div class="admin-body">
+      <div id="admin-mod-dashboard"></div>
+      <div id="admin-mod-pricing" class="hidden"></div>
+      <div id="admin-mod-production" class="hidden"></div>
+      <div id="admin-mod-crm" class="hidden"></div>
+      <div id="admin-mod-kb" class="hidden"></div>
+    </div>
+  </main>
+
+</div>
+
+<!-- TOAST NOTIFICATION HOST -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* =====================================================================
+   SHARED CROSS-PORTAL STATE (Single Source of Truth)
+   ===================================================================== */
+const STAGES = ['印前打样', '制版输出', '胶印上机', '后道工艺', '质检包装', '物流配送'];
+
+const TEMPLATES = {
+  tea: {
+    id: 'tea',
+    name: '山岚茶集 · 礼盒',
+    shortName: '山岚茶集礼盒',
+    customer: '山岚茶集品牌管理有限公司',
+    size: '240×180×65mm',
+    paper: '350g特种纸',
+    boxType: '抽屉盒',
+    img: '../assets/tea-box-hero.jpg',
+    machine: '海德堡 XL106',
+    machineType: '平张胶印',
+    leadBase: 7,
+    unitLabel: '套',
+    swatch: '松烟绿 P-5535C',
+    tiers: [
+      { qty: 500, baseUnit: 25.8, savePct: 0.132 },
+      { qty: 1000, baseUnit: 19.6, savePct: 0.148 },
+      { qty: 3000, baseUnit: 13.4, savePct: 0.155 }
+    ],
+    fiveUpNote: '由 4拼 改 5拼 开度，单套降本 14.8%，用纸利用率升至 89.4%',
+    fourUpNote: '当前 4拼 常规开度，开启 5拼 可减少 14.8% 大纸损耗'
+  },
+  coupon: {
+    id: 'coupon',
+    name: '云上书店 · 典藏烫金兑换券',
+    shortName: '云上书店兑换券',
+    customer: '云上书店文化传媒',
+    size: '210×95mm',
+    paper: '300g典雅特种卡纸',
+    boxType: '对折卡券',
+    img: '../assets/voucher-stickers.jpg',
+    machine: '海德堡 XL106',
+    machineType: '平张胶印',
+    leadBase: 4,
+    unitLabel: '张',
+    swatch: '朱砂红 P-186C',
+    tiers: [
+      { qty: 5000, baseUnit: 1.48, savePct: 0.16 },
+      { qty: 10000, baseUnit: 0.96, savePct: 0.195 },
+      { qty: 30000, baseUnit: 0.68, savePct: 0.21 }
+    ],
+    fiveUpNote: '经典 4拼改5拼：10,000张正数 2,500→2,000 张，含申放 3,000→2,500 张',
+    fourUpNote: '当前 4拼（正数 2,500 张），改 5拼 可立省 500 张大纸'
+  },
+  sticker: {
+    id: 'sticker',
+    name: '青禾 · 自然绿植物不干胶标签',
+    shortName: '青禾不干胶标签',
+    customer: '青禾天然个护',
+    size: '45×68mm 异形',
+    paper: '哑光格拉辛铜版不干胶',
+    boxType: '卷筒模切标',
+    img: '../assets/voucher-stickers.jpg',
+    machine: '卷筒柔版 8色机',
+    machineType: '卷筒柔版',
+    leadBase: 5,
+    unitLabel: '枚',
+    swatch: '松烟绿 P-5535C',
+    tiers: [
+      { qty: 8000, baseUnit: 0.36, savePct: 0.11 },
+      { qty: 20000, baseUnit: 0.22, savePct: 0.14 },
+      { qty: 50000, baseUnit: 0.15, savePct: 0.16 }
+    ],
+    fiveUpNote: '改用 5排并列模切刀辊，卷材边料损耗降至 9.6%',
+    fourUpNote: '常规 4排刀辊排布，改 5排并列可显著减少底纸废边'
+  }
+};
+
+const CRAFT_META = {
+  gold: { label: '烫哑金', addUnit: 1.15, leadAdd: 1 },
+  uv: { label: '局部UV', addUnit: 0.85, leadAdd: 1 },
+  emboss: { label: '击凸压纹', addUnit: 0.95, leadAdd: 1 },
+  matte: { label: '覆哑膜', addUnit: 0.55, leadAdd: 0 }
+};
+
+const state = {
+  portal: 'client', // 'client' | 'admin'
+  role: 'client',   // 'client' | 'pricer' | 'sales' | 'director'
+  clientTab: 'bento', // 'bento' | 'quotes' | 'tracking'
+  adminTab: 'dashboard', // 'dashboard' | 'pricing' | 'production' | 'crm' | 'kb'
+
+  // Sync event banner target
+  lastSyncAction: {
+    text: '双端实时同步就绪',
+    tone: 'default',
+    targetPortal: 'admin',
+    targetTab: 'pricing'
+  },
+
+  // Client Bento Configurator State
+  templateId: 'tea',
+  heroViewMode: '3d', // '3d' | '2d'
+  crafts: { gold: true, uv: false, emboss: true, matte: true },
+  competitorApplied: false,
+  selectedSwatch: '松烟绿 P-5535C',
+  selectedTierIdx: 1, // default 1,000 sets
+  fiveUpEnabled: true,
+  activeIntent: '设计',
+
+  // Client Chat History
+  chatMessages: [
+    {
+      sender: 'user',
+      time: '10:12',
+      text: '我们需要做一批「山岚茶集 · 云雾高山茶」中秋礼盒，尺寸 240×180×65mm，先看 1000 套，要高级一点的松烟绿特种纸配烫哑金和击凸。'
+    },
+    {
+      sender: 'ai',
+      time: '10:12',
+      text: '已为您生成「山岚茶集 · 礼盒」3D 工艺实拍与阶梯估价。检测到该规格改用 AI 5拼大纸开度可使纸张利用率从 76.2% 提升至 89.4%，1,000 套单价直降 14.8%（立省 ¥3,293）。',
+      actions: [
+        { label: '查看 2D 刀版图', fn: "setHeroViewMode('2d')" },
+        { label: '提交正式核价', fn: 'submitFormalInquiry()' }
+      ]
+    },
+    {
+      sender: 'ai',
+      time: '10:13',
+      text: '同步已完成竞品样盒视觉拆解（左侧「以图识工艺」卡）：识别出 350g 布纹特种纸与烫红铜金磁吸翻盖结构，置信度 96%。点击卡片底部按钮即可一键套用至当前方案对比报价。',
+      actions: [
+        { label: '套用竞品工艺对比', fn: 'applyCompetitorSpec()' }
+      ]
+    }
+  ],
+
+  // Quotes & Inquiries Ledger (Shared between Client & Admin)
+  pricingFilter: 'all',
+  selectedQuoteId: 'PRQ-2026-0417',
+  quotes: [
+    {
+      id: 'PRQ-2026-0417',
+      product: '山岚茶集 · 秋季品鉴礼盒（首批试单）',
+      customer: '山岚茶集品牌管理有限公司',
+      size: '240×180×65mm',
+      paper: '350g松烟绿特种纸',
+      crafts: ['烫哑金', '击凸压纹', '覆哑膜'],
+      qty: 1000,
+      unitLabel: '套',
+      imposition: 5,
+      sheetsNet: 200,
+      sheetsTotal: 320,
+      status: 'pricing', // pricing | sales | published | accepted
+      leadDays: 7,
+      validUntil: '2026-12-29',
+      createdAt: '今日 09:42',
+      isNew: false,
+      markupRate: 18,
+      taxRate: 13,
+      similarAvgCost: 13180,
+      costs: [
+        { name: '用纸费（350g特种纸 · 含申放）', formula: '320全张 × ¥12.4', amount: 3968 },
+        { name: '印前制版与打样（CTP+刀模）', formula: '4色+专色板 + 精雕模切刀', amount: 1180 },
+        { name: '平张胶印（海德堡 XL106 千张进位）', formula: '3,000印起 · 4+2专色', amount: 2450 },
+        { name: '后道工艺（烫哑金+击凸+覆哑膜）', formula: '电化铝烫印版+击凸铜版', amount: 2680 },
+        { name: '灰板裱糊与手工成型装订', formula: '1,000套 × ¥2.15', amount: 2150 },
+        { name: '瓦楞外箱包装与专车运输', formula: '25箱 · 长三角专车', amount: 620 }
+      ]
+    },
+    {
+      id: 'PRQ-2026-0415',
+      product: '云上书店 · 典藏烫金兑换券',
+      customer: '云上书店文化传媒',
+      size: '210×95mm',
+      paper: '300g朱砂红典雅卡纸',
+      crafts: ['烫哑金', '击凸压纹'],
+      qty: 10000,
+      unitLabel: '张',
+      imposition: 5,
+      sheetsNet: 2000,
+      sheetsTotal: 2500,
+      status: 'published',
+      leadDays: 4,
+      validUntil: '2026-12-28',
+      createdAt: '昨日 16:15',
+      isNew: false,
+      markupRate: 19,
+      taxRate: 13,
+      similarAvgCost: 7020,
+      costs: [
+        { name: '用纸费（300g特种卡 · 5拼含申放）', formula: '2,500全张 × ¥1.22', amount: 3050 },
+        { name: '印前制版与数码打样', formula: '专色版 + 烫金锌版', amount: 680 },
+        { name: '平张胶印（千张进位）', formula: '3,000印起 · 双面专色', amount: 1380 },
+        { name: '后道工艺（烫金+击凸+精裁）', formula: '10,000张批次加工', amount: 1460 },
+        { name: '包装与同城配送', formula: '防潮塑封装箱', amount: 280 }
+      ]
+    },
+    {
+      id: 'PRQ-2026-0412',
+      product: '星程数科 · 科技蓝文创徽章礼卡套装',
+      customer: '星程数科文创',
+      size: '160×110×24mm',
+      paper: '350g博汇白卡 + EVA内托',
+      crafts: ['局部UV', '覆哑膜'],
+      qty: 2000,
+      unitLabel: '套',
+      imposition: 4,
+      sheetsNet: 500,
+      sheetsTotal: 680,
+      status: 'sales',
+      leadDays: 6,
+      validUntil: '2026-12-27',
+      createdAt: '昨日 11:08',
+      isNew: false,
+      markupRate: 14, // Intentionally below 15% to demo margin alert!
+      taxRate: 13,
+      similarAvgCost: 11420,
+      costs: [
+        { name: '用纸与 EVA 内托材料', formula: '680全张 + 2,000内托', amount: 4220 },
+        { name: '印前 CTP 与模切刀版', formula: '4色版 + 异形刀模', amount: 940 },
+        { name: '平张胶印（海德堡 XL106）', formula: '3,000印起', amount: 1980 },
+        { name: '后道局部 UV + 覆哑膜', formula: '丝印厚 UV 工艺', amount: 2180 },
+        { name: '组装与物流运输', formula: '2,000套成品交付', amount: 1850 }
+      ]
+    }
+  ],
+
+  // Production Orders (Shared between Client Tracking & Admin Production Board)
+  selectedTrackOrderId: 'PRD-2026-8801',
+  productionOrders: [
+    {
+      id: 'PRD-2026-8801',
+      product: '山岚茶集 · 云雾高山茶礼盒',
+      customer: '山岚茶集品牌管理有限公司',
+      qty: '1,000 套',
+      spec: '240×180×65mm · 350g特种纸 · 烫哑金/击凸/覆哑膜',
+      machine: '海德堡 XL106-6+L',
+      speed: '14,500 张/小时',
+      deltaE: '1.08',
+      qaRate: '99.5%',
+      deadline: '12月22日 交付',
+      img: '../assets/tea-box-hero.jpg',
+      imgPos: 'center',
+      stageIdx: 2, // 0..5 -> 胶印上机
+      logs: [
+        { stage: '胶印上机', time: '今日 10:05', detail: '海德堡 XL106 专色松烟绿校准完成，ΔE=1.08 稳定走纸中' },
+        { stage: '制版输出', time: '昨日 17:40', detail: '5拼大版 CTP 制版及精雕击凸铜版验收通过' },
+        { stage: '印前打样', time: '12-13 15:20', detail: '客户在线签收数码打样色稿与刀版结构确认书' }
+      ]
+    },
+    {
+      id: 'PRD-2026-8802',
+      product: '云上书店 · 典藏烫金兑换券',
+      customer: '云上书店文化传媒',
+      qty: '10,000 张',
+      spec: '210×95mm · 300g朱砂红特种卡 · 5拼省纸20%',
+      machine: '博斯特 SP106 烫金模切机',
+      speed: '7,200 张/小时',
+      deltaE: '0.94',
+      qaRate: '99.7%',
+      deadline: '12月19日 交付',
+      img: '../assets/voucher-stickers.jpg',
+      imgPos: 'left center',
+      stageIdx: 3, // 后道工艺
+      logs: [
+        { stage: '后道工艺', time: '今日 09:30', detail: '电化铝烫哑金与深压纹同步模切中，已完成 68%' },
+        { stage: '胶印上机', time: '昨日 14:15', detail: '2,500 全张含申放印制完工，墨层附着力测试合格' }
+      ]
+    },
+    {
+      id: 'PRD-2026-8803',
+      product: '青禾 · 自然绿不干胶标签',
+      customer: '青禾天然个护',
+      qty: '20,000 枚',
+      spec: '45×68mm 异形叶脉 · 卷筒柔版模切',
+      machine: '卷筒柔版 8色印刷机',
+      speed: '85 米/分钟',
+      deltaE: '1.15',
+      qaRate: '99.2%',
+      deadline: '12月18日 交付',
+      img: '../assets/voucher-stickers.jpg',
+      imgPos: 'right center',
+      stageIdx: 4, // 质检包装
+      logs: [
+        { stage: '质检包装', time: '今日 10:22', detail: '高速 CCD 视觉全检完成，自动分卷贴标准备入库' },
+        { stage: '后道工艺', time: '昨日 19:10', detail: '5排并列圆压圆模切与排废完成' }
+      ]
+    },
+    {
+      id: 'PRD-2026-8804',
+      product: '星程 · 科技蓝文创徽章套装',
+      customer: '星程数科文创',
+      qty: '2,000 套',
+      spec: '160×110×24mm · 局部厚UV · 礼卡+EVA内托',
+      machine: '高宝利必达 106',
+      speed: '13,200 张/小时',
+      deltaE: '1.02',
+      qaRate: '99.4%',
+      deadline: '12月24日 交付',
+      img: null, // Custom crisp SVG badge artwork
+      stageIdx: 1, // 制版输出
+      logs: [
+        { stage: '制版输出', time: '今日 08:50', detail: '丝印局部厚 UV 网版与 CTP 印版输出完毕，等待上机' }
+      ]
+    }
+  ],
+
+  // CRM Accounts
+  crmAccounts: [
+    {
+      id: 'CRM-01',
+      name: '山岚茶集品牌管理有限公司',
+      contact: '林清雅 · 品牌包装总监',
+      totalSpent: 486000,
+      orders: 14,
+      category: '高端礼盒 / 茶叶包装',
+      aiScore: 94,
+      level: '极高意向',
+      insight: '过去 48 小时 3 次试算 1,000/3,000 套阶梯价，高度关注 5拼降本与中秋档期。',
+      lastFollow: '今日 09:50 AI 自动推送 5拼优化案'
+    },
+    {
+      id: 'CRM-02',
+      name: '云上书店文化传媒',
+      contact: '周明哲 · 供应链经理',
+      totalSpent: 312500,
+      orders: 22,
+      category: '典藏兑换券 / 文创画册',
+      aiScore: 89,
+      level: '高意向',
+      insight: '年终会员季复购周期临近，已接收最新 10,000 张烫金兑换券正式报价单。',
+      lastFollow: '昨日 16:20 营业员发送正式报价单'
+    },
+    {
+      id: 'CRM-03',
+      name: '青禾天然个护',
+      contact: '陈思琪 · 采购主管',
+      totalSpent: 228000,
+      orders: 19,
+      category: '卷筒不干胶标签 / 彩盒',
+      aiScore: 82,
+      level: '稳定复购',
+      insight: '本批次 20,000 枚植物标签即将发货，建议跟进下月新品洗护瓶贴需求。',
+      lastFollow: '2天前 同步 CCD 质检报告'
+    },
+    {
+      id: 'CRM-04',
+      name: '星程数科文创',
+      contact: '赵宇航 · 市场活动负责人',
+      totalSpent: 164000,
+      orders: 8,
+      category: '文创徽章套装 / 发布会物料',
+      aiScore: 76,
+      level: '待促单',
+      insight: '对单套成本较敏感，报价加价率当前 14% 触发预警，建议推荐精简内托结构保毛利。',
+      lastFollow: '昨日 14:00 待营业员复核定价'
+    }
+  ],
+
+  // Materials Catalog & AI Knowledge Rules
+  materials: [
+    { code: 'MAT-P350T', name: '350g 进口松烟绿触感特种纸', spec: '787×1092mm 正度', price: 12.40, unit: '元/全张', trend: '+3.8%', trendTone: 'cinnabar', erp: 'ERP 实时同步' },
+    { code: 'MAT-P350W', name: '350g 博汇高松白卡纸', spec: '889×1194mm 大度', price: 4.85, unit: '元/全张', trend: '持平', trendTone: 'pine', erp: 'ERP 实时同步' },
+    { code: 'MAT-P300C', name: '300g 朱砂红典雅特种卡', spec: '787×1092mm 正度', price: 9.20, unit: '元/全张', trend: '+1.2%', trendTone: 'amber', erp: 'ERP 实时同步' },
+    { code: 'MAT-STK01', name: '哑光格拉辛铜版不干胶', spec: '卷筒 330mm 宽幅', price: 3.15, unit: '元/平米', trend: '-0.8%', trendTone: 'pine', erp: 'ERP 实时同步' },
+    { code: 'PRC-FOIL', name: '进口电化铝烫哑金 / 红铜金', spec: '含锌版/铜版起机费', price: 0.42, unit: '元/印次', trend: '+2.4%', trendTone: 'amber', erp: 'ERP 实时同步' },
+    { code: 'PRC-UV02', name: '丝印局部厚 UV 上光', spec: '最低起印 1,000 印', price: 0.36, unit: '元/印次', trend: '持平', trendTone: 'pine', erp: 'ERP 实时同步' }
+  ],
+
+  aiRules: [
+    { id: 'rule-5up', title: '自动检测 4拼 改 5拼 降本机会', desc: '当客户端规格接近大度/正度临界尺寸时，自动推荐 5拼 排布并测算省纸额', enabled: true, locked: false },
+    { id: 'rule-margin', title: '毛利率低于 15% 标红预警', desc: '营业员调价时若预估毛利率低于 15%，在核价工作台强制触发朱砂红告警', enabled: true, locked: false },
+    { id: 'rule-vision', title: '以图识工艺自动匹配馆藏纸样', desc: '上传竞品照片时自动提取盒型、纸纹与烫金色彩，一键映射到本厂材料库', enabled: true, locked: false },
+    { id: 'rule-isolate', title: '对客报价单严格隐藏内部成本', desc: '对客端仅展示含税总价、单价、税率与交期，永久隔离采购价与加价率', enabled: true, locked: true },
+    { id: 'rule-paper', title: '纸张涨价超 3% 自动预警', desc: 'ERP 原料采购价波动超阈值时，在经营驾驶舱自动推送重算基准提醒', enabled: true, locked: false }
+  ],
+
+  // Dashboard metrics
+  todayInquiries: 38,
+  monthlyRevenue: 1284600,
+  selectedChartDay: 6
+};
+
+/* =====================================================================
+   CALCULATION HELPERS
+   ===================================================================== */
+function getActiveTemplate() {
+  return TEMPLATES[state.templateId];
+}
+
+function getSelectedCraftLabels() {
+  const labels = [];
+  if (state.competitorApplied) labels.push('烫红铜金');
+  Object.keys(CRAFT_META).forEach(k => {
+    if (state.crafts[k]) {
+      if (state.competitorApplied && k === 'gold') return;
+      labels.push(CRAFT_META[k].label);
+    }
+  });
+  return labels.length ? labels : ['四色基础胶印'];
+}
+
+function calcTierPricing(tierIdx) {
+  const tpl = getActiveTemplate();
+  const tier = tpl.tiers[tierIdx];
+  const scaleFactor = tpl.id === 'tea' ? 1 : (tpl.id === 'coupon' ? 0.08 : 0.03);
+  let craftAdd = 0;
+  Object.keys(CRAFT_META).forEach(k => {
+    if (state.crafts[k]) craftAdd += CRAFT_META[k].addUnit * scaleFactor;
+  });
+  if (state.competitorApplied) craftAdd += 0.65 * scaleFactor;
+
+  const rawUnit = tier.baseUnit + craftAdd;
+  const finalUnit = state.fiveUpEnabled ? rawUnit * (1 - tier.savePct) : rawUnit;
+  const total = Math.round(finalUnit * tier.qty);
+  const rawTotal = Math.round(rawUnit * tier.qty);
+  const saved = Math.max(0, rawTotal - total);
+  const low = Math.round(total * 0.975 / 100) * 100;
+  const high = Math.round(total * 1.025 / 100) * 100;
+  return {
+    qty: tier.qty,
+    unit: finalUnit,
+    total,
+    saved,
+    savePct: Math.round(tier.savePct * 1000) / 10,
+    low: low || total,
+    high: high || total
+  };
+}
+
+function calcQuoteTotals(q) {
+  const internalCost = q.costs.reduce((s, c) => s + c.amount, 0);
+  const pretaxPrice = Math.round(internalCost * (1 + q.markupRate / 100));
+  const taxIncludedPrice = Math.round(pretaxPrice * (1 + q.taxRate / 100));
+  const unitPrice = taxIncludedPrice / q.qty;
+  const grossMarginPct = ((pretaxPrice - internalCost) / pretaxPrice) * 100;
+  return { internalCost, pretaxPrice, taxIncludedPrice, unitPrice, grossMarginPct };
+}
+
+function formatMoney(v) {
+  return '¥' + Math.round(v).toLocaleString('zh-CN');
+}
+
+function formatUnit(v) {
+  return v >= 10 ? '¥' + v.toFixed(1) : '¥' + v.toFixed(2);
+}
+
+/* =====================================================================
+   PORTAL / ROLE / TAB NAVIGATION
+   ===================================================================== */
+function switchPortal(portal) {
+  state.portal = portal;
+  document.getElementById('nav-client').classList.toggle('active', portal === 'client');
+  document.getElementById('nav-admin').classList.toggle('active', portal === 'admin');
+  document.getElementById('view-client').classList.toggle('active', portal === 'client');
+  document.getElementById('view-admin').classList.toggle('active', portal === 'admin');
+
+  if (portal === 'client' && state.role !== 'client') {
+    setRoleUI('client');
+  } else if (portal === 'admin' && state.role === 'client') {
+    setRoleUI('director');
+  }
+  renderAll();
+}
+
+function setRoleUI(role) {
+  state.role = role;
+  document.querySelectorAll('.role-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.role === role);
+  });
+  const roleMap = {
+    client: '当前岗位：客户（智印舱）',
+    pricer: '当前岗位：报价员（可核定内部成本）',
+    sales: '当前岗位：营业员（可调加价率并发布报价）',
+    director: '当前岗位：厂长（全权限经营与审批）'
+  };
+  document.getElementById('admin-role-indicator').textContent = roleMap[role];
+}
+
+function switchRole(role) {
+  setRoleUI(role);
+  if (role === 'client') {
+    if (state.portal !== 'client') switchPortal('client');
+    else renderAll();
+    showToast('已切换至「客户」视角 · 客户端智印舱');
+  } else {
+    state.portal = 'admin';
+    document.getElementById('nav-client').classList.remove('active');
+    document.getElementById('nav-admin').classList.add('active');
+    document.getElementById('view-client').classList.remove('active');
+    document.getElementById('view-admin').classList.add('active');
+    if (role === 'pricer' || role === 'sales') {
+      switchAdminTab('pricing');
+    } else {
+      switchAdminTab('dashboard');
+    }
+    const labelMap = { pricer: '报价员', sales: '营业员', director: '厂长' };
+    showToast(`已切换至「${labelMap[role]}」岗位视角`);
+  }
+}
+
+function switchClientTab(tab) {
+  state.clientTab = tab;
+  ['bento', 'quotes', 'tracking'].forEach(t => {
+    document.getElementById('ctab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('client-mode-' + t).classList.toggle('hidden', t !== tab);
+  });
+  renderClientViews();
+}
+
+function switchAdminTab(tab) {
+  state.adminTab = tab;
+  ['dashboard', 'pricing', 'production', 'crm', 'kb'].forEach(t => {
+    document.getElementById('atab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('admin-mod-' + t).classList.toggle('hidden', t !== tab);
+  });
+  renderAdminViews();
+}
+
+function setSyncEvent(text, tone, targetPortal, targetTab) {
+  state.lastSyncAction = { text, tone, targetPortal, targetTab };
+  const pill = document.getElementById('sync-pill');
+  const txt = document.getElementById('sync-pill-text');
+  txt.textContent = text;
+  pill.classList.remove('alert-blue', 'alert-amber');
+  if (tone === 'blue') pill.classList.add('alert-blue');
+  if (tone === 'amber') pill.classList.add('alert-amber');
+}
+
+function handleSyncPillClick() {
+  const act = state.lastSyncAction;
+  switchPortal(act.targetPortal);
+  if (act.targetPortal === 'admin') {
+    switchAdminTab(act.targetTab);
+  } else {
+    switchClientTab(act.targetTab);
+  }
+}
+
+function flashCard(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('flash-glow');
+  void el.offsetWidth;
+  el.classList.add('flash-glow');
+}
+
+function showToast(message) {
+  const wrap = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#338EF7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+      <polyline points="22 4 12 14.01 9 11.01"></polyline>
+    </svg>
+    <span>${message}</span>
+  `;
+  wrap.appendChild(t);
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transform = 'translateY(8px)';
+    t.style.transition = 'all 0.25s ease';
+    setTimeout(() => t.remove(), 260);
+  }, 3000);
+}
+
+/* =====================================================================
+   CLIENT BENTO INTERACTIONS
+   ===================================================================== */
+function setHeroViewMode(mode) {
+  state.heroViewMode = mode;
+  document.getElementById('vbtn-3d').classList.toggle('active', mode === '3d');
+  document.getElementById('vbtn-2d').classList.toggle('active', mode === '2d');
+  document.getElementById('hero-dieline-svg').classList.toggle('hidden', mode !== '2d');
+  flashCard('bento-hero-card');
+}
+
+function toggleCraft(key) {
+  state.crafts[key] = !state.crafts[key];
+  renderClientBento();
+  flashCard('bento-hero-card');
+  flashCard('bento-price-card');
+}
+
+function selectSwatch(btn, label) {
+  state.selectedSwatch = label;
+  document.querySelectorAll('#swatch-strip .swatch-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('hero-ink-chip').textContent = label;
+  flashCard('bento-hero-card');
+}
+
+function focusRefPin(idx, btn) {
+  document.querySelectorAll('.ref-pin').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  [0, 1, 2].forEach(i => {
+    const el = document.getElementById('ref-spec-' + i);
+    if (el) el.classList.toggle('active', i === idx);
+  });
+}
+
+function applyCompetitorCraft() {
+  state.competitorApplied = !state.competitorApplied;
+  if (state.competitorApplied) {
+    state.crafts.gold = true;
+    state.crafts.emboss = true;
+    state.crafts.matte = true;
+    state.selectedSwatch = '烫红铜金 Foil-C08';
+    addChatMessage('ai', '已将竞品样盒的「磁吸翻盖结构 + 350g布纹特种纸 + 烫红铜金」应用到当前方案，阶梯报价与排产交期已自动重算。', [
+      { label: '提交正式核价', fn: 'submitFormalInquiry()' },
+      { label: '还原原方案', fn: 'applyCompetitorCraft()' }
+    ]);
+    showToast('已应用竞品「磁吸盒型 + 350g布纹纸 + 烫红铜金」');
+  } else {
+    state.selectedSwatch = getActiveTemplate().swatch;
+    showToast('已恢复「山岚茶集」原始工艺方案');
+  }
+  renderClientBento();
+  flashCard('bento-hero-card');
+  flashCard('bento-price-card');
+}
+
+function selectTier(idx) {
+  state.selectedTierIdx = idx;
+  renderClientBento();
+  flashCard('bento-price-card');
+}
+
+function toggleFiveUp() {
+  state.fiveUpEnabled = !state.fiveUpEnabled;
+  renderClientBento();
+  flashCard('bento-price-card');
+  flashCard('bento-spec-card');
+  showToast(state.fiveUpEnabled ? '已启用 AI 5拼降本开度，纸张利用率升至 89.4%' : '已切换回 4拼常规开度');
+}
+
+function selectTemplate(tplId) {
+  state.templateId = tplId;
+  state.competitorApplied = false;
+  state.selectedSwatch = TEMPLATES[tplId].swatch;
+  state.selectedTierIdx = 1;
+  renderClientBento();
+  flashCard('bento-hero-card');
+  flashCard('bento-price-card');
+  flashCard('bento-spec-card');
+  const tpl = TEMPLATES[tplId];
+  addChatMessage('ai', `已切换至「${tpl.name}」方案模板（${tpl.size} · ${tpl.paper}），左侧工艺、阶梯报价与机台参数已同步更新。`);
+}
+
+function submitFormalInquiry() {
+  const tpl = getActiveTemplate();
+  const pricing = calcTierPricing(state.selectedTierIdx);
+  const crafts = getSelectedCraftLabels();
+  const newId = 'PRQ-2026-0' + (418 + state.quotes.length);
+  const imposition = state.fiveUpEnabled ? 5 : 4;
+  const sheetsNet = Math.ceil(pricing.qty / imposition);
+  const sheetsTotal = sheetsNet + Math.max(120, Math.round(sheetsNet * 0.25));
+
+  const internalBase = Math.round(pricing.total / (1.18 * 1.13));
+  const newQuote = {
+    id: newId,
+    product: tpl.name + (state.competitorApplied ? '（竞品磁吸布纹版）' : ''),
+    customer: tpl.customer,
+    size: tpl.size,
+    paper: state.competitorApplied ? '350g布纹特种纸' : tpl.paper,
+    crafts,
+    qty: pricing.qty,
+    unitLabel: tpl.unitLabel,
+    imposition,
+    sheetsNet,
+    sheetsTotal,
+    status: 'pricing',
+    leadDays: tpl.leadBase + (state.crafts.uv ? 1 : 0),
+    validUntil: '2026-12-30',
+    createdAt: '刚刚 提交',
+    isNew: true,
+    markupRate: 18,
+    taxRate: 13,
+    similarAvgCost: Math.round(internalBase * 1.03),
+    costs: [
+      { name: `用纸费（${state.competitorApplied ? '350g布纹纸' : tpl.paper} · ${imposition}拼含申放）`, formula: `${sheetsTotal}全张 · 含印刷与装订申放`, amount: Math.round(internalBase * 0.31) },
+      { name: '印前制版与刀模打样', formula: 'CTP印版 + 模切刀版', amount: Math.round(internalBase * 0.10) },
+      { name: `${tpl.machineType}（${tpl.machine}）`, formula: '千张进位 · 含专色调墨', amount: Math.round(internalBase * 0.20) },
+      { name: `后道工艺（${crafts.join('+')}）`, formula: '烫金版/击凸版/覆膜上光', amount: Math.round(internalBase * 0.22) },
+      { name: '成型装订与专车物流', formula: '含防潮外箱与专车送达', amount: Math.round(internalBase * 0.17) }
+    ]
+  };
+
+  state.quotes.unshift(newQuote);
+  state.selectedQuoteId = newId;
+  state.todayInquiries += 1;
+
+  setSyncEvent(`新询价 ${newId} 已推送至核价台`, 'blue', 'admin', 'pricing');
+  addChatMessage(
+    'ai',
+    `正式核价申请 ${newId} 已生成（${tpl.shortName} · ${pricing.qty.toLocaleString()}${tpl.unitLabel} · ${imposition}拼优化），已实时推送至工厂「智能核价工作台」等待报价员核成本与营业员发布。`,
+    [
+      { label: '去管理后台核价', fn: "switchPortal('admin');switchAdminTab('pricing');" },
+      { label: '查看我的报价单', fn: "switchClientTab('quotes')" }
+    ]
+  );
+
+  renderAll();
+  showToast(`已提交正式核价 ${newId}，管理后台工作台已同步接收`);
+}
+
+/* =====================================================================
+   CLIENT FORMAL QUOTES ACTIONS
+   ===================================================================== */
+function clientAcceptQuote(quoteId) {
+  const q = state.quotes.find(item => item.id === quoteId);
+  if (!q || q.status !== 'published') return;
+  q.status = 'accepted';
+  const totals = calcQuoteTotals(q);
+  state.monthlyRevenue += totals.taxIncludedPrice;
+
+  const newOrderId = 'PRD-2026-' + (8805 + state.productionOrders.length);
+  const isTea = q.product.includes('山岚');
+  const newOrder = {
+    id: newOrderId,
+    product: q.product,
+    customer: q.customer,
+    qty: `${q.qty.toLocaleString()} ${q.unitLabel}`,
+    spec: `${q.size} · ${q.paper} · ${q.crafts.join('/')}`,
+    machine: '海德堡 XL106-6+L',
+    speed: '14,200 张/小时',
+    deltaE: '1.05',
+    qaRate: '99.6%',
+    deadline: `${q.leadDays} 天内交付`,
+    img: isTea ? '../assets/tea-box-hero.jpg' : '../assets/voucher-stickers.jpg',
+    imgPos: isTea ? 'center' : 'left center',
+    stageIdx: 0,
+    logs: [
+      { stage: '印前打样', time: '刚刚 自动转单', detail: `客户在线确认正式报价 ${q.id}（${formatMoney(totals.taxIncludedPrice)}），工单已排入印前打样队列` }
+    ]
+  };
+
+  state.productionOrders.unshift(newOrder);
+  state.selectedTrackOrderId = newOrderId;
+
+  setSyncEvent(`客户已确认下单 · 排产单 ${newOrderId} 启动`, 'blue', 'admin', 'production');
+  addChatMessage(
+    'ai',
+    `订单 ${newOrderId} 已正式签收确认！印前打样排程已同步至工厂生产看板，您可在「生产与物流追踪」实时查看机台与工序进展。`,
+    [{ label: '查看生产追踪', fn: "switchClientTab('tracking')" }]
+  );
+
+  renderAll();
+  switchClientTab('tracking');
+  showToast(`已确认下单并生成生产工单 ${newOrderId}`);
+}
+
+function requestQtyChange(quoteId) {
+  const q = state.quotes.find(item => item.id === quoteId);
+  if (!q) return;
+  addChatMessage('user', `我想对报价单 ${q.id}（${q.product}）申请改量重算阶梯价。`);
+  addChatMessage('ai', `已记录 ${q.id} 的改量需求。您可以直接在左侧「智印全景 Bento」选择新的印量档位重新试算，或输入目标数量由我立即发起补充核价。`, [
+    { label: '返回 Bento 调量', fn: "switchClientTab('bento')" }
+  ]);
+  showToast(`已在右侧顾问发起 ${q.id} 改量沟通`);
+}
+
+/* =====================================================================
+   CLIENT COPILOT CHAT ENGINE
+   ===================================================================== */
+function selectIntent(intent) {
+  state.activeIntent = intent;
+  document.querySelectorAll('.intent-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.intent === intent);
+  });
+  const replies = {
+    '设计': '当前处于「AI 包装设计」模式：可随时切换 3D 实拍与 2D 刀版图，点击工艺胶囊实时预览烫哑金、局部UV与击凸质感。',
+    '以图询价': '当前处于「以图询价」模式：点击下方「以图识工艺演示」或直接查看左侧竞品拆解卡片，一键将磁吸盒型与烫红铜金套用到当前方案。',
+    '报价': '当前处于「阶梯报价」模式：已为您展开 500 / 1,000 / 3,000 三档参考价，建议保持开启 AI 5拼降本以节省 14.8% 成本。',
+    '咨询': '当前处于「印刷工艺咨询」模式：关于特种纸克重、平张胶印起印量、专色 Pantone 校色或交期排程，您可直接提问。'
+  };
+  addChatMessage('ai', replies[intent]);
+}
+
+function addChatMessage(sender, text, actions = [], imgSrc = null) {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  state.chatMessages.push({ sender, time: `${hh}:${mm}`, text, actions, imgSrc });
+  renderChat();
+}
+
+function triggerPhotoDemo() {
+  selectIntent('以图询价');
+  addChatMessage('user', '上传了一张竞品礼盒实拍图，请帮我识别盒型、纸张和烫金工艺。', [], '../assets/competitor-box-ref.jpg');
+  setTimeout(() => {
+    switchClientTab('bento');
+    flashCard('bento-ref-card');
+    addChatMessage(
+      'ai',
+      'AI 视觉拆解完成（置信度 96%）：识别为「磁吸翻盖礼盒 + 350g深蓝布纹特种纸 + 封面烫红铜金」。标注点已定位在左侧卡片，是否一键应用到当前山岚茶集方案？',
+      [
+        { label: '应用竞品工艺', fn: 'applyCompetitorCraft()' },
+        { label: '查看阶梯报价', fn: "flashCard('bento-price-card')" }
+      ]
+    );
+  }, 260);
+}
+
+function quickAsk(promptText) {
+  document.getElementById('chat-input').value = promptText;
+  processUserPrompt(promptText);
+  document.getElementById('chat-input').value = '';
+}
+
+function handleChatSubmit(e) {
+  e.preventDefault();
+  const input = document.getElementById('chat-input');
+  const val = input.value.trim();
+  if (!val) return;
+  input.value = '';
+  processUserPrompt(val);
+}
+
+function processUserPrompt(text) {
+  addChatMessage('user', text);
+  let reply = '';
+  const actions = [];
+
+  if (text.includes('刀版') || text.includes('2D')) {
+    switchClientTab('bento');
+    setHeroViewMode('2d');
+    reply = '已将左侧主画布切换为「2D 刀版展开图」，蓝色实线为模切刀线，琥珀色虚线为压痕折线，绿色外框为 3mm 出血安全区。';
+    actions.push({ label: '切回 3D 实拍', fn: "setHeroViewMode('3d')" });
+  } else if (text.includes('3000') || text.includes('UV') || text.includes('uv')) {
+    switchClientTab('bento');
+    if (text.includes('3000')) state.selectedTierIdx = 2;
+    if (text.toLowerCase().includes('uv')) state.crafts.uv = true;
+    renderClientBento();
+    flashCard('bento-hero-card');
+    flashCard('bento-price-card');
+    const p = calcTierPricing(state.selectedTierIdx);
+    reply = `已联动更新：印量切换至 ${p.qty.toLocaleString()}${getActiveTemplate().unitLabel}${state.crafts.uv ? ' 并开启「局部UV」光效' : ''}。折合单价 ${formatUnit(p.unit)}，参考总价区间 ${formatMoney(p.low)} – ${formatMoney(p.high)}。`;
+    actions.push({ label: '提交正式核价', fn: 'submitFormalInquiry()' });
+  } else if (text.includes('500')) {
+    switchClientTab('bento');
+    state.selectedTierIdx = 0;
+    renderClientBento();
+    flashCard('bento-price-card');
+    const p = calcTierPricing(0);
+    reply = `已为您切换至 500 套试单档位，单套参考价 ${formatUnit(p.unit)}，参考总价 ${formatMoney(p.low)} – ${formatMoney(p.high)}。`;
+  } else if (text.includes('5拼') || text.includes('降本') || text.includes('省钱')) {
+    switchClientTab('bento');
+    state.fiveUpEnabled = true;
+    renderClientBento();
+    flashCard('bento-price-card');
+    const p = calcTierPricing(state.selectedTierIdx);
+    reply = `已确保启用 AI 5拼大纸排布优化：在当前 ${p.qty.toLocaleString()} ${getActiveTemplate().unitLabel}下预计节省 ${formatMoney(p.saved)}（降本 ${p.savePct}%），纸张利用率达 89.4%。`;
+  } else if (text.includes('核价') || text.includes('正式报价')) {
+    submitFormalInquiry();
+    return;
+  } else if (text.includes('兑换券') || text.includes('云上书店')) {
+    selectTemplate('coupon');
+    return;
+  } else if (text.includes('标签') || text.includes('不干胶')) {
+    selectTemplate('sticker');
+    return;
+  } else {
+    reply = `已收到您的需求「${text}」。根据中华印刷平张胶印工艺库，当前方案建议保持 350g 特种纸搭配 5拼开度以兼顾挺度与成本，您可以直接点击下方提交正式核价由工厂锁价。`;
+    actions.push({ label: '提交正式核价', fn: 'submitFormalInquiry()' });
+    actions.push({ label: '以图识工艺演示', fn: 'triggerPhotoDemo()' });
+  }
+
+  setTimeout(() => addChatMessage('ai', reply, actions), 180);
+}
+
+/* =====================================================================
+   ADMIN INTERACTIONS (Pricing Approval, Production Advance, CRM, KB)
+   ===================================================================== */
+function setPricingFilter(f) {
+  state.pricingFilter = f;
+  renderAdminPricing();
+}
+
+function selectAdminQuote(id) {
+  state.selectedQuoteId = id;
+  renderAdminPricing();
+}
+
+function adminConfirmCost(quoteId) {
+  const q = state.quotes.find(i => i.id === quoteId);
+  if (!q) return;
+  if (state.role === 'sales') {
+    showToast('当前为营业员岗位，已自动切换至报价员核定成本');
+    setRoleUI('pricer');
+  }
+  q.status = 'sales';
+  q.isNew = false;
+  setSyncEvent(`${q.id} 成本已核定，待营业确认加价`, 'amber', 'admin', 'pricing');
+  renderAll();
+  showToast(`${q.id} 内部成本核定完成，已流转至营业员审批`);
+}
+
+function updateQuoteMarkup(quoteId, val) {
+  const q = state.quotes.find(i => i.id === quoteId);
+  if (!q) return;
+  q.markupRate = Number(val);
+  renderAdminPricing();
+}
+
+function adminPublishQuote(quoteId) {
+  const q = state.quotes.find(i => i.id === quoteId);
+  if (!q) return;
+  if (state.role === 'pricer') {
+    showToast('当前为报价员岗位，已切换至营业员权限发布报价');
+    setRoleUI('sales');
+  }
+  q.status = 'published';
+  q.isNew = false;
+  const totals = calcQuoteTotals(q);
+
+  setSyncEvent(`正式报价 ${q.id} 已送达客户端`, 'blue', 'client', 'quotes');
+  addChatMessage(
+    'ai',
+    `好消息！工厂营业员已发布您的正式报价单 ${q.id}（${q.product}），含税正式总价 ${formatMoney(totals.taxIncludedPrice)}，折合单价 ${formatUnit(totals.unitPrice)}/${q.unitLabel}，有效期至 ${q.validUntil}。`,
+    [
+      { label: '查看正式报价单', fn: "switchClientTab('quotes')" },
+      { label: '一键确认下单', fn: `clientAcceptQuote('${q.id}')` }
+    ]
+  );
+
+  renderAll();
+  showToast(`正式报价 ${q.id} 已发布并实时同步至客户端（已自动隐藏内部成本）`);
+}
+
+function advanceProductionStage(orderId) {
+  const order = state.productionOrders.find(o => o.id === orderId);
+  if (!order) return;
+  if (order.stageIdx < STAGES.length - 1) {
+    order.stageIdx += 1;
+    const stageName = STAGES[order.stageIdx];
+    const now = new Date();
+    const ts = `今日 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const stageDetails = {
+      '制版输出': 'CTP 印版与烫金模切刀版制作验收完成',
+      '胶印上机': `${order.machine} 上机校色通过，ΔE=${order.deltaE} 稳定印刷中`,
+      '后道工艺': '全自动烫金、击凸与覆哑膜工序高速加工中',
+      '质检包装': 'CCD 视觉全检与手工装箱抽检通过，良品率 ' + order.qaRate,
+      '物流配送': '成品已装车发往客户指定仓（专车单号 ZH-SF-99201）'
+    };
+    order.logs.unshift({ stage: stageName, time: ts, detail: stageDetails[stageName] || '工序推进完成' });
+    state.selectedTrackOrderId = order.id;
+
+    setSyncEvent(`${order.product.split('·')[0].trim()} 已推进至「${stageName}」`, 'blue', 'client', 'tracking');
+    renderAll();
+    showToast(`工单 ${order.id} 已推进至「${stageName}」，客户端追踪已同步刷新`);
+  } else {
+    // Allow presenter to loop back to demo again cleanly
+    order.stageIdx = 0;
+    order.logs.unshift({ stage: '印前打样', time: '演示重置', detail: '已重置工单至「印前打样」以便重新演示全链路推进' });
+    renderAll();
+    showToast(`工单 ${order.id} 已重置至印前打样，可重新演示工序推进`);
+  }
+}
+
+function logCrmFollowup(crmId) {
+  const acc = state.crmAccounts.find(c => c.id === crmId);
+  if (!acc) return;
+  const now = new Date();
+  const ts = `今日 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  acc.lastFollow = `${ts} 已推送定制降本方案与排产档期`;
+  acc.aiScore = Math.min(99, acc.aiScore + 2);
+  renderAdminCrm();
+  showToast(`已记录「${acc.name}」跟进动态，AI 意向分提升至 ${acc.aiScore} 分`);
+}
+
+function toggleAiRule(ruleId) {
+  const rule = state.aiRules.find(r => r.id === ruleId);
+  if (!rule || rule.locked) return;
+  rule.enabled = !rule.enabled;
+  if (ruleId === 'rule-5up') {
+    state.fiveUpEnabled = rule.enabled;
+  }
+  renderAll();
+  showToast(`${rule.title}：已${rule.enabled ? '开启' : '停用'}`);
+}
+
+function syncMaterialErp() {
+  showToast('已从工厂 ERP 拉取最新纸价与电化铝行情基准');
+  renderAdminKb();
+}
+
+/* =====================================================================
+   RENDER FUNCTIONS
+   ===================================================================== */
+function renderBadges() {
+  const pendingAdmin = state.quotes.filter(q => q.status === 'pricing' || q.status === 'sales').length;
+  const adminBadge = document.getElementById('admin-badge');
+  const adminPricingCount = document.getElementById('admin-pricing-count');
+  adminBadge.textContent = pendingAdmin;
+  adminBadge.classList.toggle('hidden', pendingAdmin === 0);
+  adminPricingCount.textContent = pendingAdmin;
+
+  const publishedForClient = state.quotes.filter(q => q.status === 'published').length;
+  const clientBadge = document.getElementById('client-badge');
+  const quotesTabCount = document.getElementById('client-quotes-count');
+  clientBadge.textContent = publishedForClient;
+  clientBadge.classList.toggle('hidden', publishedForClient === 0);
+  quotesTabCount.textContent = state.quotes.length;
+
+  document.getElementById('admin-prod-count').textContent = state.productionOrders.length;
+
+  const activeOrder = state.productionOrders.find(o => o.id === state.selectedTrackOrderId) || state.productionOrders[0];
+  if (activeOrder) {
+    document.getElementById('client-track-stage-pill').textContent = STAGES[activeOrder.stageIdx];
+  }
+}
+
+function renderClientBento() {
+  const tpl = getActiveTemplate();
+  const crafts = getSelectedCraftLabels();
+
+  // Card 1: Hero Packaging
+  document.getElementById('hero-product-title').textContent = tpl.name;
+  document.getElementById('hero-size-chip').textContent = tpl.size;
+  const imgEl = document.getElementById('hero-main-img');
+  imgEl.src = tpl.img;
+  imgEl.style.objectPosition = tpl.id === 'sticker' ? 'right center' : (tpl.id === 'coupon' ? 'left center' : 'center');
+
+  const boxEl = document.getElementById('hero-visual-box');
+  boxEl.classList.toggle('has-gold', state.crafts.gold || state.competitorApplied);
+  boxEl.classList.toggle('has-uv', state.crafts.uv);
+  boxEl.classList.toggle('has-emboss', state.crafts.emboss);
+  boxEl.classList.toggle('has-matte', state.crafts.matte);
+
+  const paperText = state.competitorApplied ? '350g布纹特种纸' : tpl.paper;
+  const structText = state.competitorApplied ? '磁吸翻盖盒' : tpl.boxType;
+  document.getElementById('hero-spec-summary').textContent = `${paperText} · ${structText} · ${crafts.join(' / ')}`;
+  document.getElementById('hero-ink-chip').textContent = state.selectedSwatch;
+
+  document.querySelectorAll('#craft-chips-row .craft-chip').forEach(btn => {
+    const k = btn.dataset.craft;
+    btn.classList.toggle('active', !!state.crafts[k]);
+  });
+
+  // Card 2 button label
+  const refBtn = document.getElementById('apply-ref-btn');
+  refBtn.innerHTML = state.competitorApplied
+    ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span>已应用竞品工艺（点击还原）</span>`
+    : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"></path></svg><span>应用竞品工艺到当前方案</span>`;
+
+  // Card 3: Tiered Pricing Bars
+  const tiersHtml = tpl.tiers.map((t, idx) => {
+    const p = calcTierPricing(idx);
+    const barPct = idx === 0 ? 100 : (idx === 1 ? 74 : 52);
+    const tag = idx === 1 ? '推荐' : (idx === 2 ? '最优单价' : '试单');
+    return `
+      <button class="tier-card ${state.selectedTierIdx === idx ? 'active' : ''}" onclick="selectTier(${idx})">
+        <div class="tier-top">
+          <span class="num" style="font-weight: 700;">${t.qty.toLocaleString()} ${tpl.unitLabel}</span>
+          <span>${tag}</span>
+        </div>
+        <div class="tier-unit num">${formatUnit(p.unit)}<span style="font-size: 12px; font-weight: 500; color: var(--text-muted);">/${tpl.unitLabel}</span></div>
+        <div class="tier-meter"><div class="tier-meter-fill" style="width: ${barPct}%;"></div></div>
+        <div class="tier-total num">约 ${formatMoney(p.total)}</div>
+      </button>
+    `;
+  }).join('');
+  document.getElementById('tier-bars').innerHTML = tiersHtml;
+
+  // Card 3: 5-Up Switch & Mini Imposition SVG
+  const activePricing = calcTierPricing(state.selectedTierIdx);
+  const saverBox = document.getElementById('saver-box');
+  saverBox.classList.toggle('off', !state.fiveUpEnabled);
+  const sw = document.getElementById('five-up-switch');
+  sw.classList.toggle('on', state.fiveUpEnabled);
+  sw.setAttribute('aria-checked', String(state.fiveUpEnabled));
+
+  document.getElementById('saver-mode-title').textContent = state.fiveUpEnabled ? 'AI 5拼降本优化已启用' : '当前为 4拼常规开度';
+  const badgeEl = document.getElementById('saver-badge');
+  badgeEl.textContent = state.fiveUpEnabled ? `省 ${formatMoney(activePricing.saved || 2480)}` : '点击开启省 14.8%';
+  badgeEl.className = state.fiveUpEnabled ? 'chip chip-pine num' : 'chip chip-neutral num';
+  badgeEl.style.padding = '2px 8px';
+  document.getElementById('saver-desc').textContent = state.fiveUpEnabled ? tpl.fiveUpNote : tpl.fourUpNote;
+
+  // Render crisp SVG 4-up vs 5-up sheet layout
+  const impWrap = document.getElementById('imposition-svg-wrap');
+  impWrap.innerHTML = state.fiveUpEnabled
+    ? `<svg viewBox="0 0 60 36" width="100%" height="100%">
+         <rect x="2" y="2" width="17" height="15" rx="2" fill="#10B981" fill-opacity="0.35" stroke="#10B981" stroke-width="1.2"/>
+         <rect x="21" y="2" width="17" height="15" rx="2" fill="#10B981" fill-opacity="0.35" stroke="#10B981" stroke-width="1.2"/>
+         <rect x="2" y="19" width="17" height="15" rx="2" fill="#10B981" fill-opacity="0.35" stroke="#10B981" stroke-width="1.2"/>
+         <rect x="21" y="19" width="17" height="15" rx="2" fill="#10B981" fill-opacity="0.35" stroke="#10B981" stroke-width="1.2"/>
+         <rect x="41" y="2" width="17" height="32" rx="2" fill="#006FEE" fill-opacity="0.48" stroke="#338EF7" stroke-width="1.3"/>
+       </svg>`
+    : `<svg viewBox="0 0 60 36" width="100%" height="100%">
+         <rect x="4" y="3" width="22" height="14" rx="2" fill="#3B82F6" fill-opacity="0.25" stroke="#64748B" stroke-width="1.2"/>
+         <rect x="29" y="3" width="22" height="14" rx="2" fill="#3B82F6" fill-opacity="0.25" stroke="#64748B" stroke-width="1.2"/>
+         <rect x="4" y="19" width="22" height="14" rx="2" fill="#3B82F6" fill-opacity="0.25" stroke="#64748B" stroke-width="1.2"/>
+         <rect x="29" y="19" width="22" height="14" rx="2" fill="#3B82F6" fill-opacity="0.25" stroke="#64748B" stroke-width="1.2"/>
+       </svg>`;
+
+  document.getElementById('est-qty-summary').textContent = `${activePricing.qty.toLocaleString()} ${tpl.unitLabel}参考总价区间（含 13% 税）`;
+  document.getElementById('est-range-value').textContent = `${formatMoney(activePricing.low)} – ${formatMoney(activePricing.high)}`;
+
+  // Card 4: Telemetry & Template highlight
+  const extraDays = (state.crafts.uv ? 1 : 0) + (state.selectedTierIdx === 2 ? 2 : 0);
+  document.getElementById('tele-lead').textContent = `${tpl.leadBase + extraDays} 天`;
+  document.getElementById('tele-match').textContent = tpl.id === 'sticker' ? '96%' : '98%';
+  document.getElementById('tele-util').textContent = state.fiveUpEnabled ? '89.4%' : '76.2%';
+  document.getElementById('spec-machine-chip').textContent = tpl.machineType;
+
+  ['tea', 'coupon', 'sticker'].forEach(id => {
+    const el = document.getElementById('tpl-' + id);
+    el.classList.toggle('active', state.templateId === id);
+    const chip = el.querySelector('.chip');
+    chip.textContent = state.templateId === id ? '当前' : '切换';
+    chip.className = state.templateId === id ? 'chip chip-blue' : 'chip chip-neutral';
+    chip.style.padding = '2px 7px';
+  });
+}
+
+function renderClientQuotes() {
+  const host = document.getElementById('client-quotes-list');
+  const statusMap = {
+    pricing: { label: '工厂核价中', cls: 'chip-amber' },
+    sales: { label: '营业审批中', cls: 'chip-amber' },
+    published: { label: '正式报价已生效', cls: 'chip-blue' },
+    accepted: { label: '已确认下单 · 排产中', cls: 'chip-pine' }
+  };
+
+  host.innerHTML = state.quotes.map(q => {
+    const totals = calcQuoteTotals(q);
+    const st = statusMap[q.status];
+    const isPublished = q.status === 'published';
+    const isLockedPrice = q.status === 'published' || q.status === 'accepted';
+
+    return `
+      <article class="bento-card quote-card">
+        <div class="quote-header">
+          <div>
+            <div class="flex-row" style="margin-bottom: 5px;">
+              <span class="chip chip-neutral num">${q.id}</span>
+              <span class="chip ${st.cls}">${st.label}</span>
+              ${q.isNew ? '<span class="chip chip-blue">刚刚提交</span>' : ''}
+            </div>
+            <h3 style="font-size: 17px; font-weight: 700;">${q.product}</h3>
+            <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">${q.size} · ${q.paper} · ${q.crafts.join(' / ')}</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 12px; color: var(--text-muted);">${isLockedPrice ? '正式含税总价（含 13% 增值税）' : '待核价锁价（核定后公开）'}</div>
+            <div class="num" style="font-size: 24px; font-weight: 800; color: ${isLockedPrice ? '#FFFFFF' : '#93A0B7'};">
+              ${isLockedPrice ? formatMoney(totals.taxIncludedPrice) : '核价中'}
+            </div>
+            ${isLockedPrice ? `<div class="num" style="font-size: 12px; color: #6EE7B7;">折合单价 ${formatUnit(totals.unitPrice)} / ${q.unitLabel}</div>` : ''}
+          </div>
+        </div>
+
+        <div class="quote-spec-grid">
+          <div class="spec-cell">
+            <div class="spec-cell-k">定制印量</div>
+            <div class="spec-cell-v num">${q.qty.toLocaleString()} ${q.unitLabel}</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-cell-k">拼版优化方案</div>
+            <div class="spec-cell-v num">${q.imposition} 拼优化开度</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-cell-k">承诺交期</div>
+            <div class="spec-cell-v num">确认定稿后 ${q.leadDays} 天</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-cell-k">报价有效期</div>
+            <div class="spec-cell-v num">${q.validUntil}</div>
+          </div>
+        </div>
+
+        <div class="quote-footer">
+          <div style="font-size: 12px; color: var(--text-muted);">
+            对客报价已自动含税、包装与专车物流 · 内部成本与机台核价依据按企业规范隔离保护
+          </div>
+          <div class="flex-row">
+            ${isPublished ? `
+              <button class="btn-flat" onclick="requestQtyChange('${q.id}')">申请改量</button>
+              <button class="btn-primary" onclick="clientAcceptQuote('${q.id}')">确认下单</button>
+            ` : q.status === 'accepted' ? `
+              <button class="btn-flat btn-flat-blue" onclick="switchClientTab('tracking')">查看生产进度</button>
+            ` : `
+              <button class="btn-flat btn-flat-blue" onclick="switchPortal('admin');switchAdminTab('pricing');selectAdminQuote('${q.id}');">去后台体验核价发布</button>
+            `}
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function renderClientTracking() {
+  const host = document.getElementById('client-tracking-container');
+  const activeOrder = state.productionOrders.find(o => o.id === state.selectedTrackOrderId) || state.productionOrders[0];
+
+  const orderPills = state.productionOrders.map(o => `
+    <button class="craft-chip ${o.id === activeOrder.id ? 'active' : ''}" onclick="state.selectedTrackOrderId='${o.id}';renderClientTracking();">
+      <span class="dot" style="background: ${o.stageIdx === 5 ? 'var(--swatch-pine)' : 'var(--primary-bright)'};"></span>
+      <span>${o.product.split('·')[0].trim()} · ${STAGES[o.stageIdx]}</span>
+    </button>
+  `).join('');
+
+  const stepperHtml = STAGES.map((st, idx) => {
+    const cls = idx < activeOrder.stageIdx ? 'done' : (idx === activeOrder.stageIdx ? 'current' : '');
+    const statusTxt = idx < activeOrder.stageIdx ? '已完成' : (idx === activeOrder.stageIdx ? '进行中' : '待执行');
+    return `
+      <div class="step-node ${cls}">
+        <div class="flex-between">
+          <span class="step-status-dot"></span>
+          <span style="font-size: 12px; color: ${idx === activeOrder.stageIdx ? '#93C5FD' : (idx < activeOrder.stageIdx ? '#6EE7B7' : 'var(--text-muted)')}; font-weight: 600;">${statusTxt}</span>
+        </div>
+        <div class="step-name">${st}</div>
+        <div class="step-time">${idx === activeOrder.stageIdx ? '工厂实时同步' : (idx < activeOrder.stageIdx ? '质检放行' : '预计排期')}</div>
+      </div>
+    `;
+  }).join('');
+
+  const logsHtml = activeOrder.logs.map((l, i) => `
+    <div class="timeline-row">
+      <span class="tl-dot" style="background: ${i === 0 ? 'var(--primary-bright)' : 'var(--swatch-pine)'};"></span>
+      <div>
+        <div class="flex-row" style="gap: 8px;">
+          <span style="font-weight: 700; font-size: 13px;">${l.stage}</span>
+          <span class="num" style="font-size: 12px; color: var(--text-muted);">${l.time}</span>
+        </div>
+        <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">${l.detail}</div>
+      </div>
+    </div>
+  `).join('');
+
+  host.innerHTML = `
+    <div class="order-pills">${orderPills}</div>
+
+    <article class="bento-card" style="padding: 18px;">
+      <div class="flex-between" style="flex-wrap: wrap;">
+        <div class="flex-row" style="gap: 12px;">
+          ${activeOrder.img
+            ? `<img src="${activeOrder.img}" alt="${activeOrder.product}" style="width: 68px; height: 52px; border-radius: 10px; object-fit: cover; object-position: ${activeOrder.imgPos || 'center'}; border: 1px solid rgba(255,255,255,0.14);" />`
+            : `<div class="prod-svg-thumb" style="width: 68px; height: 52px;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="1.8"><polygon points="12 2 15 8.5 22 9.3 17 14 18.2 21 12 17.5 5.8 21 7 14 2 9.3 9 8.5 12 2"></polygon></svg></div>`
+          }
+          <div>
+            <div class="flex-row">
+              <span class="chip chip-neutral num">${activeOrder.id}</span>
+              <span class="chip chip-blue">当前节点：${STAGES[activeOrder.stageIdx]}</span>
+            </div>
+            <h3 style="font-size: 17px; font-weight: 700; margin-top: 4px;">${activeOrder.product}</h3>
+            <div style="font-size: 13px; color: var(--text-muted);">${activeOrder.qty} · ${activeOrder.spec}</div>
+          </div>
+        </div>
+        <div class="flex-row">
+          <span class="chip chip-pine num">${activeOrder.deadline}</span>
+          <button class="btn-flat btn-flat-blue" onclick="switchPortal('admin');switchAdminTab('production');">去后台推进工序</button>
+        </div>
+      </div>
+
+      <div class="stepper-6" style="margin-top: 14px;">${stepperHtml}</div>
+    </article>
+
+    <div class="tracking-bento-2">
+      <article class="bento-card" style="padding: 16px;">
+        <div class="card-head" style="margin-bottom: 12px;">
+          <h3 class="card-title">机台与品质实况</h3>
+          <span class="chip chip-pine">MES 实时回传</span>
+        </div>
+        <div class="quote-spec-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="spec-cell">
+            <div class="spec-cell-k">承印主设备</div>
+            <div class="spec-cell-v">${activeOrder.machine}</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-cell-k">当前车速</div>
+            <div class="spec-cell-v num">${activeOrder.speed}</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-cell-k">分光色差 ΔE</div>
+            <div class="spec-cell-v num" style="color: #6EE7B7;">${activeOrder.deltaE}（达标）</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-cell-k">全检良品率</div>
+            <div class="spec-cell-v num" style="color: #93C5FD;">${activeOrder.qaRate}</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bento-card" style="padding: 16px;">
+        <div class="card-head" style="margin-bottom: 12px;">
+          <h3 class="card-title">工序与物流节点轨迹</h3>
+          <span class="chip chip-neutral num">${activeOrder.logs.length} 条记录</span>
+        </div>
+        <div class="timeline-list">${logsHtml}</div>
+      </article>
+    </div>
+  `;
+}
+
+function renderChat() {
+  const stream = document.getElementById('chat-stream');
+  stream.innerHTML = state.chatMessages.map(m => `
+    <div class="chat-msg ${m.sender}">
+      <div class="msg-bubble">
+        <div>${m.text}</div>
+        ${m.imgSrc ? `<img class="chat-img-preview" src="${m.imgSrc}" alt="上传参考图" />` : ''}
+        ${m.actions && m.actions.length ? `
+          <div class="msg-actions">
+            ${m.actions.map(a => `<button class="msg-action-chip" onclick="${a.fn}">${a.label}</button>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+      <div class="msg-meta num">${m.sender === 'ai' ? 'PrintAI 顾问' : '我'} · ${m.time}</div>
+    </div>
+  `).join('');
+  stream.scrollTop = stream.scrollHeight;
+}
+
+function renderClientViews() {
+  renderClientBento();
+  if (state.clientTab === 'quotes') renderClientQuotes();
+  if (state.clientTab === 'tracking') renderClientTracking();
+  renderChat();
+}
+
+/* =====================================================================
+   ADMIN MODULE RENDERERS (5 FULL MODULES)
+   ===================================================================== */
+function renderAdminDashboard() {
+  const host = document.getElementById('admin-mod-dashboard');
+  const waitPricing = state.quotes.filter(q => q.status === 'pricing').length;
+  const waitSales = state.quotes.filter(q => q.status === 'sales').length;
+
+  const days = [
+    { d: '12-09', ask: 26, deal: 10 },
+    { d: '12-10', ask: 31, deal: 13 },
+    { d: '12-11', ask: 29, deal: 12 },
+    { d: '12-12', ask: 35, deal: 15 },
+    { d: '12-13', ask: 33, deal: 14 },
+    { d: '12-14', ask: 41, deal: 18 },
+    { d: '今日', ask: state.todayInquiries, deal: 16 }
+  ];
+  const selDay = days[state.selectedChartDay];
+
+  const machines = [
+    { name: '海德堡 XL106-6+L', pct: 86, color: '#006FEE', status: '胶印主产' },
+    { name: '博斯特烫金模切机', pct: 91, color: '#F31260', status: '高负荷预警' },
+    { name: '高宝利必达 106', pct: 72, color: '#10B981', status: '平稳运行' },
+    { name: '惠普 Indigo 数码机', pct: 54, color: '#F5A524', status: '打样待命' }
+  ];
+
+  const svgBars = days.map((item, i) => {
+    const x = 36 + i * 74;
+    const hAsk = Math.round((item.ask / 48) * 126);
+    const hDeal = Math.round((item.deal / 48) * 126);
+    const active = i === state.selectedChartDay;
+    return `
+      <g style="cursor:pointer;" onclick="state.selectedChartDay=${i};renderAdminDashboard();">
+        <rect x="${x}" y="${152 - hAsk}" width="22" height="${hAsk}" rx="5" fill="${active ? '#338EF7' : 'rgba(59,130,246,0.34)'}"/>
+        <rect x="${x + 25}" y="${152 - hDeal}" width="22" height="${hDeal}" rx="5" fill="${active ? '#10B981' : 'rgba(16,185,129,0.45)'}"/>
+        <text x="${x + 23}" y="172" text-anchor="middle" fill="${active ? '#FFFFFF' : '#93A0B7'}" font-size="12" font-weight="${active ? '700' : '500'}">${item.d}</text>
+      </g>
+    `;
+  }).join('');
+
+  const gaugesHtml = machines.map(m => {
+    const r = 22;
+    const circ = 2 * Math.PI * r;
+    const dash = circ * (1 - m.pct / 100);
+    return `
+      <div class="gauge-item">
+        <svg width="56" height="56" viewBox="0 0 56 56" style="flex-shrink:0;">
+          <circle cx="28" cy="28" r="${r}" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="5.5"/>
+          <circle cx="28" cy="28" r="${r}" fill="none" stroke="${m.color}" stroke-width="5.5" stroke-linecap="round"
+            stroke-dasharray="${circ}" stroke-dashoffset="${dash}" transform="rotate(-90 28 28)"/>
+          <text x="28" y="32" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" class="num">${m.pct}%</text>
+        </svg>
+        <div style="min-width: 0;">
+          <div style="font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${m.name}</div>
+          <div style="font-size: 12px; color: ${m.pct >= 90 ? '#FDA4AF' : 'var(--text-muted)'}; margin-top: 2px;">${m.status}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  host.innerHTML = `
+    <div class="kpi-row-4">
+      <article class="bento-card kpi-card">
+        <div class="kpi-label">
+          <span>今日 AI 询价单</span>
+          <span class="chip chip-pine num">+24.6%</span>
+        </div>
+        <div class="kpi-val num">${state.todayInquiries} <span style="font-size: 14px; font-weight: 500; color: var(--text-muted);">单</span></div>
+        <div style="font-size: 12px; color: var(--text-muted);">其中以图识工艺占比 61%</div>
+      </article>
+
+      <article class="bento-card kpi-card">
+        <div class="kpi-label">
+          <span>AI 自助转化率</span>
+          <span class="chip chip-blue num">+6.2%</span>
+        </div>
+        <div class="kpi-val num">41.8%</div>
+        <div style="font-size: 12px; color: var(--text-muted);">启用 5拼降本方案后成交率翻倍</div>
+      </article>
+
+      <article class="bento-card kpi-card" style="cursor: pointer;" onclick="switchAdminTab('pricing')">
+        <div class="kpi-label">
+          <span>待核价 / 待营业确认</span>
+          <span class="chip ${waitPricing + waitSales > 0 ? 'chip-amber' : 'chip-pine'}">点击处理</span>
+        </div>
+        <div class="kpi-val num">${waitPricing} <span style="font-size: 16px; color: var(--text-muted);">/</span> ${waitSales}</div>
+        <div style="font-size: 12px; color: var(--text-muted);">含 1 单毛利预警待营业复核</div>
+      </article>
+
+      <article class="bento-card kpi-card">
+        <div class="kpi-label">
+          <span>本月已确认成交额</span>
+          <span class="chip chip-pine">实时入账</span>
+        </div>
+        <div class="kpi-val num">${formatMoney(state.monthlyRevenue)}</div>
+        <div style="font-size: 12px; color: var(--text-muted);">达成月度目标 85.6%</div>
+      </article>
+    </div>
+
+    <div class="dash-row-2">
+      <article class="bento-card" style="padding: 16px 18px;">
+        <div class="card-head" style="margin-bottom: 10px;">
+          <div>
+            <h3 class="card-title">近 7 日 AI 询价与成交转化趋势</h3>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">点击任意日期查看明细 · 当前选中：<strong style="color:#FFFFFF;">${selDay.d}</strong>（询价 ${selDay.ask} 单 / 成交 ${selDay.deal} 单 · 转化率 ${Math.round(selDay.deal/selDay.ask*100)}%）</div>
+          </div>
+          <div class="flex-row" style="font-size: 12px;">
+            <span class="chip chip-blue">AI 询价单</span>
+            <span class="chip chip-pine">转单成交</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 560 185" width="100%" height="185">
+          <line x1="20" y1="30" x2="544" y2="30" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
+          <line x1="20" y1="90" x2="544" y2="90" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
+          <line x1="20" y1="152" x2="544" y2="152" stroke="rgba(255,255,255,0.12)"/>
+          ${svgBars}
+        </svg>
+      </article>
+
+      <article class="bento-card" style="padding: 16px 18px;">
+        <div class="card-head" style="margin-bottom: 12px;">
+          <h3 class="card-title">机台实时负荷率</h3>
+          <span class="chip chip-cinnabar">1 台高负荷</span>
+        </div>
+        <div class="gauge-grid">${gaugesHtml}</div>
+      </article>
+    </div>
+
+    <div class="dash-row-3">
+      <article class="bento-card" style="padding: 16px 18px;">
+        <div class="card-head" style="margin-bottom: 10px;">
+          <h3 class="card-title">纸张行情与毛利波动预警</h3>
+          <button class="btn-flat btn-flat-blue" style="height: 28px; font-size: 12px;" onclick="switchAdminTab('kb')">更新核价基准</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div class="rule-item">
+            <div>
+              <div style="font-weight: 700; font-size: 13px;">350g 进口松烟绿特种纸到厂价上涨 +3.8%</div>
+              <div style="font-size: 12px; color: var(--text-muted);">已触发 3% 成本预警阈值，建议核价单同步更新基准单价</div>
+            </div>
+            <span class="chip chip-cinnabar num">+3.8%</span>
+          </div>
+          <div class="rule-item">
+            <div>
+              <div style="font-weight: 700; font-size: 13px;">350g 博汇白卡纸价格趋稳（库存充足）</div>
+              <div style="font-size: 12px; color: var(--text-muted);">当前常备库位 42 吨，满足未来 18 天满负荷平张胶印</div>
+            </div>
+            <span class="chip chip-pine">平稳</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="bento-card" style="padding: 16px 18px;">
+        <div class="card-head" style="margin-bottom: 10px;">
+          <h3 class="card-title">AI 拼版降本成效播报</h3>
+          <span class="chip chip-pine">本周节纸 18.4%</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div class="rule-item">
+            <div>
+              <div style="font-weight: 700; font-size: 13px;">云上书店兑换券 · 4拼改5拼经典单</div>
+              <div style="font-size: 12px; color: var(--text-muted);">10,000张正数 2,500→2,000 张，含申放直降 500 全张</div>
+            </div>
+            <span class="chip chip-pine num">省纸 20%</span>
+          </div>
+          <div class="rule-item">
+            <div>
+              <div style="font-weight: 700; font-size: 13px;">山岚茶集礼盒 · AI 5拼大度优化</div>
+              <div style="font-size: 12px; color: var(--text-muted);">客户采纳 AI 降本建议并直接进入正式核价流程</div>
+            </div>
+            <span class="chip chip-blue num">省 ¥2,480</span>
+          </div>
+        </div>
+      </article>
+    </div>
+  `;
+}
+
+function renderAdminPricing() {
+  const host = document.getElementById('admin-mod-pricing');
+  const statusLabels = {
+    pricing: { text: '待核价', cls: 'chip-amber' },
+    sales: { text: '待营业确认', cls: 'chip-cinnabar' },
+    published: { text: '已发布', cls: 'chip-blue' },
+    accepted: { text: '已转单', cls: 'chip-pine' }
+  };
+
+  const filtered = state.quotes.filter(q => state.pricingFilter === 'all' || q.status === state.pricingFilter);
+  let activeQ = state.quotes.find(q => q.id === state.selectedQuoteId);
+  if (!activeQ || (state.pricingFilter !== 'all' && activeQ.status !== state.pricingFilter)) {
+    activeQ = filtered[0] || state.quotes[0];
+    if (activeQ) state.selectedQuoteId = activeQ.id;
+  }
+
+  const filterBtns = [
+    { k: 'all', label: `全部 (${state.quotes.length})` },
+    { k: 'pricing', label: `待核价 (${state.quotes.filter(x => x.status === 'pricing').length})` },
+    { k: 'sales', label: `待营业 (${state.quotes.filter(x => x.status === 'sales').length})` },
+    { k: 'published', label: `已发布 (${state.quotes.filter(x => x.status === 'published').length})` },
+    { k: 'accepted', label: `已转单 (${state.quotes.filter(x => x.status === 'accepted').length})` }
+  ].map(f => `
+    <button class="intent-pill ${state.pricingFilter === f.k ? 'active' : ''}" onclick="setPricingFilter('${f.k}')">${f.label}</button>
+  `).join('');
+
+  const listHtml = filtered.map(q => {
+    const st = statusLabels[q.status];
+    const totals = calcQuoteTotals(q);
+    return `
+      <button class="inquiry-row ${activeQ && q.id === activeQ.id ? 'active' : ''}" onclick="selectAdminQuote('${q.id}')">
+        <div class="flex-between">
+          <div class="flex-row">
+            <span class="num" style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">${q.id}</span>
+            ${q.isNew ? '<span class="chip chip-blue" style="padding: 1px 7px;">新单</span>' : ''}
+          </div>
+          <span class="chip ${st.cls}" style="padding: 2px 8px;">${st.text}</span>
+        </div>
+        <div style="font-size: 14px; font-weight: 700; color: var(--text-primary);">${q.product}</div>
+        <div class="flex-between" style="font-size: 12px; color: var(--text-muted);">
+          <span>${q.customer.slice(0, 10)} · ${q.qty.toLocaleString()}${q.unitLabel}</span>
+          <span class="num" style="color: var(--text-secondary); font-weight: 600;">${formatMoney(totals.taxIncludedPrice)}</span>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  const totals = calcQuoteTotals(activeQ);
+  const diffVsSimilar = ((totals.internalCost - activeQ.similarAvgCost) / activeQ.similarAvgCost) * 100;
+  const marginRuleOn = state.aiRules.find(r => r.id === 'rule-margin').enabled;
+  const marginAlert = marginRuleOn && totals.grossMarginPct < 15;
+
+  const costRows = activeQ.costs.map(c => `
+    <tr>
+      <td style="font-weight: 600;">${c.name}</td>
+      <td style="color: var(--text-muted);" class="num">${c.formula}</td>
+      <td style="text-align: right; font-weight: 700;" class="num">${formatMoney(c.amount)}</td>
+    </tr>
+  `).join('');
+
+  host.innerHTML = `
+    <div class="workbench-grid">
+      <!-- Left Inquiry List -->
+      <article class="bento-card" style="padding: 15px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="card-head">
+          <h3 class="card-title">报价单台账</h3>
+          <span class="chip chip-blue">实时联动客户端</span>
+        </div>
+        <div class="intent-pills">${filterBtns}</div>
+        <div class="inquiry-list">${listHtml || '<div style="padding:20px;color:var(--text-muted);text-align:center;">该状态下暂无单据</div>'}</div>
+      </article>
+
+      <!-- Right Costing & Approval Workbench -->
+      <article class="bento-card" style="padding: 18px; display: flex; flex-direction: column; gap: 14px;">
+        <div class="flex-between" style="flex-wrap: wrap;">
+          <div>
+            <div class="flex-row" style="margin-bottom: 4px;">
+              <span class="chip chip-neutral num">${activeQ.id}</span>
+              <span class="chip ${statusLabels[activeQ.status].cls}">${statusLabels[activeQ.status].text}</span>
+              <span class="chip chip-cinnabar">仅内部可见 · 对客隔离</span>
+            </div>
+            <h3 style="font-size: 18px; font-weight: 700;">${activeQ.product}</h3>
+            <div style="font-size: 13px; color: var(--text-muted);">${activeQ.customer} · ${activeQ.size} · ${activeQ.paper} · ${activeQ.crafts.join(' / ')}</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 12px; color: var(--text-muted);">拼版与用纸公式</div>
+            <div class="num" style="font-size: 13px; font-weight: 700; color: #93C5FD;">
+              ${activeQ.imposition}拼 · 正数 ${activeQ.sheetsNet.toLocaleString()} 张 · 含申放 ${activeQ.sheetsTotal.toLocaleString()} 张
+            </div>
+          </div>
+        </div>
+
+        <!-- Cost Breakdown Table + AI Benchmark -->
+        <div style="border-radius: 14px; background: rgba(8,10,15,0.52); border: 1px solid var(--border-subtle); overflow: hidden;">
+          <table class="cost-table">
+            <thead>
+              <tr>
+                <th>内部成本分项</th>
+                <th>计费与拼版公式</th>
+                <th style="text-align: right;">核定成本</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${costRows}
+              <tr style="background: rgba(255,255,255,0.03);">
+                <td style="font-weight: 700;">内部总成本合计</td>
+                <td style="color: #6EE7B7;" class="num">AI 相似历史单均价 ${formatMoney(activeQ.similarAvgCost)}（偏差 ${diffVsSimilar >= 0 ? '+' : ''}${diffVsSimilar.toFixed(1)}%）</td>
+                <td style="text-align: right; font-size: 16px; font-weight: 800;" class="num">${formatMoney(totals.internalCost)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Two-Stage Approval Box -->
+        <div style="padding: 15px; border-radius: 14px; background: ${marginAlert ? 'rgba(243,18,96,0.08)' : 'rgba(0,111,238,0.08)'}; border: 1px solid ${marginAlert ? 'rgba(243,18,96,0.45)' : 'rgba(0,111,238,0.3)'}; display: flex; flex-direction: column; gap: 12px;">
+          <div class="flex-between" style="flex-wrap: wrap;">
+            <div>
+              <div style="font-size: 14px; font-weight: 700;">营业员加价率与正式报价测算</div>
+              <div style="font-size: 12px; color: var(--text-secondary);">调整加价率实时计算对客含税总价与毛利率（增值税 ${activeQ.taxRate}%）</div>
+            </div>
+            ${marginAlert
+              ? '<span class="chip chip-cinnabar">毛利率低于 15% 红线预警</span>'
+              : `<span class="chip chip-pine num">预估毛利率 ${totals.grossMarginPct.toFixed(1)}% 健康</span>`
+            }
+          </div>
+
+          <div class="flex-row" style="gap: 14px;">
+            <span style="font-size: 13px; color: var(--text-secondary); white-space: nowrap;">加价率</span>
+            <input type="range" class="markup-slider" min="10" max="35" step="1" value="${activeQ.markupRate}"
+              oninput="updateQuoteMarkup('${activeQ.id}', this.value)" ${activeQ.status === 'accepted' ? 'disabled' : ''}/>
+            <span class="chip chip-blue num" style="min-width: 58px; justify-content: center;">${activeQ.markupRate}%</span>
+          </div>
+
+          <div class="quote-spec-grid">
+            <div class="spec-cell">
+              <div class="spec-cell-k">内部总成本</div>
+              <div class="spec-cell-v num">${formatMoney(totals.internalCost)}</div>
+            </div>
+            <div class="spec-cell">
+              <div class="spec-cell-k">不含税对客价</div>
+              <div class="spec-cell-v num">${formatMoney(totals.pretaxPrice)}</div>
+            </div>
+            <div class="spec-cell">
+              <div class="spec-cell-k">含税正式总价</div>
+              <div class="spec-cell-v num" style="color: #93C5FD;">${formatMoney(totals.taxIncludedPrice)}</div>
+            </div>
+            <div class="spec-cell">
+              <div class="spec-cell-k">单${activeQ.unitLabel}含税价</div>
+              <div class="spec-cell-v num" style="color: #6EE7B7;">${formatUnit(totals.unitPrice)}</div>
+            </div>
+          </div>
+
+          <div class="flex-between" style="padding-top: 4px; flex-wrap: wrap;">
+            <div style="font-size: 12px; color: var(--text-muted);">
+              审批流：报价员核定成本 · 营业员确认加价并一键发布至客户端
+            </div>
+            <div class="flex-row">
+              ${activeQ.status === 'pricing' ? `
+                <button class="btn-pine" onclick="adminConfirmCost('${activeQ.id}')">确认成本并转营业</button>
+              ` : ''}
+              ${activeQ.status === 'pricing' || activeQ.status === 'sales' ? `
+                <button class="btn-primary" onclick="adminPublishQuote('${activeQ.id}')">发布正式报价</button>
+              ` : activeQ.status === 'published' ? `
+                <button class="btn-flat btn-flat-blue" onclick="switchPortal('client');switchClientTab('quotes');">切回客户端查看已发布报价</button>
+              ` : `
+                <button class="btn-flat btn-flat-blue" onclick="switchAdminTab('production')">查看已转生产工单</button>
+              `}
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  `;
+}
+
+function renderAdminProduction() {
+  const host = document.getElementById('admin-mod-production');
+  const cards = state.productionOrders.map(o => {
+    const isFinal = o.stageIdx === STAGES.length - 1;
+    const pills = STAGES.map((st, idx) => {
+      const cls = idx < o.stageIdx ? 'done' : (idx === o.stageIdx ? 'current' : '');
+      return `<div class="mini-stage-pill ${cls}">${st.slice(0, 2)}</div>`;
+    }).join('');
+
+    return `
+      <article class="bento-card prod-card">
+        <div class="prod-top">
+          ${o.img
+            ? `<img class="prod-thumb" src="${o.img}" alt="${o.product}" style="object-position: ${o.imgPos || 'center'};"/>`
+            : `<div class="prod-svg-thumb">
+                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                   <circle cx="12" cy="12" r="8" fill="rgba(59,130,246,0.18)"></circle>
+                   <polygon points="12 6.5 13.7 10 17.5 10.5 14.7 13.1 15.4 17 12 15.1 8.6 17 9.3 13.1 6.5 10.5 10.3 10 12 6.5" stroke="#93C5FD"></polygon>
+                 </svg>
+               </div>`
+          }
+          <div style="flex: 1; min-width: 0;">
+            <div class="flex-between">
+              <span class="chip chip-neutral num">${o.id}</span>
+              <span class="chip ${isFinal ? 'chip-pine' : 'chip-blue'}">${STAGES[o.stageIdx]}</span>
+            </div>
+            <h3 style="font-size: 16px; font-weight: 700; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${o.product}</h3>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">${o.customer} · ${o.qty} · ${o.deadline}</div>
+          </div>
+        </div>
+
+        <div class="mini-stages">${pills}</div>
+
+        <div class="flex-between" style="font-size: 12px; color: var(--text-secondary); padding: 9px 11px; border-radius: 11px; background: rgba(255,255,255,0.035);">
+          <span>机台：${o.machine}</span>
+          <span class="num">ΔE ${o.deltaE} · 良品率 ${o.qaRate}</span>
+        </div>
+
+        <div class="flex-between">
+          <div style="font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 58%;">
+            ${o.logs[0]?.detail || ''}
+          </div>
+          <div class="flex-row">
+            <button class="btn-flat" onclick="state.selectedTrackOrderId='${o.id}';switchPortal('client');switchClientTab('tracking');">客户视角</button>
+            <button class="${isFinal ? 'btn-flat' : 'btn-primary'}" style="height: 34px; font-size: 13px;" onclick="advanceProductionStage('${o.id}')">
+              ${isFinal ? '重置演示进度' : '推进下一工序'}
+            </button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  host.innerHTML = `
+    <div class="flex-between" style="margin-bottom: 12px;">
+      <div class="flex-row">
+        <span class="chip chip-pine num">在产工单 ${state.productionOrders.length} 笔</span>
+        <span class="chip chip-blue num">准时交付率 97.6%</span>
+      </div>
+      <span style="font-size: 13px; color: var(--text-muted);">点击「推进下一工序」将实时同步刷新客户端「生产与物流追踪」</span>
+    </div>
+    <div class="prod-grid">${cards}</div>
+  `;
+}
+
+function renderAdminCrm() {
+  const host = document.getElementById('admin-mod-crm');
+  const cards = state.crmAccounts.map(c => {
+    const scoreCls = c.aiScore >= 90 ? 'chip-pine' : (c.aiScore >= 80 ? 'chip-blue' : 'chip-amber');
+    return `
+      <article class="bento-card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px;">
+        <div class="flex-between">
+          <div>
+            <h3 style="font-size: 16px; font-weight: 700;">${c.name}</h3>
+            <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">${c.contact} · ${c.category}</div>
+          </div>
+          <span class="chip ${scoreCls} num">AI 意向 ${c.aiScore}分 · ${c.level}</span>
+        </div>
+
+        <div class="telemetry-row" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="tele-tile">
+            <div class="tele-label">年度累计客单</div>
+            <div class="tele-val num">${formatMoney(c.totalSpent)}</div>
+          </div>
+          <div class="tele-tile">
+            <div class="tele-label">历史合作工单</div>
+            <div class="tele-val num">${c.orders} 笔</div>
+          </div>
+        </div>
+
+        <div style="padding: 11px 12px; border-radius: 12px; background: rgba(0,111,238,0.08); border: 1px solid rgba(0,111,238,0.22); font-size: 13px; color: var(--text-secondary);">
+          <strong style="color: #93C5FD;">AI 线索洞察：</strong>${c.insight}
+        </div>
+
+        <div class="flex-between">
+          <span style="font-size: 12px; color: var(--text-muted);">${c.lastFollow}</span>
+          <div class="flex-row">
+            <button class="btn-flat btn-flat-blue" onclick="logCrmFollowup('${c.id}')">记录跟进并推方案</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  host.innerHTML = `<div class="crm-grid">${cards}</div>`;
+}
+
+function renderAdminKb() {
+  const host = document.getElementById('admin-mod-kb');
+
+  const matRows = state.materials.map(m => `
+    <tr>
+      <td>
+        <div style="font-weight: 700;">${m.name}</div>
+        <div class="num" style="font-size: 12px; color: var(--text-muted);">${m.code} · ${m.spec}</div>
+      </td>
+      <td class="num" style="font-weight: 700;">¥${m.price.toFixed(2)} <span style="font-size:12px;color:var(--text-muted);font-weight:400;">${m.unit}</span></td>
+      <td><span class="chip chip-${m.trendTone} num">${m.trend}</span></td>
+      <td><span class="chip chip-neutral">${m.erp}</span></td>
+    </tr>
+  `).join('');
+
+  const rulesHtml = state.aiRules.map(r => `
+    <div class="rule-item">
+      <div style="min-width: 0;">
+        <div class="flex-row">
+          <span style="font-size: 14px; font-weight: 700;">${r.title}</span>
+          ${r.locked ? '<span class="chip chip-pine" style="padding: 1px 7px;">安全锁定</span>' : ''}
+        </div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">${r.desc}</div>
+      </div>
+      <button class="heroui-switch blue ${r.enabled ? 'on' : ''}" role="switch" aria-checked="${r.enabled}"
+        ${r.locked ? 'disabled style="opacity:0.7;cursor:not-allowed;"' : `onclick="toggleAiRule('${r.id}')"`}></button>
+    </div>
+  `).join('');
+
+  host.innerHTML = `
+    <div class="kb-grid">
+      <article class="bento-card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px;">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">纸张材料与工艺价目表</h3>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">实时对接工厂 ERP 采购单价，驱动 AI 核价引擎</div>
+          </div>
+          <button class="btn-flat btn-flat-blue" onclick="syncMaterialErp()">同步 ERP 行情</button>
+        </div>
+        <div style="border-radius: 14px; background: rgba(8,10,15,0.52); border: 1px solid var(--border-subtle); overflow: hidden;">
+          <table class="cost-table">
+            <thead>
+              <tr>
+                <th>材料 / 工艺名称</th>
+                <th>基准单价</th>
+                <th>30日波动</th>
+                <th>同步状态</th>
+              </tr>
+            </thead>
+            <tbody>${matRows}</tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="bento-card" style="padding: 18px; display: flex; flex-direction: column; gap: 11px;">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">AI 印刷知识库与降本规则</h3>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">开关配置实时影响客户端建议与核价告警逻辑</div>
+          </div>
+          <span class="chip chip-blue">规则生效中</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 9px;">${rulesHtml}</div>
+      </article>
+    </div>
+  `;
+}
+
+function renderAdminViews() {
+  if (state.adminTab === 'dashboard') renderAdminDashboard();
+  if (state.adminTab === 'pricing') renderAdminPricing();
+  if (state.adminTab === 'production') renderAdminProduction();
+  if (state.adminTab === 'crm') renderAdminCrm();
+  if (state.adminTab === 'kb') renderAdminKb();
+}
+
+function renderAll() {
+  renderBadges();
+  renderClientViews();
+  renderAdminViews();
+}
+
+// Initial boot
+renderAll();
+</script>
+</body>
+</html>
