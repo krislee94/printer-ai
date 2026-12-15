@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useLayoutEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import type { DesignVariant } from '../types';
 import { PRODUCTS } from '../services/catalog';
@@ -56,7 +56,7 @@ export default function PackagingPreview({ design }: { design: DesignVariant }) 
   const colors = packagingColors(design);
   const { width, height, depth, dimensions, estimated } = packageDimensions(design);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = viewport.current;
     if (!node) return;
     const resize = () => setScale(Math.min(node.clientWidth / 348, node.clientHeight / 246));

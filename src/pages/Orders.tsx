@@ -8,8 +8,8 @@ import { fmtTime, money } from '../services/utils';
 const FILTERS = [
   { key: 'all', name: '全部', test: () => true },
   { key: 'pre', name: '投产准备', test: (i: number) => i <= 1 },
-  { key: 'prod', name: '生产中', test: (i: number) => i >= 2 && i <= 5 },
-  { key: 'ship', name: '运输中', test: (i: number) => i >= 6 && i <= 7 },
+  { key: 'prod', name: '生产中', test: (i: number) => i >= 2 && i <= 6 },
+  { key: 'ship', name: '运输中', test: (i: number) => i === 7 },
   { key: 'done', name: '已完成', test: (i: number) => i === 8 },
 ];
 
@@ -21,6 +21,7 @@ export default function Orders() {
 
   return (
     <div className="orders-page">
+      <h1>历史订单演示</h1><p className="muted">仅展示旧版存量订单的模拟进度，本次询价不会自动投产。</p>
       <div className="stats">
         {FILTERS.map((x) => (
           <button key={x.key} className={'stat card' + (f === x.key ? ' on' : '')} aria-pressed={f === x.key} onClick={() => setF(x.key)}>
@@ -34,7 +35,7 @@ export default function Orders() {
         <div className="empty card">
           <div className="empty-icon">📭</div>
           <p>暂无订单</p>
-          <Link className="btn primary" to="/">去 AI 工作台设计一个</Link>
+          <Link className="btn primary" to="/">返回产品询价</Link>
         </div>
       ) : (
         <div className="order-list">

@@ -188,6 +188,48 @@ export default function DesignPreview({ design, className }: Props) {
       break;
     }
 
+    case 'coupon':
+    case 'packCard': {
+      const isVoucher = spec.product === 'coupon';
+      vb = '0 0 400 168';
+      const x = layout === 'classic' ? 141 : 39;
+      const fill = layout === 'modern' ? c.primary : c.bg;
+      const alt = layout === 'modern' ? c.bg : c.primary;
+      body = <g>
+        <rect x="2" y="3" width="396" height="162" rx="6" fill={fill}/>
+        <path d="M286 3H392Q398 3 398 10V158Q398 165 391 165H286Z" fill={alt}/>
+        <rect x="10" y="11" width="266" height="146" rx="3" fill="none" stroke={c.accent} strokeWidth="1.6"/>
+        {Array.from({length:13},(_,i)=><path key={i} d={'M13 '+ (130+i*2)+'Q78 '+(78+i*4)+' 142 '+(135+i)+'T272 '+(123+i*2)} fill="none" stroke={c.accent} opacity=".55" strokeWidth=".9"/>)}
+        <path d="M286 10V159" stroke={c.accent} strokeWidth="2" strokeDasharray="4 4"/>
+        <text x={x} y="48" fill={alt} textAnchor={layout === 'classic'?'middle':'start'} fontSize={17} letterSpacing="2">{brand.slice(0,10)}</text>
+        <text x={x} y="98" fontFamily="Songti SC,serif" textAnchor={layout === 'classic'?'middle':'start'} fontSize="38" fontWeight="800" letterSpacing="6" fill={gold||silver?brandFill:alt}>
+          {isVoucher?'兑换券':'包装卡'}
+        </text>
+        <text x="342" y="50" fontSize="14" textAnchor="middle" fill={fill} letterSpacing="4">{isVoucher?'副券':'挂签'}</text>
+        {Array.from({length:24},(_,i)=><rect key={i} x={306+i*3} y="72" width={i%3===1?2:1} height="40" fill={fill}/>)}
+        <text x="342" y="132" fontSize="11" textAnchor="middle" fill={fill} letterSpacing="2">010028</text>
+        <Finish w={400} h={168}/>
+      </g>;
+      break;
+    }
+    case 'badge': {
+      vb = '0 0 300 300';
+      const face = layout === 'modern' ? c.bg : c.primary;
+      const ink = layout === 'modern' ? c.primary : c.bg;
+      body = <g>
+        <circle cx="150" cy="155" r="131" fill="#72542b"/>
+        <circle cx="150" cy="150" r="131" fill={'url(#gold' + rid + ')'}/>
+        <circle cx="150" cy="150" r="119" fill={face} stroke="#715633" strokeWidth="2"/>
+        <circle cx="150" cy="150" r="108" stroke={ink} fill="none" strokeDasharray="1 5" strokeWidth="3"/>
+        <circle cx="150" cy="150" r="92" stroke={'url(#gold' + rid + ')'} strokeWidth="2" fill="none"/>
+        <path d="m150 73 12 26 29 4-21 21 5 29-25-14-26 14 6-29-21-21 29-4Z" fill={'url(#gold' + rid + ')'}/>
+        <text x="150" y="192" fontSize={Math.min(30,140/brand.length)} fontWeight="800" fill={ink} textAnchor="middle">{brand}</text>
+        <text x="150" y="216" fontSize="11" fill={ink} textAnchor="middle" letterSpacing="3">纪念章</text>
+        <circle cx="150" cy="150" r="130" fill={'url(#sheen' + rid + ')'}/>
+      </g>;
+      break;
+    }
+
     case 'sticker': {
       vb = '0 0 300 300';
       body = (

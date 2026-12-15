@@ -9,8 +9,10 @@ export interface Project {
   designs: DesignVariant[];
   version: number;
   selectedDesignId?: string;
+  inquiryId?: string;
+  inquiryVersion?: number;
   quote?: Quote;
-  /** 0 需求沟通 1 效果设计 2 报价确认 3 已投产 */
+  /** 旧报价仅为本地历史兼容。新询价由报价服务管理。 */
   step: number;
 }
 
@@ -65,6 +67,7 @@ function reducer(state: State, a: Action): State {
       return { ...state, orders: state.orders.map((o) => (o.id === a.id ? { ...o, autoAdvance: !o.autoAdvance } : o)) };
     case 'advance':
     case 'tick': {
+      if (a.type === 'tick' && !state.orders.some(o => o.autoAdvance && o.stageIndex < STAGES.length - 1)) return state;
       const notices: Notice[] = [];
       const orders = state.orders.map((o) => {
         const target = a.type === 'advance' ? o.id === a.id : o.autoAdvance;
@@ -82,11 +85,11 @@ function reducer(state: State, a: Action): State {
   }
 }
 
-const KEY = 'print-ai-state-v1';
+const KEY = 'print-ai-state-v2';
 
 function load(): State {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem('print-ai-state-v1');
     if (raw) {
       const saved = JSON.parse(raw) as State;
       // Migrate the factory label in orders saved before the rename.
@@ -97,10 +100,14 @@ function load(): State {
           }
         }
       }
+      // 旧版报价与投产文案只留在 v1 中，避免被误认为本轮有效报价。
+      if (!localStorage.getItem(KEY)) {
+        saved.project = { ...saved.project, messages: [], quote: undefined, step: saved.project.spec.product ? 1 : 0 };
+      }
       return saved;
     }
   } catch {
-    /* ignore */
+    console.warn('本地草稿无法读取，历史记录仍保留。');
   }
   return { project: emptyProject(), orders: [], notices: [] };
 }
@@ -114,7 +121,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, load);
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch { console.warn('本地存储空间不足，当前草稿暂未保存。'); }
   }, [state]);
 
   useEffect(() => {

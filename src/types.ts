@@ -1,3 +1,5 @@
+import type { PrintMode, RequestedShape } from './quotation/spec';
+
 /** 产品品类 */
 export type ProductType =
   | 'businessCard'
@@ -6,12 +8,21 @@ export type ProductType =
   | 'brochure'
   | 'box'
   | 'bag'
-  | 'sticker';
+  | 'sticker'
+  | 'coupon'
+  | 'badge'
+  | 'packCard'
+  | 'custom';
 
 /** 结构化的印刷需求（由 AI 从自然语言中抽取） */
 export interface PrintSpec {
   product?: ProductType;
   quantity?: number;
+  quantityOptions?: number[];
+  printMode?: PrintMode;
+  excludedFinishes?: string[];
+  shape?: RequestedShape;
+  pieceWeight?: number;
   size?: string;
   paper?: string;
   finishes: string[];

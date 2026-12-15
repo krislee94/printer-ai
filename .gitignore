@@ -4,3 +4,6 @@ dist
 
 *.tar.gz
 tsconfig.tsbuildinfo
+dist-server
+.printer-ai-data/
+.printer-ai-dev/

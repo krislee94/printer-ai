@@ -8,8 +8,6 @@ export interface ProductMeta {
   defaultQty: number;
   defaultSize: string;
   defaultPaper: string;
-  /** 单件基础价（元） */
-  basePrice: number;
   /** 宽高比（用于效果图渲染） */
   ratio: number;
   /** 单件重量 g，估算运费 */
@@ -17,43 +15,46 @@ export interface ProductMeta {
 }
 
 export const PRODUCTS: Record<ProductType, ProductMeta> = {
-  businessCard: { key: 'businessCard', name: '名片', unit: '张', keywords: ['名片', '卡片'], defaultQty: 500, defaultSize: '90×54mm', defaultPaper: '300g 铜版纸', basePrice: 0.12, ratio: 90 / 54, weight: 1.5 },
-  flyer: { key: 'flyer', name: '宣传单', unit: '张', keywords: ['宣传单', '传单', '单页', 'DM', '折页'], defaultQty: 2000, defaultSize: 'A4 210×285mm', defaultPaper: '157g 铜版纸', basePrice: 0.45, ratio: 210 / 285, weight: 10 },
-  poster: { key: 'poster', name: '海报', unit: '张', keywords: ['海报', '招贴', '展板', '易拉宝'], defaultQty: 100, defaultSize: '420×570mm', defaultPaper: '200g 铜版纸', basePrice: 3.5, ratio: 420 / 570, weight: 48 },
-  brochure: { key: 'brochure', name: '画册', unit: '本', keywords: ['画册', '手册', '宣传册', '样本', '杂志', '书'], defaultQty: 500, defaultSize: 'A4 16P 骑马钉', defaultPaper: '157g 铜版纸 + 250g 封面', basePrice: 8, ratio: 210 / 285, weight: 180 },
-  box: { key: 'box', name: '包装盒', unit: '个', keywords: ['包装盒', '盒子', '礼盒', '彩盒', '包装', '纸盒'], defaultQty: 1000, defaultSize: '200×150×80mm', defaultPaper: '350g 白卡纸', basePrice: 3.8, ratio: 1.2, weight: 90 },
-  bag: { key: 'bag', name: '手提袋', unit: '个', keywords: ['手提袋', '纸袋', '袋子', '购物袋'], defaultQty: 1000, defaultSize: '250×320×100mm', defaultPaper: '200g 白卡纸', basePrice: 2.9, ratio: 0.85, weight: 60 },
-  sticker: { key: 'sticker', name: '不干胶标签', unit: '张', keywords: ['不干胶', '标签', '贴纸', '瓶贴', '封口贴'], defaultQty: 3000, defaultSize: 'Φ50mm 圆形', defaultPaper: '铜版不干胶', basePrice: 0.15, ratio: 1, weight: 0.8 },
+  coupon: { key: 'coupon', name: '兑换券', unit: '张', keywords: ['兑换券', '优惠券', '礼品券', '代金券', '提货券', '票券', '礼券'], defaultQty: 10000, defaultSize: '150×60mm', defaultPaper: '140g 哑铜纸', ratio: 2.5, weight: 1.26 },
+  badge: { key: 'badge', name: '徽章套装', unit: '套', keywords: ['徽章', '胸章', '纪念章', '胸针', '金属章'], defaultQty: 1000, defaultSize: 'Φ58mm', defaultPaper: '350g 白卡纸', ratio: 1, weight: 0 },
+  packCard: { key: 'packCard', name: '包装卡', unit: '张', keywords: ['包装卡', '吊牌', '背卡', '插卡'], defaultQty: 3000, defaultSize: '180×90mm', defaultPaper: '300g 铜版纸', ratio: 2, weight: 4.86 },
+  businessCard: { key: 'businessCard', name: '名片', unit: '张', keywords: ['名片', '卡片'], defaultQty: 500, defaultSize: '90×54mm', defaultPaper: '300g 铜版纸', ratio: 90 / 54, weight: 1.5 },
+  flyer: { key: 'flyer', name: '宣传单', unit: '张', keywords: ['宣传单', '传单', '单页', 'DM', '折页'], defaultQty: 2000, defaultSize: '210×285mm', defaultPaper: '157g 铜版纸', ratio: 210 / 285, weight: 10 },
+  poster: { key: 'poster', name: '海报', unit: '张', keywords: ['海报', '招贴', '展板', '易拉宝'], defaultQty: 100, defaultSize: '420×570mm', defaultPaper: '200g 铜版纸', ratio: 420 / 570, weight: 48 },
+  brochure: { key: 'brochure', name: '画册', unit: '本', keywords: ['画册', '手册', '宣传册', '样本', '杂志', '书'], defaultQty: 500, defaultSize: '210×285mm', defaultPaper: '157g 铜版纸', ratio: 210 / 285, weight: 180 },
+  box: { key: 'box', name: '包装盒', unit: '个', keywords: ['包装盒', '盒子', '礼盒', '彩盒', '包装', '纸盒'], defaultQty: 1000, defaultSize: '200×150×80mm', defaultPaper: '350g 白卡纸', ratio: 1.2, weight: 90 },
+  bag: { key: 'bag', name: '手提袋', unit: '个', keywords: ['手提袋', '纸袋', '袋子', '购物袋', '包装袋'], defaultQty: 1000, defaultSize: '250×320×100mm', defaultPaper: '200g 白卡纸', ratio: 0.85, weight: 60 },
+  custom: { key: 'custom', name: '其他定制品', unit: '件', keywords: ['其他定制', '定制品', '非标产品'], defaultQty: 1000, defaultSize: '100×100mm', defaultPaper: '待确认', ratio: 1, weight: 0 },
+  sticker: { key: 'sticker', name: '不干胶标签', unit: '张', keywords: ['不干胶', '标签', '贴纸', '瓶贴', '封口贴'], defaultQty: 3000, defaultSize: 'Φ50mm 圆形', defaultPaper: '铜版不干胶', ratio: 1, weight: 0.8 },
 };
 
-export const PAPERS: { name: string; factor: number; keywords: string[] }[] = [
-  { name: '牛皮纸', factor: 1.2, keywords: ['牛皮'] },
-  { name: '珠光特种纸', factor: 1.8, keywords: ['特种', '珠光', '艺术纸', '触感'] },
-  { name: 'PVC 透明材质', factor: 2.2, keywords: ['pvc', '透明'] },
-  { name: '哑粉纸', factor: 1.1, keywords: ['哑粉', '哑光纸'] },
-  { name: '350g 白卡纸', factor: 1.35, keywords: ['白卡', '350g', '350克'] },
-  { name: '300g 铜版纸', factor: 1.3, keywords: ['300g', '300克'] },
-  { name: '200g 铜版纸', factor: 1.15, keywords: ['200g', '200克'] },
-  { name: '157g 铜版纸', factor: 1, keywords: ['157g', '157克', '铜版'] },
-  { name: '铜版不干胶', factor: 1, keywords: ['不干胶材料'] },
+export const PAPERS: { name: string; keywords: string[] }[] = [
+  { name: '140g 哑铜纸', keywords: ['哑铜', '140g', '140克'] },
+  { name: '200g 白卡纸', keywords: ['200g白卡', '200克白卡'] },
+  { name: '牛皮纸', keywords: ['牛皮'] },
+  { name: '珠光特种纸', keywords: ['特种', '珠光', '艺术纸', '触感'] },
+  { name: 'PVC 透明材质', keywords: ['pvc', '透明'] },
+  { name: '哑粉纸', keywords: ['哑粉', '哑光纸'] },
+  { name: '350g 白卡纸', keywords: ['白卡', '350g', '350克'] },
+  { name: '300g 铜版纸', keywords: ['300g', '300克'] },
+  { name: '200g 铜版纸', keywords: ['200g', '200克'] },
+  { name: '157g 铜版纸', keywords: ['157g', '157克', '铜版'] },
+  { name: '铜版不干胶', keywords: ['不干胶材料'] },
 ];
 
 export interface FinishMeta {
   name: string;
   keywords: string[];
-  perUnit: number;
-  setup: number;
-  extraDays: number;
 }
 
 export const FINISHES: FinishMeta[] = [
-  { name: '烫金', keywords: ['烫金', '金箔', '烫印'], perUnit: 0.06, setup: 300, extraDays: 1 },
-  { name: '烫银', keywords: ['烫银'], perUnit: 0.06, setup: 300, extraDays: 1 },
-  { name: '覆哑膜', keywords: ['哑膜', '覆膜', '磨砂'], perUnit: 0.03, setup: 0, extraDays: 0 },
-  { name: '覆亮膜', keywords: ['亮膜', '光膜'], perUnit: 0.03, setup: 0, extraDays: 0 },
-  { name: '局部UV', keywords: ['uv', '局部光油'], perUnit: 0.05, setup: 200, extraDays: 1 },
-  { name: '击凸/压纹', keywords: ['击凸', '压纹', '凹凸', '浮雕'], perUnit: 0.05, setup: 260, extraDays: 1 },
-  { name: '异形模切', keywords: ['模切', '异形', '圆角'], perUnit: 0.03, setup: 180, extraDays: 1 },
+  { name: '烫金', keywords: ['烫金', '金箔', '烫印'] },
+  { name: '烫银', keywords: ['烫银'] },
+  { name: '覆哑膜', keywords: ['哑膜', '覆膜', '磨砂'] },
+  { name: '覆亮膜', keywords: ['亮膜', '光膜'] },
+  { name: '局部UV', keywords: ['uv', '局部光油'] },
+  { name: '击凸/压纹', keywords: ['击凸', '压纹', '凹凸', '浮雕'] },
+  { name: '异形模切', keywords: ['模切', '异形', '圆角'] },
 ];
 
 export const COLORS: { name: string; keywords: string[]; palette: Palette }[] = [
@@ -84,7 +85,7 @@ export const STAGES: StageMeta[] = [
   { key: 'printing', name: '上机印刷', desc: '海德堡四色胶印', icon: '🖨️', group: '生产' },
   { key: 'postpress', name: '印后工艺', desc: '覆膜 / 烫金 / 模切 / 装订', icon: '✂️', group: '生产' },
   { key: 'qc', name: '质检', desc: '色差、套准、外观全检', icon: '🔍', group: '生产' },
-  { key: 'packing', name: '包装入库', desc: '打包、贴标、出库', icon: '📦', group: '运输' },
+  { key: 'packing', name: '包装入库', desc: '打包、贴标、出库', icon: '📦', group: '生产' },
   { key: 'shipping', name: '运输中', desc: '物流配送中', icon: '🚚', group: '运输' },
   { key: 'delivered', name: '已签收', desc: '客户签收，订单完成', icon: '🏁', group: '运输' },
 ];

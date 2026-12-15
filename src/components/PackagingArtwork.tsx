@@ -27,7 +27,7 @@ export default function PackagingArtwork({ design, secondary = false }: { design
   const width = 240;
   const height = bag ? 300 : 172;
   const titleY = Math.round(height * (layout === 'classic' ? 0.56 : 0.47));
-  const fontSize = Math.min(37, 344 / Math.max(brand.length, 1));
+  const fontSize = Math.min(36, 191 / Math.max(brand.length, 1));
   const sealY = Math.round(height * 0.26);
 
   return (
@@ -50,6 +50,24 @@ export default function PackagingArtwork({ design, secondary = false }: { design
           <path d={'M95 ' + (height / 2 - 14) + ' h50'} stroke={colors.accent} strokeWidth="1.4" />
           <text x="120" y={height / 2 + 13} textAnchor="middle" fontSize={Math.min(20, fontSize)} fontWeight="650" fill={ink}>{brand}</text>
         </>
+      ) : !bag && brand === '山岚茶集' && layout === 'modern' ? (
+        <g>
+          <circle cx="186" cy="49" r="21" fill="#d79545" />
+          <path d="M0 110L25 105 45 93 62 100 115 80 135 86 155 75 168 78 188 66 215 78 240 65V172H0Z" fill="#c5d2b7"/>
+          <path d="M0 105L43 118 61 105 74 107 110 94 129 101 143 96 173 101 204 85 240 96V172H0Z" fill="#80a795"/>
+          <path d="M0 114L25 125 45 118 64 120 107 107 132 116 159 103 184 112 219 98 240 89V172H0Z" fill="#397663"/>
+          <path d="M0 138Q47 117 84 129T171 125Q211 106 240 110V172H0Z" fill="#154c43"/>
+          {Array.from({ length:12 }, (_, i) => <path key={i} fill="none" stroke="#dfb875" strokeWidth=".52" opacity=".76"
+            d={'M-6 '+(144+i*3)+'Q45 '+(124+i*4)+' 87 '+(136+i*3)+'T173 '+(134+i*2)+'Q211 '+(114+i*2)+' 246 '+(117+i*3)} />)}
+          <g fill="#123f35" fontFamily="'Songti SC',serif">
+            <text x="19" y="50" fontWeight="800" fontSize="28" letterSpacing="4">山岚茶集</text>
+            <text x="21" y="70" fontSize="10" letterSpacing="3.5">云雾高山茶</text>
+          </g>
+          <rect x="133" y="59" width="13" height="13" rx="1.5" fill="#b3472d"/>
+          <text x="139.5" y="69.5" fontFamily="serif" fontWeight="600" textAnchor="middle" fontSize="10" fill="#fff7d9">春</text>
+          <text x="21" y="93" fontSize="5.4" fill="#184838" letterSpacing="1.4">SHAN LAN TEA</text>
+          <rect x="7" y="7" width="226" height="158" fill="none" stroke="#bf984e" strokeWidth=".7" opacity=".8"/>
+        </g>
       ) : (
         <>
           {layout === 'classic' && (

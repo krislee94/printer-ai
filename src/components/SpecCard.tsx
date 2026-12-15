@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { PrintSpec, ProductType } from '../types';
+import { changeFinish } from '../quotation/spec';
+import { defaultSpec } from '../quotation/recipe';
+import { validQty } from '../services/pricing';
 import { COLORS, FINISHES, PAPERS, PRODUCTS, STYLES } from '../services/catalog';
 
 interface Props {
@@ -22,12 +25,15 @@ export default function SpecCard({ spec, onApply }: Props) {
       </div>
       <div className="spec-grid">
         <label>品类
-          <select value={draft.product} onChange={(e) => set({ product: e.target.value as ProductType })}>
+          <select value={draft.product} onChange={(e) => setDraft({
+            ...defaultSpec(e.target.value as ProductType), brandName:draft.brandName, slogan:draft.slogan,
+            style:draft.style, colorTheme:draft.colorTheme,
+          })}>
             {Object.values(PRODUCTS).map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
           </select>
         </label>
         <label>数量（{meta?.unit}）
-          <input type="number" min={10} step={100} value={draft.quantity ?? ''} onChange={(e) => set({ quantity: Number(e.target.value) || undefined })} />
+          <input type="number" min={1} step={1} value={draft.quantity ?? ''} onChange={(e) => set({ quantity: Number(e.target.value) || undefined })} />
         </label>
         <label>尺寸
           <input value={draft.size ?? ''} onChange={(e) => set({ size: e.target.value })} />
@@ -62,7 +68,8 @@ export default function SpecCard({ spec, onApply }: Props) {
             <button
               key={f.name}
               className={'chip' + (on ? ' on' : '')}
-              onClick={() => set({ finishes: on ? draft.finishes.filter((x) => x !== f.name) : [...draft.finishes, f.name] })}
+              aria-pressed={on}
+              onClick={() => set(changeFinish(draft,f.name,on ? 'remove' : 'add'))}
             >
               {on ? '✓ ' : ''}{f.name}
             </button>
@@ -72,7 +79,7 @@ export default function SpecCard({ spec, onApply }: Props) {
       {dirty && (
         <div className="spec-actions">
           <button className="btn ghost sm" onClick={() => setDraft(spec)}>撤销</button>
-          <button className="btn primary sm" onClick={() => onApply(draft)}>应用并重新生成效果</button>
+          <button className="btn primary sm" disabled={!validQty(draft.quantity ?? 0) || !draft.size?.trim()} onClick={() => onApply(draft)}>应用并重新生成效果</button>
         </div>
       )}
     </div>

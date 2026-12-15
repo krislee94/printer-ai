@@ -1,23 +1,20 @@
 .product-preview { min-width: 0; }
-.preview-modes { display: inline-flex; gap: 3px; padding: 3px; margin-bottom: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--input); }
-.preview-modes button { min-height: 44px; border: 0; border-radius: 5px; padding: 0 9px; background: transparent; color: var(--muted); font-weight: 650; font-size: 13px; }
-.preview-modes button[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
 .flat-preview, .package-stage {
   position: relative;
   display: grid;
   place-items: center;
-  height: clamp(220px, 29vh, 310px);
-  border: 1px solid #906943;
+  height: clamp(235px, 30vh, 340px); margin-top: 10px;
+  border: 1px solid #d8e5e1;
   border-radius: 9px;
-  background: radial-gradient(ellipse at 39% 27%, #f0d4ad 0%, #d2a97d 43%, #9b724f 100%);
+  background: radial-gradient(ellipse at 40% 22%, #f5f8f5 0%, #e3eeeb 55%, #cbded8 100%);
 }
-.flat-preview { padding: 16px; }
-.flat-preview > svg { max-width: 100%; max-height: 100%; filter: drop-shadow(0 9px 11px #39241667); }
+.flat-preview { padding: 28px; overflow: hidden; }
+.flat-preview > svg { max-width: 100%; height: 100%; width: 100%; min-height: 0; filter: drop-shadow(0 9px 11px #39241667); }
 .expanded .flat-preview, .expanded .package-stage { height: clamp(245px, 56vh, 475px); }
 .package-stage { overflow: hidden; perspective: 760px; cursor: grab; user-select: none; touch-action: none; }
 .package-stage.dragging { cursor: grabbing; }
 .package-stage:focus-visible { outline-offset: -4px; }
-.package-ground { pointer-events: none; position: absolute; z-index: -1; left: 16%; right: 10%; bottom: 7%; height: 31%; transform: rotate(-4deg); background: radial-gradient(ellipse, #42271975, transparent 70%); }
+.package-ground { pointer-events: none; position: absolute; z-index: -1; left: 16%; right: 10%; bottom: 7%; height: 31%; transform: rotate(-4deg); background: radial-gradient(ellipse, #1e3e3380, transparent 70%); }
 .package-model { width: 0; height: 0; position: relative; margin-top: 8px; transform-style: preserve-3d; pointer-events: none; }
 .package-model.bag { margin-top: 42px; }
 .package-face { position: absolute; top: 0; left: 0; transform-style: preserve-3d; }
@@ -57,7 +54,7 @@
 .package-dimension { font-size: 13px; font-variant-numeric: tabular-nums; }
 .package-dimension small, .package-help { color: var(--muted); font-size: 12px; }
 .package-tools { display: flex; align-items: center; gap: 3px; }
-.package-tool { height: 44px; min-width: 44px; padding: 0 6px; border-radius: 7px; background: var(--surface); border: 1px solid var(--border); font-size: 17px; line-height: 1; }
+.package-tool { height: 36px; min-width: 36px; padding: 0 6px; border-radius: 7px; background: var(--surface); border: 1px solid var(--border); font-size: 17px; line-height: 1; }
 .package-tool:hover:not(:disabled) { color: var(--primary); border-color: var(--primary); }
 .reset-view { font-size: 13px; }
 .package-zoom { min-width: 39px; font-size: 12px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
