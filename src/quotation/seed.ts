@@ -25,6 +25,9 @@ export function exampleCatalog(): Catalog {
     material('M010', '哑粉纸', 200, 7.4),
     material('M011', 'PVC 透明材质', 220, 6.2, { unit: '面积' }),
     material('M012', '250g 铜版纸', 250, 6.6),
+    // 同纸种的两种原纸幅面，单张示例价可在资料库维护。
+    material('M013', '350g 森林绿细纹特种纸', 350, 14.6, { unit: '单张', length: 889, width: 1194, factor: 1 }),
+    material('M014', '350g 森林绿细纹特种纸（正度）', 350, 11.8, { unit: '单张', factor: 1 }),
   ];
   const processes: Process[] = [
     process('G001', '烫金', 0.06, { setup: 300, minimum: 500 }),

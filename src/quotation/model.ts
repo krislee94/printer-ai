@@ -1,7 +1,8 @@
 import type { DesignVariant, PrintSpec, ProductType } from '../types';
 
-export type Role = 'customer' | 'pricer' | 'sales';
-export const roles = { customer: '客户', pricer: '报价员', sales: '营业员' } as const;
+import type { Simulation } from '../atelier/simulation';
+export type Role = 'customer' | 'pricer' | 'sales' | 'admin';
+export const roles = { customer: '客户', pricer: '报价员', sales: '营业员', admin: '管理员' } as const;
 export type Stage = 'pricing' | 'sales' | 'ready' | 'published' | 'accepted' | 'recorded';
 export const stages = {
   pricing: '待核价', sales: '待营业确认', ready: '待发布',
@@ -116,6 +117,11 @@ export interface RequestInfo {
   design?: DesignVariant;
   file?: Attachment;
 }
+export interface ReferencePrice {
+  catalogRevision: number;
+  total: number | null;
+  nup: number | null;
+}
 export interface Offer {
   paper: string;
   id: string;
@@ -155,6 +161,7 @@ export interface Inquiry {
   request: RequestInfo;
   recipe: Recipe;
   offer?: Offer;
+  reference?: ReferencePrice;
   events: Activity[];
   history: Archived[];
   feedback?: string;
@@ -175,6 +182,8 @@ export interface PublicInquiry {
 }
 export interface Database extends Catalog {
   schema: 1;
+  simulation?: Simulation;
+  reminders?: string[];
   seq: number;
   revision: number;
   catalogRevision: number;
@@ -185,16 +194,22 @@ export interface Portal {
   revision: number;
   templates: PublicTemplate[];
   inquiries: PublicInquiry[];
+  catalogRevision: number;
+  stockNames: string[];
+  simulation: Simulation;
   customerOnly: boolean;
   customerUrl?: string;
 }
 export interface SalesPrice { markup: number; override: number | null; reason: string }
 type Stamp = { id: string; revision: number };
 export type Action =
-  | { kind: 'create'; request: RequestInfo; fileData?: string }
+  | { kind:'advance'; orderId:string; stageIndex:number }
+  | { kind:'rule'; rule:string; enabled:boolean; revision:number }
+  | { kind:'remind'; customer:string; enabled:boolean; revision:number }
+  | { kind: 'create'; request: RequestInfo; reference?: ReferencePrice; fileData?: string }
   | (Stamp & { kind: 'edit' | 'price'; recipe: Recipe; printNo: string })
-  | (Stamp & { kind: 'confirm'; note?: string; selling?: SalesPrice })
-  | (Stamp & { kind: 'publish' | 'return' | 'reopen' | 'accept' | 'record' | 'offline'; note?: string; offerId?: string })
+  | (Stamp & { kind: 'confirm'; expectedTotal?: number; note?: string; selling?: SalesPrice })
+  | (Stamp & { kind: 'publish' | 'return' | 'reopen' | 'accept' | 'record' | 'offline'; note?: string; offerId?: string; expectedTotal?: number; simulate?: boolean })
   | (Stamp & { kind: 'revise'; spec: PrintSpec; note: string; design?: DesignVariant; fromTrial?: boolean })
   | { kind: 'catalog'; materials: Material[]; processes: Process[]; source: Source; catalogRevision: number }
   | { kind: 'template'; template: Template; catalogRevision: number };

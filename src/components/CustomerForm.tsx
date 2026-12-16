@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { useTrial } from '../atelier/useTrial';
+import { money } from '../services/utils';
 import { useNavigate } from 'react-router-dom';
 import type { DesignVariant, PrintSpec } from '../types';
 import type { Inquiry, PublicInquiry, PublicTemplate, RequestInfo } from '../quotation/model';
@@ -19,10 +21,13 @@ export interface StartRequest {
   revise?: Inquiry | PublicInquiry;
   message?: string;
   withFile?: boolean;
+  initialFile?: File;
+  customer?: string;
+  name?: string;
   fromTrial?: boolean;
 }
 
-function fileBase64(file: File) {
+export function fileBase64(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1]);
@@ -35,7 +40,8 @@ export function BasicSpec({ spec, onChange, materials = [], custom, setCustom, w
   spec: PrintSpec; onChange: (next: PrintSpec) => void; materials?: string[];
   custom: string; setCustom: (value: string) => void; withAttributes?: boolean;
 }) {
-  const set = (patch: Partial<PrintSpec>) => onChange({ ...spec, ...patch });
+  const set = (patch: Partial<PrintSpec>) => onChange({ ...spec, ...patch,
+    ...('size' in patch || 'paper' in patch ? {requestedNup:undefined} : {}) });
   const toggle = (name: string) => set(changeFinish(spec,name,spec.finishes.includes(name) ? 'remove' : 'add'));
   const append = () => {
     const name = custom.trim();
@@ -52,6 +58,10 @@ export function BasicSpec({ spec, onChange, materials = [], custom, setCustom, w
         <datalist id="paper-options">{[...new Set([...materials, ...PAPERS.map(x => x.name)])].map(x => <option value={x} key={x} />)}</datalist>
       </Field>
     </div>
+    {spec.requestedNup!==undefined && <div className="tier-choice">
+      <span>指定 {spec.requestedNup} 拼</span>
+      <button className="text-link" type="button" onClick={()=>set({requestedNup:undefined})}>恢复模板拼数</button>
+    </div>}
     {spec.quantityOptions && spec.quantityOptions.length > 1 &&
       <div className="tier-choice">
         <strong>选择本次报价数量</strong>
@@ -111,8 +121,8 @@ export default function CustomerForm({ start, onClose, onDone }: {
     ?? templates.find(t => t.id === 'T-' + spec?.product)
     ?? templates.find(t => t.product === spec?.product) ?? templates[0];
   const [request, setRequest] = useState<RequestInfo>(() => ({
-    name: previous?.name || first?.name || '', spec: spec || first?.spec,
-    templateId: first?.id || '', customer: previous?.customer || (office ? '' : '访客'),
+    name: start.name || previous?.name || first?.name || '', spec: spec || first?.spec,
+    templateId: first?.id || '', customer: start.customer || previous?.customer || (office ? '' : '访客'),
     contact: previous?.contact || '', po: revise?.request.po || '', due: revise?.request.due || '',
     description: start.message || (source ? '参考 ' + source.id + ' 再印，请重新核价。' : ''),
     origin: source ? '历史翻单' : office ? '营业代录' : start.withFile ? '客户来稿' : start.design ? '对话询价' : '模板询价',
@@ -120,8 +130,10 @@ export default function CustomerForm({ start, onClose, onDone }: {
   }));
   const [custom, setCustom] = useState('');
   const [kept, setKept] = useState('');
-  const [file, setFile] = useState<File>();
+  const [file, setFile] = useState<File | undefined>(start.initialFile);
   const mismatch = !revise && !templates.some(t => t.id === request.templateId && t.product === request.spec?.product);
+  const quoteNow=!!(!source && !revise && !mismatch && validQty(request.spec.quantity||0) && request.spec.paper?.trim() && request.spec.size?.trim());
+  const {trial,trialError,retryTrial}=useTrial({spec:request.spec,templateId:request.templateId},portal.catalogRevision,portal.simulation.settings.r1!==false,quoteNow);
   const noted = revise && quantityOptions(request.description).length < 2 ? parseQuantity(request.description) : undefined;
   const noteKey = request.description + '/' + request.spec?.quantity;
   const conflict = noted !== undefined && validQty(noted) && noted !== request.spec?.quantity && kept !== noteKey;
@@ -133,7 +145,7 @@ export default function CustomerForm({ start, onClose, onDone }: {
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (reading || busy || !!custom.trim() || mismatch || conflict) return;
+    if (reading || busy || !!custom.trim() || mismatch || conflict || (quoteNow && !trial)) return;
     setError('');
     const { spec } = request;
     if ((spec.quantityOptions?.length || 0) > 6) return setError('请将比较的印量调整至 6 档以内。');
@@ -147,11 +159,11 @@ export default function CustomerForm({ start, onClose, onDone }: {
       const fileData = file ? await fileBase64(file) : undefined;
       const result = revise
         ? await post({ kind: 'revise', id: revise.id, revision: revise.revision, spec, note: request.description, design, fromTrial:start.fromTrial }, '已送回核价，原报价已失效')
-        : await post({ kind: 'create', request: { ...request, design, file: file && { id: '', name: file.name, size: file.size } }, fileData }, '已提交询价');
+        : await post({ kind: 'create', reference:quoteNow?trial?.reference:undefined, request: { ...request, design, file: file && { id: '', name: file.name, size: file.size } }, fileData }, '已提交询价');
       if (!result) return;
       onDone?.(result.id!, { ...request, design });
       onClose();
-      nav((office ? '/admin/quote/' : '/inquiries/') + result.id);
+      if (!onDone) nav((office ? '/admin/quote/' : '/inquiries/') + result.id);
     } catch (e) { setError((e as Error).message); }
     finally { setReading(false); }
   };
@@ -173,7 +185,7 @@ export default function CustomerForm({ start, onClose, onDone }: {
         <Input label="客户称呼" value={request.customer} placeholder="公司或姓名" onChange={customer => set({customer})} max={80}/>
       </div>}
       {request.design && <p className="muted">当前效果稿 · {request.design.name}，仅供外观参考</p>}
-      <BasicSpec withAttributes spec={request.spec} onChange={spec => set({spec})} custom={custom} setCustom={setCustom} materials={templates.map(t => t.spec.paper!).filter(Boolean)}/>
+      <BasicSpec withAttributes spec={request.spec} onChange={spec => set({spec})} custom={custom} setCustom={setCustom} materials={portal.stockNames}/>
       {!revise && <details className="request-extra" open={Boolean(start.withFile || office || previous?.contact)}>
         <summary>上传采购单或稿件、填写交期和联系方式（选填）{file && ' · 已选文件'}</summary>
         <div className="form-grid three">
@@ -182,6 +194,7 @@ export default function CustomerForm({ start, onClose, onDone }: {
           <Field label="希望交期（选填）"><input type="date" value={request.due} onChange={e => set({due:e.target.value})}/></Field>
         </div>
         <Field label="采购单或稿件（选填，10 MB 以内）">
+          {file && <span>{file.name}　<button type="button" className="text-link" onClick={()=>setFile(undefined)}>移除</button></span>}
           <input type="file" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls,.docx,.doc,.zip,.ai,.psd,.tif,.tiff"
             onChange={e => setFile(e.target.files?.[0])}/>
         </Field>
@@ -202,8 +215,11 @@ export default function CustomerForm({ start, onClose, onDone }: {
       </div>}
       <ErrorNote message={error}/>
       <div className="actions end sticky-action">
+        {quoteNow && <span className="dk-form-trial" aria-live="polite">{trialError
+          ? <button type="button" className="text-link" onClick={retryTrial}>{trialError} · 重试</button>
+          : !trial ? '正在试算…' : trial.current.total===null?'需报价员补充核算':'含税参考价 '+money(trial.current.total)}</span>}
         <button type="button" className="btn ghost" onClick={onClose}>取消</button>
-        <button className="btn primary" disabled={busy || reading || !!custom.trim() || conflict || mismatch}>{busy || reading ? '正在提交…' : revise ? '提交变更并重核' : '提交询价'}</button>
+        <button className="btn primary" disabled={busy || reading || !!custom.trim() || conflict || mismatch || (quoteNow && !trial)}>{busy || reading ? '正在提交…' : revise ? '提交变更并重核' : '提交询价'}</button>
       </div>
     </form>}
   </Modal>;

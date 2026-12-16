@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Offer, PublicInquiry, RequestInfo } from '../quotation/model';
 import { attributesText, finishText } from '../quotation/spec';
-import { usePost } from '../quotation/session';
+import { Link } from 'react-router-dom';
+import { usePortal, usePost } from '../quotation/session';
 import { fmtDate, fmtTime, money } from '../services/utils';
 import { PRODUCTS } from '../services/catalog';
 import { ErrorNote, Field, quantityText, Status } from './Fields';
@@ -32,9 +33,9 @@ export function OfferSheet({ request, offer }: { request: RequestInfo; offer: Of
 }
 
 export default function QuotePanel({ q, onRevise }: { q: PublicInquiry; onRevise: () => void }) {
-  const { post, error, busy } = usePost();
-  const [accept, setAccept] = useState(false);
-  const [note, setNote] = useState('');
+  const {simulation}=usePortal();
+  const track=simulation.queue.find(o=>o.inquiryId===q.id && o.version===q.version);
+  const [accept, setAccept] = useState('');
   const offered = q.offer;
   const expired = q.status === '已过期' || (q.status === '待您确认' && offered && offered.expires <= Date.now());
   const canAccept = q.status === '待您确认' && offered && !expired;
@@ -50,22 +51,41 @@ export default function QuotePanel({ q, onRevise }: { q: PublicInquiry; onRevise
       </div>}
     {accepted && <p className="success-note">{q.status === '已登记' ? '营业员已核对登记，后续将单独确认生产安排。' : '已收到您的确认，等待营业员核对。尚未安排生产。'}</p>}
     <div className="actions no-print">
-      {canAccept && <button className="btn primary" onClick={() => setAccept(true)}><Icon name="check"/>接受报价</button>}
+      {canAccept && <button className="btn primary" onClick={() => setAccept(offered.id)}><Icon name="check"/>接受报价</button>}
+      {track && <Link className="btn primary" to={'/?stage=track&order='+track.id}>查看模拟生产进度</Link>}
       {q.status !== '已登记' && <button className="btn" onClick={onRevise}>{expired ? '申请重新核价' : '改量或议价'}</button>}
       {offered && !expired && <button className="btn ghost" onClick={() => window.print()}><Icon name="print"/>打印报价单</button>}
     </div>
-    {accept && canAccept && <Modal title="确认接受报价" onClose={() => setAccept(false)}>
-      <div className="stack">
-        <p>{q.request.name} · {quantityText(q.request.spec)} · V{q.version}</p>
-        <h2>{money(offered.total)}</h2>
-        <p>本次只确认价格和交付条件，不会自动投产。</p>
-        <Field label="回复说明（选填）"><textarea rows={3} value={note} maxLength={500} onChange={e => setNote(e.target.value)} /></Field>
-        <ErrorNote message={error}/>
-        <div className="actions end"><button className="btn" onClick={() => setAccept(false)}>取消</button>
-          <button className="btn primary" disabled={busy} onClick={async () => {
-            if (await post({kind:'accept', id:q.id, revision:q.revision, offerId:offered.id, note}, '已接受报价，等待营业员核对')) setAccept(false);
-          }}>确认接受</button></div>
-      </div>
-    </Modal>}
+    {canAccept && accept===offered.id && <AcceptOffer q={q} onClose={()=>setAccept('')}/>}
   </div>;
+}
+
+export function AcceptOffer({q,onClose,onDone}:{
+  q:PublicInquiry; onClose:()=>void; onDone?:(simulated:boolean)=>void;
+}) {
+  const { post, error, busy } = usePost();
+  const [note, setNote] = useState('');
+  const [simulate,setSimulate]=useState(true);
+  const offered=q.offer;
+  if (!offered || q.status!=='待您确认') return null;
+  return <Modal title="确认接受报价" onClose={onClose}>
+    <div className="stack">
+      <p>{offered.id} · {q.request.name} · {quantityText(q.request.spec)}</p>
+      <h2>{money(offered.total)}</h2>
+      <p>{offered.paper} · 定稿后 {offered.leadDays} 天</p>
+      <p>{offered.terms}</p>
+      <Field label="回复说明（选填）"><textarea rows={3} value={note} maxLength={500} onChange={e => setNote(e.target.value)} /></Field>
+      <label className="dk-check-row"><input type="checkbox" checked={simulate} onChange={e=>setSimulate(e.target.checked)}/>
+        同步生成本机模拟工单，营业员登记后可演示工序</label>
+      <p className="fine-print">只确认本版价格和交付条件，不会发起真实生产或支付。</p>
+      <ErrorNote message={error}/>
+      <div className="actions end"><button className="btn" onClick={onClose}>取消</button>
+        <button className="btn primary" disabled={busy || offered.expires<=Date.now()} onClick={async () => {
+          if (await post({kind:'accept', id:q.id, revision:q.revision, offerId:offered.id, note,simulate}, '已接受报价，等待营业员核对')) {
+            onClose();
+            onDone?.(simulate);
+          }
+        }}>确认接受</button></div>
+    </div>
+  </Modal>;
 }

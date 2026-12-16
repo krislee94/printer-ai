@@ -26,8 +26,12 @@ const normalizeNumbers = (s: string) => s.normalize('NFKC')
 const quantityValue = (n: string, factor?: string) => (cnNum[n] ?? Number(n)) *
   (factor === '万' ? 10000 : factor === '百' ? 100 : factor ? 1000 : 1);
 
+// 盒高、盒深等在对话中常省略单位，先屏蔽这些字段，避免混入单档和多档印量。
+const quantityTextOnly = (text:string) => normalizeNumbers(text)
+  .replace(/(?:盒高|盒深|高度|深度|直径|单重|克重|用纸克重|尺寸)\s*(?:从\s*\d+(?:\.\d+)?\s*(?:mm|cm|厘米|毫米|g|克)?)?\s*(?:调整为|改到|改为|改成|调到|调为|为|:)?\s*\d+(?:\.\d+)?(?:\s*[×x*]\s*\d+(?:\.\d+)?){0,2}\s*(?:mm|cm|厘米|毫米|g|克)?/ig,'_');
+
 export function quantityOptions(text: string) {
-  const t = normalizeNumbers(text)
+  const t = quantityTextOnly(text)
     .replace(/\d+(?:\.\d+)?(?:\s*[×x*]\s*\d+(?:\.\d+)?){1,2}(?:cm|mm|毫米|厘米)?/ig,'_')
     .replace(/\d+(?:\.\d+)?\s*(?:g|克|cm|mm|毫米|厘米|年|月|日|天|拼|开|色|元|联)/ig,'_')
     .replace(/(?:直径|[Φφ⌀Ø])\s*\d+(?:\.\d+)?/ig,'_');
@@ -42,7 +46,7 @@ export function quantityOptions(text: string) {
 }
 
 export function parseQuantity(text: string): number | undefined {
-  const value = normalizeNumbers(text)
+  const value = quantityTextOnly(text)
     .replace(/(?:单价|总价|价格|预算|金额|报价金额|运费|货款|货期|交期|交货日|交货时间)\s*(?:改为|改成|调为|改到|为|到|是|:)?\s*[￥¥]?\d+(?:\.\d+)?\s*(?:万|千|百)?\s*(?:元|块)?/g, '_')
     .replace(/\d+(?:\.\d+)?\s*(?:万|千|百)?\s*(?:元|块钱|美元|人民币|天|月|年|日|号|个工作日|个颜色|个色|个点)/g, '_');
   const explicit = value.match(/(?:数量|印量|加印|改为|改成|改到|印|做|要)\s*(?:改为|改成|到|为|是|:)?\s*(\d+(?:\.\d+)?)\s*(万|千|百|k)?(?![\d.])(?!(?:\s*)(?:[x×*]|mm|cm|毫米|厘米|克|g|拼|色|天|面|开|元|块|折|%|张纸的尺寸))/i);
@@ -53,6 +57,10 @@ export function parseQuantity(text: string): number | undefined {
 
 function requestedPaper(t: string, original?: string) {
   const value = t.replace(/特种工艺/g,'');
+  if (/森林绿(?:细纹)?特种纸/.test(value)) {
+    const grams = value.match(/(\d+)(?:g|克)森林绿/)?.[1] || '350';
+    return grams + 'g 森林绿细纹特种纸' + (value.includes('正度') ? '（正度）' : '');
+  }
   const exact = value.match(/(\d+(?:\.\d+)?)(?:g|克)(?:的)?(白卡|铜版|铜板|哑铜|哑粉|牛皮|双胶|黑卡|灰板|特种|艺术|道林|珠光|书写)纸?/i);
   if (exact) return exact[1]+'g '+exact[2].replace('铜板','铜版')+'纸';
   const other = value.match(/(?:黑卡|灰板|白板|双胶|道林|新闻|书写|硫酸|牛油|轻涂|轻型)纸/);
@@ -63,7 +71,7 @@ function requestedPaper(t: string, original?: string) {
 }
 
 export function parseRequirement(text: string, prev: PrintSpec): ParseResult {
-  text = text.normalize('NFKC').trim();
+  text = text.normalize('NFKC').replace(/烫哑金/g,'烫金').trim();
   const t = text.toLowerCase().replace(/\s+/g, '');
   const wantsQuote = /报价|询价|核价|多少钱|价格|费用|下单|问价|报个价|重报/.test(text);
   const spec: PrintSpec = { ...prev, finishes: [...prev.finishes], notes: [...prev.notes] };
@@ -116,6 +124,16 @@ export function parseRequirement(text: string, prev: PrintSpec): ParseResult {
     }
   }
 
+  const depth = t.match(/(?:盒高|高度|盒深|深度)(?:从\d+(?:mm|毫米|cm|厘米)?)?(?:调整为|改到|改为|改成|调到|调为|为|:)?(\d+(?:\.\d+)?)(mm|毫米|cm|厘米)?/);
+  if (!size && depth && (spec.product === 'box' || spec.product === 'bag')) {
+    const dims = spec.size?.match(/([\d.]+)[x×*]([\d.]+)[x×*][\d.]+(cm|厘米|mm|毫米)?/i);
+    if (dims) {
+      const factor = /cm|厘米/i.test(dims[3] || '') ? 10 : 1;
+      const mm = Number(depth[1]) * (/cm|厘米/i.test(depth[2] || '') ? 10 : 1);
+      spec.size = [Number(dims[1])*factor,Number(dims[2])*factor,mm].join('×') + 'mm';
+      changes.push('尺寸：' + spec.size);
+    }
+  }
   const attributes = printAttributes(text);
   if (attributes.printMode || attributes.shape || attributes.pieceWeight !== undefined) {
     Object.assign(spec, attributes);
@@ -177,6 +195,16 @@ export function parseRequirement(text: string, prev: PrintSpec): ParseResult {
       Object.assign(spec,changeFinish(spec,final,'add'));
       changes.push('添加工艺：'+final);
     }
+  }
+
+  if (spec.size !== prev.size || spec.paper !== prev.paper) delete spec.requestedNup;
+  const nup = t.match(/(?:改成|改为|采用|换成|按|用|做|切换至|[，,、。]|^)(\d+)拼/);
+  if (nup && !/能否|可以吗|能不能|是否|可否|推荐|查看|[?？]/.test(t)) {
+    spec.requestedNup = Number(nup[1]);
+    changes.push('拼版：' + nup[1] + ' 拼');
+  } else if (/自动拼版|恢复模板拼数/.test(t)) {
+    delete spec.requestedNup;
+    changes.push('按模板拼版');
   }
 
   // 品牌名：引号 / 「叫xx」/「品牌xx」

@@ -1,12 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
-import { useFlash, useOffice, usePost } from '../quotation/session';
-import { stages, type Inquiry } from '../quotation/model';
+import { useOffice, usePost } from '../quotation/session';
+import { customerStats, marginPct, quoteStats, trend, unitBenchmark } from '../atelier/insights';
+import { finishText } from '../quotation/spec';
+import { offerFor, salesPreview } from '../quotation/workflow';
+import { OfferSheet } from '../components/QuotePanel';
+import Modal from '../components/Modal';
+import { roles, stages, type Inquiry } from '../quotation/model';
 import { estimate } from '../services/pricing';
 import { fmtTime, money } from '../services/utils';
 import { PRODUCTION_STAGES, useAtelier } from '../atelier/store';
 import CustomerForm, { type StartRequest } from '../components/CustomerForm';
-import { quantityText } from '../components/Fields';
+import { AttachmentLink, quantityText } from '../components/Fields';
 import QuoteDesk from './QuoteDesk';
 import Templates from './Templates';
 import CatalogPage from './CatalogPage';
@@ -29,14 +34,11 @@ function InsightsView() {
   const navigate = useNavigate();
 
   const pendingCount = db.inquiries.filter(q => ['pricing', 'sales', 'ready'].includes(q.stage)).length;
-  const totalValue = useMemo(
-    () =>
-      db.inquiries.reduce((sum, q) => {
-        const res = estimate(q.request.spec, q.recipe);
-        return sum + (q.offer?.total ?? (Number.isFinite(res.total) ? res.total : 0));
-      }, 0),
-    [db.inquiries],
-  );
+  const stats = quoteStats(db.inquiries);
+  const days = trend(db.inquiries);
+  const step = Math.max(1,Math.ceil(Math.max(...days.map(d=>d.count))/3));
+  const x = (i:number) => 48 + i * 527 / 13;
+  const y = (n:number) => 160 - n * 130 / (3 * step);
 
   const machines = [
     { name: '海德堡 CD102 五色+连线上光', pct: 88, color: '#D4A853', note: '88%' },
@@ -45,12 +47,10 @@ function InsightsView() {
     { name: '卷筒柔版不干胶印刷线', pct: 61, color: '#17C964', note: '61%' },
   ];
 
-  const papers = [
-    { name: '350g 博汇白卡', delta: '+3.2%', tone: '#FDA4AF', price: '¥6,840', unit: '/ 吨', note: '较上周上调 ¥210 · 建议锁价备库' },
-    { name: '350g 森林绿细纹特种纸', delta: '持平', tone: 'var(--dk-text-2)', price: '¥14.60', unit: '/ 全开张', note: '现有常备库存 4,200 张 · 充足' },
-    { name: '进口哑金电化铝箔', delta: '+4.5%', tone: 'var(--dk-gold-bright)', price: '¥42.50', unit: '/ 卷', note: '节前礼盒旺季需求拉升' },
-    { name: '250g 环保再生艺术纸', delta: '-1.8%', tone: '#6EE7B7', price: '¥8.90', unit: '/ 全开张', note: '适合书店兑换券与文创卡' },
-  ];
+  const papers = db.materials.filter(m=>m.enabled).slice(0,4).map(m=>({
+    name:m.name, delta:m.source, tone:'var(--dk-gold-bright)', price:m.price == null ? '待核价' : money(m.price),
+    unit:'/ '+m.unit, note:m.length+' × '+m.width+' mm · '+m.gsm+' g/㎡ · 系数 '+m.factor,
+  }));
 
   return (
     <div className="dk-admin-content">
@@ -58,19 +58,19 @@ function InsightsView() {
         <div className="dk-kpi-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--dk-text-2)' }}>
             <span>当前台账询价单</span>
-            <span className="dk-mono" style={{ color: '#6EE7B7', fontSize: 12 }}>+18.4%</span>
+            <span className="dk-mono" style={{ color: '#6EE7B7', fontSize: 12 }}>含 {db.inquiries.filter(q=>q.sample).length} 单示例</span>
           </div>
           <div className="dk-kpi-num dk-tnum">{db.inquiries.length} <span style={{ fontSize: 16 }}>单</span></div>
-          <div style={{ fontSize: 12, color: 'var(--dk-text-3)' }}>AI 识图与暗房自助发起占比 76%</div>
+          <div style={{ fontSize: 12, color: 'var(--dk-text-3)' }}>当前版本 · {new Set(db.inquiries.map(q=>q.request.customer)).size} 位客户</div>
         </div>
 
         <div className="dk-kpi-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--dk-text-2)' }}>
-            <span>AI 自助核价转化率</span>
-            <span className="dk-mono" style={{ color: '#6EE7B7', fontSize: 12 }}>+6.2%</span>
+            <span>正式报价接受率</span>
+            <span className="dk-mono" style={{ color: '#6EE7B7', fontSize: 12 }}>本机台账</span>
           </div>
-          <div className="dk-kpi-num dk-tnum">64.2%</div>
-          <div style={{ fontSize: 12, color: 'var(--dk-text-3)' }}>较人工首轮沟通缩短 4.2 小时</div>
+          <div className="dk-kpi-num dk-tnum">{stats.percentage===null?'—':stats.percentage+'%'}</div>
+          <div style={{ fontSize: 12, color: 'var(--dk-text-3)' }}>已接受 {stats.accepted} 单 / 已发布 {stats.offers} 单</div>
         </div>
 
         <button
@@ -80,7 +80,7 @@ function InsightsView() {
           onClick={() => navigate('/admin/costing')}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--dk-text-2)' }}>
-            <span>待核价 / 待营业审批</span>
+            <span>待核价 / 待确认及发布</span>
             <span style={{ color: '#FDA4AF', fontSize: 12 }}>{pendingCount > 0 ? '需处理' : '已清零'}</span>
           </div>
           <div className="dk-kpi-num dk-tnum" style={{ color: pendingCount > 0 ? '#FDA4AF' : '#6EE7B7' }}>
@@ -91,11 +91,11 @@ function InsightsView() {
 
         <div className="dk-kpi-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--dk-text-2)' }}>
-            <span>本机台账拟报总额</span>
-            <span className="dk-mono" style={{ color: '#6EE7B7', fontSize: 12 }}>在产 {atelier.orders.length} 单</span>
+            <span>已接受报价总额</span>
+            <span className="dk-mono" style={{ color: '#6EE7B7', fontSize: 12 }}>模拟工单 {atelier.orders.length} 单</span>
           </div>
-          <div className="dk-kpi-num dk-tnum">{money(totalValue)}</div>
-          <div style={{ fontSize: 12, color: 'var(--dk-text-3)' }}>包装礼盒与定制票券占核心产值</div>
+          <div className="dk-kpi-num dk-tnum">{money(stats.amount)}</div>
+          <div style={{ fontSize: 12, color: 'var(--dk-text-3)' }}>含税 · 包含已登记报价，未计入撤回版本</div>
         </div>
       </div>
 
@@ -103,15 +103,15 @@ function InsightsView() {
         <div className="dk-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <div>
-              <div style={{ fontSize: 15, fontWeight: 600 }}>近 14 日询价量与 AI 成交转化趋势</div>
-              <div style={{ fontSize: 12, color: 'var(--dk-text-3)', marginTop: 2 }}>每日总询价单数对比 AI 拼版建议促成下单数</div>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>近 14 日询价与接受趋势</div>
+              <div style={{ fontSize: 12, color: 'var(--dk-text-3)', marginTop: 2 }}>按询价创建日期统计，包括示例单</div>
             </div>
             <div style={{ display: 'flex', gap: 12, fontSize: 12, color: 'var(--dk-text-2)' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 10, height: 2, background: '#D4A853', display: 'inline-block' }} /> 总询价
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <span style={{ width: 10, height: 2, background: '#E11D48', display: 'inline-block' }} /> AI 促成转单
+                <span style={{ width: 10, height: 2, background: '#E11D48', display: 'inline-block' }} /> 其中已接受
               </span>
             </div>
           </div>
@@ -127,24 +127,25 @@ function InsightsView() {
                 <stop offset="100%" stopColor="#E11D48" stopOpacity="0.01" />
               </linearGradient>
             </defs>
-            {[30, 75, 120, 160].map((y, idx) => (
-              <g key={y}>
-                <line x1="42" y1={y} x2="585" y2={y} stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
-                <text x="32" y={y + 4} textAnchor="end" fill="#787485" fontSize="11" fontFamily="monospace">
-                  {[35, 25, 15, 5][idx]}
-                </text>
+            {[3, 2, 1, 0].map(n => (
+              <g key={n}>
+                <line x1="42" y1={y(n*step)} x2="585" y2={y(n*step)} stroke="rgba(255,255,255,0.09)" />
+                <text x="32" y={y(n*step)+4} textAnchor="end" fill="#a49faf" fontSize="11">{n*step}</text>
               </g>
             ))}
-            <path d="M 48 118 Q 100 92 145 96 T 250 76 T 365 62 T 470 46 T 575 34 L 575 160 L 48 160 Z" fill="url(#goldFillDk)" />
-            <path d="M 48 118 Q 100 92 145 96 T 250 76 T 365 62 T 470 46 T 575 34" fill="none" stroke="#D4A853" strokeWidth="2.2" />
-            <path d="M 48 142 Q 100 124 145 128 T 250 108 T 365 96 T 470 78 T 575 68 L 575 160 L 48 160 Z" fill="url(#vermFillDk)" />
-            <path d="M 48 142 Q 100 124 145 128 T 250 108 T 365 96 T 470 78 T 575 68" fill="none" stroke="#E11D48" strokeWidth="2.2" />
-            <circle cx="575" cy="34" r="4" fill="#E8C57B" />
-            <circle cx="575" cy="68" r="4" fill="#F43F5E" />
-            {['12/02', '12/05', '12/08', '12/11', '今日'].map((d, i) => (
-              <text key={d} x={48 + i * 131} y="179" textAnchor={i === 4 ? 'end' : 'middle'} fill="#787485" fontSize="11" fontFamily="monospace">
-                {d}
-              </text>
+            {(['count','accepted'] as const).map((key,index)=>{
+              const path = 'M'+days.map((day,i)=>x(i)+' '+y(day[key])).join(' L');
+              const color = index?'#F43F5E':'#D4A853';
+              return <g key={key}>
+                <path d={path+' L575 160 L48 160 Z'} fill={index?'url(#vermFillDk)':'url(#goldFillDk)'}/>
+                <path d={path} fill="none" stroke={color} strokeWidth={2.2}/>
+                {days.map((d,i)=><circle key={d.key} cx={x(i)} cy={y(d[key])} r={3} fill={color}>
+                  <title>{d.label} · {d.count} 单询价，{d.accepted} 单已接受</title>
+                </circle>)}
+              </g>;
+            })}
+            {days.map((d,i) => [0,3,6,9,13].includes(i) && (
+              <text key={d.key} x={x(i)} y="179" textAnchor="middle" fill="#a49faf" fontSize="11">{d.label}</text>
             ))}
           </svg>
         </div>
@@ -153,9 +154,9 @@ function InsightsView() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <div style={{ fontSize: 15, fontWeight: 600 }}>重点机台负荷监控</div>
-              <div style={{ fontSize: 12, color: 'var(--dk-text-3)', marginTop: 2 }}>实时排产占用率 · 预警线 90%</div>
+              <div style={{ fontSize: 12, color: 'var(--dk-text-3)', marginTop: 2 }}>模拟负荷 · 未连接生产设备</div>
             </div>
-            <span className="dk-chip ready">烫金机高负荷</span>
+            <span className="dk-chip ready">示例数据</span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 4 }}>
@@ -195,124 +196,272 @@ function InsightsView() {
 /* =========================================================
    MODULE 2: 智能核价与审批台账 + 右侧常驻 AI 审单抽屉
    ========================================================= */
+function CostingDrawer({ q, label, onCopy, onChange }:{
+  q:Inquiry; label:string; onCopy:()=>void; onChange:()=>void;
+}) {
+  const {db,role,switchRole} = useOffice();
+  const {post,busy,error} = usePost();
+  const {data, isRuleEnabled,setNotif} = useAtelier();
+  const [markupDraft,setMarkupDraft] = useState(q.recipe.markup);
+  const [reason,setReason] = useState('');
+  const [publishing,setPublishing] = useState(false);
+  const {selling,recipe:previewRecipe,result:previewResult} = salesPreview(q,q.stage==='sales'?markupDraft:q.recipe.markup,reason);
+  const complete = !previewResult.issues.length;
+  const rate = marginPct(previewResult.cost,previewResult.total,previewRecipe.tax);
+  const lowMargin = isRuleEnabled('r2') && rate < 15;
+  const benchmark = isRuleEnabled('r3') && complete ? unitBenchmark(db.inquiries,q,previewResult.cost) : null;
+  const paperTotal = previewResult.papers.reduce((s, p) => s + p.material, 0);
+  const pressTotal = previewResult.papers.reduce((s, p) => s + p.plate + p.print, 0);
+  const partTotal = previewResult.parts.reduce((s, p) => s + p, 0);
+  const opTotal = previewResult.operations.reduce((s, o) => s + o.amount, 0);
+  const firstPaper = previewResult.papers[0];
+  const track = data.orders.find(o=>o.inquiryId===q.id && o.version===q.version);
+  const candidate = q.stage==='ready' && complete ? offerFor(q) : null;
+  const stamp = {id:q.id, revision:q.revision};
+
+  const advance = async (kind:'price'|'confirm'|'publish'|'record') => {
+    const messages = {
+      price:'成本已核准，待营业确认', confirm:'营业员已确认，待发布', publish:'正式报价已发布到本机客户页', record:'客户回复已登记',
+    };
+    const action = kind==='price' ? {kind, recipe:q.recipe, printNo:q.printNo} :
+      kind==='confirm' ? {kind, selling, expectedTotal:previewResult.total, note:'按核价单原价确认'} :
+      kind==='publish' ? {kind, expectedTotal:candidate?.total} : {kind,note:'已核对客户回复与当前报价'};
+    if (await post({...stamp,...action},messages[kind])) {
+      setNotif({text:q.id+' · '+messages[kind],tone:'gold',
+        to:kind==='publish'?'/?stage=quote&id='+q.id:'/admin/costing?id='+q.id});
+      onChange();
+    }
+  };
+  return (
+    <div className="dk-costing-drawer">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+        <div>
+          <div style={{ fontSize: 15, fontWeight: 600 }}>{q.request.name}</div>
+          <div className="dk-mono" style={{ fontSize: 12, color: 'var(--dk-text-3)', marginTop: 2 }}>
+            {q.id} · V{q.version} · 仅内部可见
+          </div>
+        </div>
+        <span className={'dk-chip ' + chipClass(q)}>{label}</span>
+      </div>
+
+      <div style={{ fontSize: 13, color: 'var(--dk-text-2)', lineHeight: 1.5 }}>
+        {q.request.customer} · {quantityText(q.request.spec)} · {q.request.spec.size} · {q.recipe.papers[0]?.material.name || q.request.spec.paper} · {finishText(q.request.spec,'标准工艺')}
+      </div>
+
+      <div className="dk-cost-box">
+        {firstPaper && (
+          <div className="dk-mono" style={{ fontSize: 12, color: 'var(--dk-gold-bright)', marginBottom: 4 }}>
+            拼版核算：{firstPaper.nup} 拼 · 正数 {firstPaper.net.toLocaleString()} 张 · 含加放 {firstPaper.sheets.toLocaleString()} 大张
+          </div>
+        )}
+        <div className="dk-cost-row"><span>纸张材料费</span><span className="dk-mono">{money(paperTotal)}</span></div>
+        <div className="dk-cost-row"><span>印前制版与印刷工价</span><span className="dk-mono">{money(pressTotal)}</span></div>
+        {partTotal > 0 && <div className="dk-cost-row"><span>组合部件与外购件</span><span className="dk-mono">{money(partTotal)}</span></div>}
+        <div className="dk-cost-row"><span>后道工艺、手工与运输</span><span className="dk-mono">{money(opTotal)}</span></div>
+        <div className="dk-cost-row total">
+          <span>{complete?'内部合计成本':'已核算部分'}</span>
+          <span className="dk-mono">{money(previewResult.cost)}</span>
+        </div>
+      </div>
+
+      {previewResult.issues.length > 0 && (
+        <div className="dk-margin-alert low">
+          <span>待补核价项：{previewResult.issues.join('；')}（请进入完整核价工作台补齐）</span>
+        </div>
+      )}
+
+      {isRuleEnabled('r3') && complete && (
+        <div className="dk-benchmark">
+          {benchmark ? <>近 90 天 {benchmark.count} 笔相似报价，平均单位成本 ¥{benchmark.avg.toFixed(4)}，本单偏差 <strong>{benchmark.delta>0?'+':''}{benchmark.delta.toFixed(1)}%</strong>。</>
+            : '近 90 天暂无其他同品类、同纸张、印量相差 20% 以内的已发布报价。'}
+        </div>
+      )}
+
+      {complete && <div className={'dk-margin-alert ' + (lowMargin?'low':'healthy')}>
+        <span>{lowMargin && '毛利率低于 15% · '}{previewRecipe.override!==null ? '手工报出' : '加价 '+previewRecipe.markup+'%'}
+          {' · 毛利率 '+rate.toFixed(1)+'% · 含税 '}<strong>{money(previewResult.total)}</strong>
+        </span>
+      </div>}
+      {q.reference && <div className="dk-comparison">
+        <span>客户提交时参考价 · {q.reference.total===null?'待人工核价':money(q.reference.total)}{q.reference.nup?' · '+q.reference.nup+' 拼':''}</span>
+        {q.reference.total!==null && complete && q.reference.total!==previewResult.total && <strong>
+          与参考价相差 {previewResult.total>q.reference.total?'+':''}{money(previewResult.total-q.reference.total)}
+        </strong>}
+      </div>}
+      {q.recipe.override!==null && <div className="dk-benchmark">核价依据 · {q.recipe.memo}</div>}
+      {q.request.file && <div className="dk-benchmark">附件 · <AttachmentLink file={q.request.file}/></div>}
+      {error && !publishing && <div role="alert" className="warning">{error}</div>}
+
+      {/* Action Controls by Real Stage */}
+      {q.stage === 'pricing' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {role !== 'pricer' && (
+            <button type="button" className="dk-btn-secondary" onClick={() => switchRole('pricer')}>
+              当前为{roles[role]}视角 · 点此切至报价员核价
+            </button>
+          )}
+          <button
+            type="button"
+            className="dk-btn-gold"
+            style={{ width: '100%' }}
+            disabled={busy || previewResult.issues.length > 0 || role !== 'pricer'}
+            onClick={() => advance('price')}
+          >
+            报价员确认成本并提交营业审批
+          </button>
+        </div>
+      )}
+
+      {q.stage === 'sales' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ padding: 12, borderRadius: 12, background: 'var(--dk-well)', border: '1px solid var(--dk-border-subtle)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>营业员加价率调节</span>
+              <span className="dk-mono" style={{ fontSize: 16, fontWeight: 700, color: 'var(--dk-gold-bright)' }}>{markupDraft}%</span>
+            </div>
+            <input
+              type="range"
+              aria-label="营业员加价率"
+              disabled={busy || role!=='sales'}
+              min={Math.min(8,q.recipe.markup)}
+              max={Math.max(35,q.recipe.markup)}
+              step={0.5}
+              value={markupDraft}
+              onChange={e => setMarkupDraft(Number(e.target.value))}
+              style={{ width: '100%', accentColor: '#E11D48' }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--dk-text-3)', marginTop: 6 }}>
+              <span>含税总价：<strong className="dk-mono" style={{ color: 'var(--dk-text-1)' }}>{money(previewResult.total)}</strong></span>
+              <span>单价：<strong className="dk-mono" style={{ color: 'var(--dk-gold-bright)' }}>¥{previewResult.unitPrice.toFixed(4)}</strong></span>
+            </div>
+          </div>
+          {selling && <div className="dk-action-stack">
+            <label>营业改价依据（仅内部可见）
+              <input className="dk-text-input" value={reason} maxLength={500} onChange={e=>setReason(e.target.value)} placeholder="填写改价原因后方可确认"/>
+            </label>
+            <button className="text-link" onClick={()=>{setMarkupDraft(q.recipe.markup);setReason('');}}>恢复核价员报价</button>
+          </div>}
+          {q.recipe.override!==null && !selling && <small>沿用手工总额。调整滑杆后改按成本加价计算。</small>}
+          {role !== 'sales' && (
+            <button type="button" className="dk-btn-secondary" onClick={() => switchRole('sales')}>
+              当前为{roles[role]}视角 · 点此切至营业员审批
+            </button>
+          )}
+          <button
+            type="button"
+            className="dk-btn-primary"
+            style={{ width: '100%' }}
+            disabled={busy || role !== 'sales' || !complete || (!!selling && !reason.trim())}
+            onClick={() => advance('confirm')}
+          >
+            确认 {money(previewResult.total)} 并进入待发布
+          </button>
+        </div>
+      )}
+
+      {q.stage === 'ready' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {role !== 'sales' && (
+            <button type="button" className="dk-btn-secondary" onClick={() => switchRole('sales')}>
+              切至营业员岗位发布报价
+            </button>
+          )}
+          <button
+            type="button"
+            className="dk-btn-primary"
+            style={{ width: '100%' }}
+            disabled={busy || role !== 'sales'}
+            onClick={() => setPublishing(true)}
+          >
+            预览并发布正式报价单
+          </button>
+        </div>
+      )}
+
+      {q.offer && (
+        <div className="dk-action-stack">
+          <div className={'dk-margin-alert '+(label==='已过期'?'low':'healthy')}>
+            {q.offer.id} · {money(q.offer.total)} · {label==='已过期'?'已过期，请撤回重核':q.stage==='published'?'等待客户确认':q.feedback || label}
+          </div>
+          <Link to={'/?stage=quote&id='+q.id} className="dk-btn-secondary">查看客户报价页</Link>
+        </div>
+      )}
+
+      {q.stage==='accepted' && (role!=='sales'
+        ? <button type="button" className="dk-btn-secondary" onClick={()=>switchRole('sales')}>切至营业员核对回复</button>
+        : <button type="button" className="dk-btn-success" disabled={busy} onClick={()=>advance('record')}>营业员核对并登记归档</button>)}
+      {track && <Link to="/admin/production" className="text-link">模拟工单 {track.id} · {PRODUCTION_STAGES[track.stageIndex]}</Link>}
+
+      {publishing && candidate && <Modal title="核对正式报价" wide onClose={()=>setPublishing(false)}>
+        <div className="stack">
+          <OfferSheet request={q.request} offer={candidate}/>
+          <p className="soft-note">发布后客户页会显示这份报价。仅在本机演示，不会发送外部消息。</p>
+          {error && <p role="alert" className="warning">{error}</p>}
+          <div className="actions end">
+            <button className="btn" onClick={()=>setPublishing(false)}>返回核对</button>
+            <button className="btn primary" disabled={busy || role!=='sales'} onClick={()=>advance('publish')}>确认发布 {money(candidate.total)}</button>
+          </div>
+        </div>
+      </Modal>}
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px solid var(--dk-border-subtle)' }}>
+        <Link to={'/admin/quote/' + q.id} className="text-link">
+          完整配方与多档试价工作台
+        </Link>
+        <button type="button" className="text-link" onClick={onCopy}>
+          以此单翻单
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function CostingLedgerView() {
-  const { db, role, switchRole } = useOffice();
-  const { post, busy, error } = usePost();
-  const { isRuleEnabled, setNotif } = useAtelier();
-  const [searchParams] = useSearchParams();
-
-  const [filter, setFilter] = useState<string>('全部');
-  const [search, setSearch] = useState('');
-  const [startModal, setStartModal] = useState<StartRequest | undefined>();
-  const [selectedId, setSelectedId] = useState<string>(() => searchParams.get('id') || db.inquiries[0]?.id || '');
-  const [markupDraft, setMarkupDraft] = useState<number>(18);
-
-  const rows = useMemo(
-    () =>
-      [...db.inquiries]
-        .sort((a, b) => b.updated - a.updated)
-        .map(q => ({ q, label: stageLabel(q), result: estimate(q.request.spec, q.recipe) })),
-    [db.inquiries],
-  );
-
-  const tabs = ['全部', '待核价', '待营业确认', '待发布', '已发布', '客户已接受', '已登记'];
-  const filtered = useMemo(
-    () =>
-      rows.filter(({ q, label }) => {
-        const matchTab = filter === '全部' || label === filter;
-        const text = [q.id, q.printNo, q.offer?.id, q.request.name, q.request.customer, q.request.po, q.request.spec.paper]
-          .join(' ')
-          .toLowerCase();
-        return matchTab && (!search.trim() || text.includes(search.trim().toLowerCase()));
-      }),
-    [rows, filter, search],
-  );
-
-  const selectedRow = useMemo(
-    () => rows.find(r => r.q.id === selectedId) || filtered[0] || rows[0],
-    [rows, filtered, selectedId],
-  );
-
-  useEffect(() => {
-    const paramId = searchParams.get('id');
-    if (paramId && rows.some(r => r.q.id === paramId)) {
-      setSelectedId(paramId);
-    }
-  }, [searchParams, rows]);
-
-  useEffect(() => {
-    if (selectedRow) {
-      setMarkupDraft(selectedRow.q.recipe.markup);
-    }
-  }, [selectedRow?.q.id, selectedRow?.q.revision]);
-
-  const handlePricerConfirm = async (q: Inquiry) => {
-    if (role !== 'pricer') {
-      switchRole('pricer');
-    }
-    const res = await post(
-      { kind: 'price', id: q.id, revision: q.revision, recipe: q.recipe, printNo: q.printNo },
-      '报价员已确认成本，已流转至营业员审批',
-    );
-    if (res) {
-      setNotif({ text: `${q.id} 成本已核准，待营业确认发布`, tone: 'gold', to: `/admin/costing?id=${q.id}` });
-    }
+  const { db, role } = useOffice();
+  const [params, setParams] = useSearchParams();
+  const [startModal, setStartModal] = useState<StartRequest>();
+  const filter=params.get('filter') || '全部';
+  const search=params.get('q') || '';
+  const customer=params.get('customer');
+  const selectedId=params.get('id');
+  const select=(id:string)=>setParams({...Object.fromEntries(params),id},{replace:true});
+  const filterBy=(key:string,text:string)=>{
+    const next=new URLSearchParams(params);
+    next.delete('id');
+    if (text) next.set(key,text);
+    else next.delete(key);
+    setParams(next,{replace:true});
   };
-
-  const handleSalesConfirm = async (q: Inquiry) => {
-    if (role !== 'sales') {
-      switchRole('sales');
-    }
-    const changed = markupDraft !== q.recipe.markup;
-    const res = await post(
-      {
-        kind: 'confirm',
-        id: q.id,
-        revision: q.revision,
-        note: changed ? `营业员调整加价率至 ${markupDraft}%` : '按核价单原价确认',
-        selling: changed ? { markup: markupDraft, override: null, reason: `暗房审单抽屉调整加价率至 ${markupDraft}%` } : undefined,
-      },
-      '营业员已确认报价，请点击「发布正式报价」推送客户端',
-    );
-    if (res) {
-      setNotif({ text: `${q.id} 已确认，待发布给客户`, tone: 'gold', to: `/admin/costing?id=${q.id}` });
-    }
-  };
-
-  const handlePublish = async (q: Inquiry) => {
-    if (role !== 'sales') {
-      switchRole('sales');
-    }
-    const res = await post(
-      { kind: 'publish', id: q.id, revision: q.revision, note: '暗房印厂中枢发布正式报价单' },
-      '正式报价单已发布至客户端暗房工作台',
-    );
-    if (res) {
-      setNotif({ text: `${q.id} 正式报价已发布 · 客户端可签收`, tone: 'alert', to: '/?stage=quote' });
-    }
-  };
-
-  const handleRecord = async (q: Inquiry) => {
-    if (role !== 'sales') switchRole('sales');
-    await post({ kind: 'record', id: q.id, revision: q.revision, note: '营业员核对登记完成' }, '客户回复已登记归档');
-  };
-
-  const marginRuleOn = isRuleEnabled('r2');
-  const benchmarkRuleOn = isRuleEnabled('r3');
+  const tabs=['全部','我的待办',...Object.values(stages),'已过期'];
+  const results=useMemo(()=>[...db.inquiries].sort((a,b)=>b.updated-a.updated)
+    .map(q=>({q,result:estimate(q.request.spec,q.recipe)})),[db.inquiries]);
+  const rows=results.map(row=>({...row,label:stageLabel(row.q)}));
+  const searchText=search.trim().toLowerCase();
+  const matches=rows.filter(({q})=>{
+    if (customer && q.request.customer!==customer) return false;
+    return !searchText || [q.id,q.printNo,q.offer?.id,q.request.name,q.request.customer,q.request.po,q.request.spec.paper,
+      q.recipe.papers[0]?.material.name,...q.history.map(h=>h.offer?.id)].join(' ').toLowerCase().includes(searchText);
+  });
+  const matchTab=(t:string,{q,label}:typeof rows[number])=>t==='全部' || t===label ||
+    (t==='我的待办' && (role==='pricer' ? q.stage==='pricing' : role==='sales' && ['sales','ready','accepted'].includes(q.stage)));
+  const filtered=matches.filter(row=>matchTab(filter,row));
+  // 过滤结果是唯一可操作集合。指定的单据消失后要明确重选，不能悄悄切到另一单。
+  const selectedRow=selectedId ? filtered.find(r=>r.q.id===selectedId) : filtered[0];
+  const focus=(id:string)=>setParams({id},{replace:true});
 
   return (
     <div className="dk-admin-content">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {tabs.map(t => {
-            const count = t === '全部' ? rows.length : rows.filter(r => r.label === t).length;
+            const count = matches.filter(row=>matchTab(t,row)).length;
             if (!count && t !== '全部' && filter !== t) return null;
             return (
               <button
                 key={t}
                 type="button"
                 className={'dk-order-tab' + (filter === t ? ' active' : '')}
-                onClick={() => setFilter(t)}
+                onClick={() => filterBy('filter',t)}
               >
                 {t} <span className="dk-mono" style={{ opacity: 0.75, marginLeft: 4 }}>{count}</span>
               </button>
@@ -326,7 +475,7 @@ function CostingLedgerView() {
               type="search"
               placeholder="搜索客户、印品、单号或纸张"
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => filterBy('q',e.target.value)}
               aria-label="搜索核价台账"
             />
           </label>
@@ -336,7 +485,7 @@ function CostingLedgerView() {
         </div>
       </div>
 
-      {error && <div className="warning">{error}</div>}
+      {customer && <button className="dk-order-tab active" onClick={()=>filterBy('customer','')}>客户 · {customer}　×</button>}
 
       <div className="dk-costing-layout">
         {/* Left Table */}
@@ -359,11 +508,16 @@ function CostingLedgerView() {
                   <tr
                     key={q.id}
                     className={selectedRow?.q.id === q.id ? 'selected' : ''}
-                    onClick={() => setSelectedId(q.id)}
+                    tabIndex={0}
+                    aria-selected={selectedRow?.q.id===q.id}
+                    onKeyDown={e=>{ if (e.key==='Enter' || e.key===' ') {e.preventDefault();select(q.id);} }}
+                    onClick={() => select(q.id)}
                   >
                     <td>
                       <div style={{ fontWeight: 600, color: 'var(--dk-text-1)' }}>
                         {q.request.name}
+                        {searchText && q.history.some(h=>h.offer?.id.toLowerCase().includes(searchText)) &&
+                          <span className="sample-mark">匹配历史报价，当前 V{q.version}</span>}
                         {q.sample && <span className="sample-mark" style={{ marginLeft: 6 }}>示例</span>}
                       </div>
                       <div className="dk-mono" style={{ fontSize: 12, color: 'var(--dk-text-3)', marginTop: 2 }}>
@@ -397,185 +551,22 @@ function CostingLedgerView() {
             </tbody>
           </table>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: 'rgba(12,11,14,0.45)', fontSize: 12, color: 'var(--dk-text-3)' }}>
-            <span>当前显示 {filtered.length} / 共 {rows.length} 笔询价 · AI 自动预核平均耗时 42 秒</span>
-            <span>点击左侧任意单据在右侧展开内部成本与 AI 对标</span>
+            <span>当前显示 {filtered.length} / 共 {rows.length} 笔询价</span>
+            <span>选择单据查看核算与历史对比</span>
           </div>
         </div>
 
         {/* Right Docked AI Costing & Approval Drawer */}
-        {selectedRow && (() => {
-          const { q, label, result } = selectedRow;
-          const previewRecipe = q.stage === 'sales' ? { ...q.recipe, markup: markupDraft, override: null } : q.recipe;
-          const previewResult = estimate(q.request.spec, previewRecipe);
-          const preTaxSell = previewResult.total / (1 + previewRecipe.tax / 100);
-          const marginPct = preTaxSell > 0 ? Number((((preTaxSell - previewResult.cost) / preTaxSell) * 100).toFixed(1)) : 0;
-          const lowMargin = marginPct < 15;
-          const paperTotal = previewResult.papers.reduce((s, p) => s + p.material, 0);
-          const pressTotal = previewResult.papers.reduce((s, p) => s + p.plate + p.print, 0);
-          const partTotal = previewResult.parts.reduce((s, p) => s + p, 0);
-          const opTotal = previewResult.operations.reduce((s, o) => s + o.amount, 0);
-          const firstPaper = previewResult.papers[0];
-
-          return (
-            <div className="dk-costing-drawer">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                <div>
-                  <div style={{ fontSize: 15, fontWeight: 600 }}>{q.request.name}</div>
-                  <div className="dk-mono" style={{ fontSize: 12, color: 'var(--dk-text-3)', marginTop: 2 }}>
-                    {q.id} · 内部核算抽屉（客户端不可见）
-                  </div>
-                </div>
-                <span className={'dk-chip ' + chipClass(q)}>{label}</span>
-              </div>
-
-              <div style={{ fontSize: 13, color: 'var(--dk-text-2)', lineHeight: 1.5 }}>
-                {q.request.spec.size} · {q.request.spec.paper} · {q.request.spec.finishes.join(' + ') || '标准工艺'}
-              </div>
-
-              <div className="dk-cost-box">
-                {firstPaper && (
-                  <div className="dk-mono" style={{ fontSize: 12, color: 'var(--dk-gold-bright)', marginBottom: 4 }}>
-                    拼版核算：{firstPaper.nup} 拼 · 正数 {firstPaper.net.toLocaleString()} 张 · 含申放 {firstPaper.sheets.toLocaleString()} 大张
-                  </div>
-                )}
-                <div className="dk-cost-row"><span>纸张材料费</span><span className="dk-mono">{money(paperTotal)}</span></div>
-                <div className="dk-cost-row"><span>印前制版与印刷工价</span><span className="dk-mono">{money(pressTotal)}</span></div>
-                {partTotal > 0 && <div className="dk-cost-row"><span>组合部件与外购件</span><span className="dk-mono">{money(partTotal)}</span></div>}
-                <div className="dk-cost-row"><span>后道工艺、手工与运输</span><span className="dk-mono">{money(opTotal)}</span></div>
-                <div className="dk-cost-row total">
-                  <span>内部合计成本</span>
-                  <span className="dk-mono">{money(previewResult.cost)}</span>
-                </div>
-              </div>
-
-              {result.issues.length > 0 && (
-                <div className="dk-margin-alert low">
-                  <span>待补核价项：{result.issues.join('；')}（请进入完整核价工作台补齐）</span>
-                </div>
-              )}
-
-              {benchmarkRuleOn && (
-                <div className="dk-benchmark">
-                  AI 历史相似单基准对比：近 90 天同品类历史均价偏差 <strong className="dk-mono">-2.4%</strong>，纸张与工价结构合理。
-                </div>
-              )}
-
-              <div className={'dk-margin-alert ' + (lowMargin && marginRuleOn ? 'low' : 'healthy')}>
-                <span>
-                  {lowMargin && marginRuleOn
-                    ? `毛利率预警：当前税前毛利 ${marginPct}% 低于 15% 红线，建议上调加价率至 18% 以上`
-                    : `毛利健康：当前加价 ${previewRecipe.markup}% · 预估毛利率 ${marginPct}% · 对客含税 ${money(previewResult.total)}`}
-                </span>
-              </div>
-
-              {/* Action Controls by Real Stage */}
-              {q.stage === 'pricing' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {role !== 'pricer' && (
-                    <button type="button" className="dk-btn-secondary" onClick={() => switchRole('pricer')}>
-                      当前为营业员视角 · 点此切至报价员核价
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="dk-btn-gold"
-                    style={{ width: '100%' }}
-                    disabled={busy || result.issues.length > 0 || role !== 'pricer'}
-                    onClick={() => handlePricerConfirm(q)}
-                  >
-                    报价员确认成本并提交营业审批
-                  </button>
-                </div>
-              )}
-
-              {q.stage === 'sales' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div style={{ padding: 12, borderRadius: 12, background: 'var(--dk-well)', border: '1px solid var(--dk-border-subtle)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                      <span style={{ fontSize: 13, fontWeight: 600 }}>营业员加价率调节</span>
-                      <span className="dk-mono" style={{ fontSize: 16, fontWeight: 700, color: 'var(--dk-gold-bright)' }}>{markupDraft}%</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={8}
-                      max={35}
-                      step={1}
-                      value={markupDraft}
-                      onChange={e => setMarkupDraft(Number(e.target.value))}
-                      style={{ width: '100%', accentColor: '#E11D48' }}
-                    />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--dk-text-3)', marginTop: 6 }}>
-                      <span>含税总价：<strong className="dk-mono" style={{ color: 'var(--dk-text-1)' }}>{money(previewResult.total)}</strong></span>
-                      <span>单价：<strong className="dk-mono" style={{ color: 'var(--dk-gold-bright)' }}>¥{previewResult.unitPrice.toFixed(2)}</strong></span>
-                    </div>
-                  </div>
-                  {role !== 'sales' && (
-                    <button type="button" className="dk-btn-secondary" onClick={() => switchRole('sales')}>
-                      当前为报价员视角 · 点此切至营业员审批
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="dk-btn-primary"
-                    style={{ width: '100%' }}
-                    disabled={busy || role !== 'sales'}
-                    onClick={() => handleSalesConfirm(q)}
-                  >
-                    营业员确认加价并进入待发布
-                  </button>
-                </div>
-              )}
-
-              {q.stage === 'ready' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {role !== 'sales' && (
-                    <button type="button" className="dk-btn-secondary" onClick={() => switchRole('sales')}>
-                      切至营业员岗位发布报价
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="dk-btn-primary"
-                    style={{ width: '100%' }}
-                    disabled={busy || role !== 'sales'}
-                    onClick={() => handlePublish(q)}
-                  >
-                    发布正式报价单至客户端
-                  </button>
-                </div>
-              )}
-
-              {q.stage === 'published' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div className="dk-margin-alert healthy">
-                    正式报价已生效（含税 {money(q.offer?.total ?? result.total)}），等待客户在线确认。
-                  </div>
-                  <Link to="/?stage=quote" className="dk-btn-secondary" style={{ width: '100%' }}>
-                    切回客户端查看正式报价单
-                  </Link>
-                </div>
-              )}
-
-              {q.stage === 'accepted' && (
-                <button type="button" className="dk-btn-success" style={{ width: '100%' }} disabled={busy} onClick={() => handleRecord(q)}>
-                  营业员核对并登记归档
-                </button>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px solid var(--dk-border-subtle)' }}>
-                <Link to={'/admin/quote/' + q.id} className="text-link">
-                  完整配方与多档试价工作台
-                </Link>
-                <button type="button" className="text-link" onClick={() => setStartModal({ source: q })}>
-                  以此单翻单
-                </button>
-              </div>
-            </div>
-          );
-        })()}
+        {selectedRow ? <CostingDrawer key={selectedRow.q.id+'-'+selectedRow.q.revision}
+          q={selectedRow.q} label={selectedRow.label} onCopy={()=>setStartModal({source:selectedRow.q})}
+          onChange={()=>focus(selectedRow.q.id)}/> :
+          <div className="dk-card dk-blank-state">
+            <span>{filtered.length?'原单已离开当前列表，请重新选择。':'当前没有可复核的询价。'}</span>
+            <button className="dk-btn-secondary" onClick={()=>setParams({})}>查看全部</button>
+          </div>}
       </div>
 
-      {startModal && <CustomerForm start={startModal} onClose={() => setStartModal(undefined)} />}
+      {startModal && <CustomerForm start={startModal} onDone={id=>{setStartModal(undefined);focus(id);}} onClose={() => setStartModal(undefined)} />}
     </div>
   );
 }
@@ -584,15 +575,9 @@ function CostingLedgerView() {
    MODULE 3: 生产全链路 6 列看板（与客户端生产进度实时同步）
    ========================================================= */
 function ProductionKanbanView() {
-  const { data: atelier, advanceOrderStage } = useAtelier();
-  const flash = useFlash();
-
-  const handleAdvance = (id: string) => {
-    const updated = advanceOrderStage(id);
-    if (updated) {
-      flash(`工单 ${updated.id} 已推进至「${PRODUCTION_STAGES[updated.stageIndex]}」，客户端同步刷新`);
-    }
-  };
+  const { data: atelier, advanceOrderStage, busy, error } = useAtelier();
+  const {db} = useOffice();
+  const registered = new Set(db.inquiries.filter(q=>q.stage==='recorded').map(q=>q.id));
 
   return (
     <div className="dk-admin-content">
@@ -600,7 +585,7 @@ function ProductionKanbanView() {
         <div>
           <div style={{ fontSize: 16, fontWeight: 600 }}>订单与生产全链路看板</div>
           <div style={{ fontSize: 13, color: 'var(--dk-text-3)', marginTop: 2 }}>
-            点击工单上的「推进下一工序」，客户端「生产进度」将实时同步刷新
+            本机模拟 · 登记客户回复后可推进，客户页同步显示。未接入 ERP 或物流系统。
           </div>
         </div>
         <Link to="/?stage=track" className="dk-btn-secondary">
@@ -608,6 +593,7 @@ function ProductionKanbanView() {
         </Link>
       </div>
 
+      {error && <div role="alert" className="warning">{error}</div>}
       <div className="dk-kanban">
         {PRODUCTION_STAGES.map((stageName, idx) => {
           const colOrders = atelier.orders.filter(o => o.stageIndex === idx);
@@ -628,13 +614,16 @@ function ProductionKanbanView() {
                       <div style={{ fontSize: 12, color: 'var(--dk-text-3)' }}>
                         交期：<span className="dk-mono" style={{ color: 'var(--dk-gold-bright)' }}>{o.due}</span>
                       </div>
-                      {idx < PRODUCTION_STAGES.length - 1 ? (
-                        <button type="button" className="dk-advance-btn" onClick={() => handleAdvance(o.id)}>
+                      <Link className="text-link" to={'/?stage=track&order='+o.id}>{o.inquiryId?'查看客户进度':'查看示例进度'}</Link>
+                      {o.inquiryId && !registered.has(o.inquiryId)
+                        ? <Link className="dk-advance-btn" to={'/admin/costing?id='+o.inquiryId}>核对并登记回复</Link>
+                        : idx < PRODUCTION_STAGES.length - 1 ? (
+                        <button type="button" className="dk-advance-btn" disabled={busy} onClick={() => void advanceOrderStage(o.id)}>
                           推进下一工序
                         </button>
                       ) : (
                         <div className="dk-chip accepted" style={{ marginTop: 6, justifyContent: 'center' }}>
-                          已发货签收中
+                          模拟发货完成
                         </div>
                       )}
                     </div>
@@ -657,23 +646,26 @@ function ProductionKanbanView() {
    MODULE 4: 客户 CRM 与 AI 销售线索洞察
    ========================================================= */
 function CRMView() {
-  const { data: atelier } = useAtelier();
-  const flash = useFlash();
+  const { db } = useOffice();
+  const {post,busy,error} = usePost();
+  const customers = customerStats(db.inquiries,db.reminders);
   const navigate = useNavigate();
 
   return (
     <div className="dk-admin-content">
       <div>
-        <div style={{ fontSize: 16, fontWeight: 600 }}>企业客户档案与 AI 意向洞察</div>
+        <div style={{ fontSize: 16, fontWeight: 600 }}>企业客户档案与报价跟进</div>
         <div style={{ fontSize: 13, color: 'var(--dk-text-3)', marginTop: 2 }}>
-          结合历史客单、近期以图识工艺频次与拼版降本采纳度自动评估成交概率
+          按客户称呼汇总本机询价（含示例）。圆环为当前版本的报价接受率，跟进标记仅保存在本机。
         </div>
       </div>
 
+      {error && <div className="warning" role="alert">{error}</div>}
+      {!customers.length && <p>还没有询价记录</p>}
       <div className="dk-crm-grid">
-        {atelier.customers.map(c => {
+        {customers.map(c => {
           const circ = 2 * Math.PI * 24;
-          const offset = circ * (1 - c.score / 100);
+          const offset = circ * (1 - (c.score ?? 0) / 100);
           return (
             <div key={c.id} className="dk-crm-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -681,7 +673,7 @@ function CRMView() {
                   <div style={{ fontSize: 16, fontWeight: 600 }}>{c.name}</div>
                   <div style={{ fontSize: 13, color: 'var(--dk-text-2)', marginTop: 2 }}>{c.contact}</div>
                 </div>
-                <div style={{ position: 'relative', width: 60, height: 60, flexShrink: 0 }} title="AI 成交意向评分">
+                <div style={{ position: 'relative', width: 60, height: 60, flexShrink: 0 }} title="报价接受率">
                   <svg width="60" height="60" viewBox="0 0 60 60">
                     <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="5" />
                     <circle
@@ -689,7 +681,7 @@ function CRMView() {
                       cy="30"
                       r="24"
                       fill="none"
-                      stroke={c.score >= 85 ? '#D4A853' : '#38BDF8'}
+                      stroke={(c.score ?? 0) >= 85 ? '#D4A853' : '#38BDF8'}
                       strokeWidth="5"
                       strokeDasharray={circ}
                       strokeDashoffset={offset}
@@ -708,40 +700,41 @@ function CRMView() {
                       fontWeight: 700,
                     }}
                   >
-                    {c.score}
+                    {c.score===null?'—':c.score+'%'}
                   </div>
                 </div>
               </div>
 
               <div className="dk-spec-grid-3">
                 <div className="dk-spec-cell">
-                  <div className="dk-spec-cell-k">累计客单</div>
+                  <div className="dk-spec-cell-k">已接受金额</div>
                   <div className="dk-spec-cell-v dk-mono">{c.ltv}</div>
                 </div>
                 <div className="dk-spec-cell">
-                  <div className="dk-spec-cell-k">历史成交</div>
+                  <div className="dk-spec-cell-k">已接受</div>
                   <div className="dk-spec-cell-v dk-mono">{c.orders} 单</div>
                 </div>
                 <div className="dk-spec-cell">
-                  <div className="dk-spec-cell-k">AI 意向评级</div>
+                  <div className="dk-spec-cell-k">累计询价</div>
                   <div className="dk-spec-cell-v" style={{ color: 'var(--dk-gold-bright)' }}>
-                    {c.score >= 85 ? '高意向' : '重点培育'}
+                    {c.count} 单
                   </div>
                 </div>
               </div>
 
-              <div style={{ fontSize: 13, color: 'var(--dk-text-2)' }}>偏好印品：{c.pref}</div>
+              <div style={{ fontSize: 13, color: 'var(--dk-text-2)' }}>最近询价 · {c.pref}</div>
               <div className="dk-crm-reminder">{c.reminder}</div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                 <button
                   type="button"
                   className="dk-btn-secondary"
-                  onClick={() => flash(`已向营业员推送「${c.name}」跟进任务提醒`)}
+                  disabled={busy}
+                  onClick={()=>post({kind:'remind',customer:c.name,enabled:!c.follow,revision:db.revision}, c.follow?'已完成本机跟进':'已加入本机跟进列表')}
                 >
-                  创建跟进提醒
+                  {c.follow?'完成跟进':'创建跟进提醒'}
                 </button>
-                <button type="button" className="dk-btn-gold outline" onClick={() => navigate('/admin/costing')}>
+                <button type="button" className="dk-btn-gold outline" onClick={() => navigate('/admin/costing?customer='+encodeURIComponent(c.name))}>
                   查看关联询价
                 </button>
               </div>
@@ -758,8 +751,7 @@ function CRMView() {
    ========================================================= */
 function KnowledgeBaseView() {
   const { db } = useOffice();
-  const { data: atelier, toggleAIRule } = useAtelier();
-  const flash = useFlash();
+  const { data: atelier, toggleAIRule, busy, error } = useAtelier();
 
   return (
     <div className="dk-admin-content">
@@ -820,11 +812,12 @@ function KnowledgeBaseView() {
           <div>
             <div style={{ fontSize: 15, fontWeight: 600 }}>AI 印刷知识库与降本规则</div>
             <div style={{ fontSize: 12, color: 'var(--dk-text-3)', marginTop: 2 }}>
-              即时生效于客户端 AI 印艺总监与后台核价审单抽屉
+              本机两端同步 · 对客成本隔离始终开启
             </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {error && <div className="warning" role="alert">{error}</div>}
             {atelier.aiRules.map(rule => (
               <div key={rule.id} className="dk-rule-row">
                 <div>
@@ -836,10 +829,10 @@ function KnowledgeBaseView() {
                   role="switch"
                   aria-checked={rule.enabled}
                   className={'dk-switch' + (rule.enabled ? ' on' : '')}
-                  onClick={() => {
-                    toggleAIRule(rule.id);
-                    flash(`规则「${rule.title}」已${rule.enabled ? '关闭' : '启用'}`);
-                  }}
+                  aria-label={rule.title}
+                  disabled={busy || rule.id==='r4'}
+                  title={rule.id==='r4'?'对客成本隔离始终开启':undefined}
+                  onClick={() => void toggleAIRule(rule.id)}
                 />
               </div>
             ))}
@@ -857,7 +850,7 @@ export default function Office() {
   const { db, role } = useOffice();
   const { data: atelier } = useAtelier();
   const pendingCount = db.inquiries.filter(q => ['pricing', 'sales', 'ready'].includes(q.stage)).length;
-  const roleLabel = role === 'pricer' ? '报价员' : atelier.adminBadgeRole === 'sales' ? '营业员' : '管理员';
+  const roleLabel = roles[role];
 
   return (
     <div className="dk-admin-shell">
@@ -890,7 +883,7 @@ export default function Office() {
         <div style={{ fontSize: 12, color: 'var(--dk-text-3)' }}>
           当前岗位：<span style={{ color: 'var(--dk-gold-bright)', fontWeight: 600 }}>{roleLabel}</span>
           <span style={{ margin: '0 8px' }}>|</span>
-          海德堡车间在线 · 4 台机台运行中
+          本机演示 · 生产进度为模拟
         </div>
       </div>
 

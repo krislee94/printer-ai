@@ -3,11 +3,13 @@ import { estimate } from '../services/pricing';
 import { money } from '../services/utils';
 import type { Inquiry, SalesPrice } from '../quotation/model';
 import { sellingRecipe } from '../quotation/workflow';
-import { usePost } from '../quotation/session';
+import { marginPct } from '../atelier/insights';
+import { useOffice, usePost } from '../quotation/session';
 import { ErrorNote, Field, Num, quantityText } from './Fields';
 import Modal from './Modal';
 
 export default function SalesReview({ inquiry, close }: { inquiry: Inquiry; close: () => void }) {
+  const {db}=useOffice();
   const [q] = useState(inquiry);
   const { busy, post, error } = usePost();
   const [manual,setManual] = useState(q.recipe.override !== null);
@@ -25,7 +27,7 @@ export default function SalesReview({ inquiry, close }: { inquiry: Inquiry; clos
     <form className="stack" onSubmit={async e=>{
       e.preventDefault();
       if (stale || incomplete || !changed || !reason.trim()) return;
-      const action = {kind:'confirm', id:q.id, revision:q.revision, selling} as const;
+      const action = {kind:'confirm', id:q.id, revision:q.revision, selling, expectedTotal:result.total} as const;
       if (await post(action,'营业员已确认调整金额，等待发布')) close();
     }}>
       <div className="stack tight">
@@ -43,6 +45,7 @@ export default function SalesReview({ inquiry, close }: { inquiry: Inquiry; clos
         <span>调整后含税总额</span><strong>{money(result.total)}</strong>
         <p>较原拟报 {result.total > current.total ? '+' : ''}{money(result.total-current.total)}　税前差额 {money(result.profit)}</p>
       </div>}
+      {!incomplete && db.simulation?.settings.r2!==false && marginPct(result.cost,result.total,q.recipe.tax)<15 && <p className="warning">调整后毛利率低于 15%，请复核。</p>}
       <Field label="营业改价依据（仅内部可见）">
         <textarea rows={2} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} placeholder="填写改价原因或核准依据"/>
       </Field>

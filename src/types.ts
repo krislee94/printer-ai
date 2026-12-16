@@ -19,6 +19,8 @@ export interface PrintSpec {
   product?: ProductType;
   quantity?: number;
   quantityOptions?: number[];
+  /** 客户明确选用的拼数。未选时按模板或自动排版。 */
+  requestedNup?: number;
   printMode?: PrintMode;
   excludedFinishes?: string[];
   shape?: RequestedShape;

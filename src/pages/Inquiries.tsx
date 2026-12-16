@@ -13,6 +13,7 @@ import QuotePanel from '../components/QuotePanel';
 import Stepper from '../components/Stepper';
 import { fmtDate, fmtTime, money } from '../services/utils';
 import { useStore } from '../store';
+import { useAtelier } from '../atelier/store';
 
 export function InquiryRows({ list, select }: { list: PublicInquiry[]; select?: (q:PublicInquiry) => void }) {
   return <div className="inquiry-rows">
@@ -38,6 +39,7 @@ export function InquiryRows({ list, select }: { list: PublicInquiry[]; select?: 
 
 export default function Inquiries() {
   const { dispatch } = useStore();
+  const { workspace } = useAtelier();
   const { inquiries } = usePortal();
   const [params, setParams] = useSearchParams();
   const repeat = params.has('repeat');
@@ -49,7 +51,7 @@ export default function Inquiries() {
   return <div className="stack page">
     <SectionHead title={repeat ? '选择历史询价' : '我的询价'} text={repeat ? '复用原单规格，调整数量和要求后重新核价。' : '查看已发布的报价，或选择原单再次询价。'}>
       {repeat ? <button className="btn" onClick={() => setParams({})}>返回询价列表</button> :
-        <Link className="btn primary" to="/" onClick={() => dispatch({type:'resetProject'})}><Icon name="add"/>新建询价</Link>}
+        <Link className="btn primary" to="/" onClick={() => {workspace.reset();dispatch({type:'resetProject'});}}><Icon name="add"/>新建询价</Link>}
     </SectionHead>
     <section className="card">
       <div className="table-tools">

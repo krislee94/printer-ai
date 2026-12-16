@@ -31,7 +31,7 @@ a { color: inherit; text-underline-offset: 3px; }
 a,button,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 button,summary,a { touch-action: manipulation; }
 :focus-visible { outline: 2px solid #D4A853; outline-offset: 2px; }
-::placeholder { color: #787485; opacity: 1; }
+::placeholder { color: #9691a2; opacity: 1; }
 h1,h2,h3,b,strong { font-weight: 650; }
 h1 { font-size: 24px; letter-spacing: -.015em; line-height: 1.32; }
 h2 { font-size: 17px; line-height: 1.45; }
@@ -49,7 +49,7 @@ button,a { transition: background-color .16s,color .16s,border-color .16s; }
 .loading,.service-error { margin: 10vh auto; padding: 20px; text-align: center; color: var(--muted); }
 .service-error { background: rgba(245, 165, 36, 0.14); color: #FCD34D; margin: 0; padding: 10px; border-bottom: 1px solid rgba(245, 165, 36, 0.3); }
 .service-error .btn { margin-left: 14px; }
-.toast { position: fixed; bottom: 24px; right: 24px; z-index: 90; border-radius: 13px; padding: 11px 18px; background: rgba(24, 22, 30, 0.94); border: 1px solid rgba(212, 168, 83, 0.35); color: #F4F4F5; box-shadow: 0 14px 36px rgba(0,0,0,0.65); backdrop-filter: blur(16px); width: max-content; max-width: 90vw; font-size: 13px; }
+.toast { pointer-events: none; position: fixed; bottom: 24px; right: 24px; z-index: 90; border-radius: 13px; padding: 11px 18px; background: rgba(24, 22, 30, 0.94); border: 1px solid rgba(212, 168, 83, 0.35); color: #F4F4F5; box-shadow: 0 14px 36px rgba(0,0,0,0.65); backdrop-filter: blur(16px); width: max-content; max-width: 90vw; font-size: 13px; }
 .warning,.soft-note,.success-note { background: rgba(245, 165, 36, 0.12); color: #FCD34D; border: 1px solid rgba(245, 165, 36, 0.28); padding: 11px 14px; border-radius: 11px; font-size: 13px; white-space: pre-wrap; }
 .warning ul { padding-left: 18px; margin: 5px 0 0; }
 .soft-note { color: #BAE6FD; background: rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.26); }

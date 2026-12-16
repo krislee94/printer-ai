@@ -69,6 +69,14 @@ export function adaptRecipe(recipe: Recipe, original: PrintSpec, next: PrintSpec
     copy.papers.forEach(p => { p.run = null; });
   }
   const first = copy.papers[0];
+  if (first && next.requestedNup !== undefined) {
+    Object.assign(first, { auto: false, nup: next.requestedNup, run: null });
+  } else if (first && original.requestedNup !== undefined) {
+    // 取消客户指定拼数时保留已核的材料和工价，仅还原模板拼法。非标尺寸重新排版。
+    const base = catalog.templates.find(t=>t.name===recipe.template && t.product===next.product);
+    const defaults = base?.spec.size===next.size ? base?.recipe.papers[0] : undefined;
+    Object.assign(first, {auto:defaults?.auto ?? true, nup:defaults?.nup ?? 1, run:null});
+  }
   if (first && next.printMode) {
     const {front, back} = printColors(next.printMode, first);
     // 只有原用版数跟随正反色数时才同步。专色、贴数及自定义版数由报价员核对。

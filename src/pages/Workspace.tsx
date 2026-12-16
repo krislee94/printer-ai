@@ -1,360 +1,260 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useFlash, usePortal, usePost } from '../quotation/session';
-import { generateDesigns, parseRequirement } from '../services/ai';
-import { money } from '../services/utils';
+import { generateDesigns } from '../services/ai';
+import { money, uid, fmtTime } from '../services/utils';
+import { PRODUCTS } from '../services/catalog';
+import { validQty } from '../services/pricing';
 import { PRODUCTION_STAGES, useAtelier } from '../atelier/store';
+import { applyPicture, chatDraft, readPicture, sampleDraft, tierQuantities, toggleFinish, type Draft, type Picture } from '../atelier/draft';
+import { useTrial } from '../atelier/useTrial';
+import { finishText } from '../quotation/spec';
+import { quantityText } from '../components/Fields';
 import DarkroomDieline from '../components/DarkroomDieline';
-import CustomerForm, { type StartRequest } from '../components/CustomerForm';
-import type { PrintSpec, ProductType } from '../types';
-import type { PublicInquiry } from '../quotation/model';
+import CustomerForm, { fileBase64, type StartRequest } from '../components/CustomerForm';
+import Modal from '../components/Modal';
+import ProductPreview from '../components/ProductPreview';
+import DraftEditor from '../components/DraftEditor';
+import DraftInspector, { ReviewInspector } from '../components/DraftInspector';
+import { AcceptOffer } from '../components/QuotePanel';
+import { isPackaging } from '../components/PackagingArtwork';
+import type { PrintSpec } from '../types';
 
 type StageTab = 'darkroom' | 'dieline' | 'quote' | 'track';
 type IntentKey = 'design' | 'photo' | 'quote' | 'consult';
 
-interface CraftOption {
-  key: 'foil' | 'uv' | 'emboss' | 'matte';
-  label: string;
-  specName: string;
-  badge: string;
-  delta: number;
-}
-
-const CRAFT_OPTIONS: CraftOption[] = [
-  { key: 'foil', label: '烫哑金', specName: '烫金', badge: '烫哑金光效开启', delta: 1.6 },
-  { key: 'uv', label: '局部UV', specName: '局部UV', badge: '局部 UV 高光', delta: 0.95 },
-  { key: 'emboss', label: '击凸压纹', specName: '击凸/压纹', badge: '多阶击凸压纹', delta: 1.1 },
-  { key: 'matte', label: '覆哑膜', specName: '覆哑膜', badge: '触感哑膜漫反射', delta: 0.65 },
+const CRAFT_OPTIONS = [
+  { key:'foil', label:'烫金', specName:'烫金', badge:'烫哑金光效' },
+  { key:'uv', label:'局部UV', specName:'局部UV', badge:'局部 UV 高光' },
+  { key:'emboss', label:'击凸压纹', specName:'击凸/压纹', badge:'击凸压纹' },
+  { key:'matte', label:'覆哑膜', specName:'覆哑膜', badge:'哑膜漫反射' },
 ];
 
-interface DarkroomChatMsg {
-  id: string;
-  sender: 'user' | 'ai';
-  time: string;
-  text: string;
-  image?: string;
-  detectedTags?: string[];
-  canApply?: boolean;
-  quickReplies?: string[];
-}
-
-function nowHHMM() {
-  const d = new Date();
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-function computeTierPrice(qty: number, crafts: Record<CraftOption['key'], boolean>, optimized: boolean) {
-  const baseByQty: Record<number, number> = { 500: 15.9, 1000: 12.15, 3000: 8.25 };
-  const base = baseByQty[qty] ?? (qty < 800 ? 15.9 : qty < 2000 ? 12.15 : 8.25);
-  const craftAdd = CRAFT_OPTIONS.reduce((sum, c) => (crafts[c.key] ? sum + c.delta : sum), 0);
-  const rawUnit = base + craftAdd;
-  const unit = optimized ? Number((rawUnit * 0.852).toFixed(2)) : Number(rawUnit.toFixed(2));
-  const low = Number((unit * 0.92).toFixed(2));
-  const high = Number((unit * 1.08).toFixed(2));
-  const savings = Math.round(rawUnit * qty * 0.148);
-  return { unit, low, high, totalLow: Math.round(low * qty), totalHigh: Math.round(high * qty), savings };
-}
-
-const INITIAL_MESSAGES: DarkroomChatMsg[] = [
-  {
-    id: 'm1',
-    sender: 'user',
-    time: '11:28',
-    text: '我们需要定制一批「山岚茶集 · 云雾高山茶」双罐抽屉礼盒，尺寸 240×180×65mm，首单 1,000 套，想要森林绿特种纸配哑金线条和山峦击凸质感。',
-  },
-  {
-    id: 'm2',
-    sender: 'ai',
-    time: '11:28',
-    text: '已为您在右侧 D50 暗房加载「山岚茶集」实样渲染，默认匹配 350g 森林绿细纹特种纸 + 烫哑金 + 击凸压纹 + 覆哑膜。您可以在下方悬浮控制坞实时开关工艺，或直接切换 500 / 1,000 / 3,000 套阶梯印量。',
-  },
-  {
-    id: 'm3',
-    sender: 'ai',
-    time: '11:29',
-    text: '同时检测到降本机会：将盒高由 65mm 微调至 63mm，大度全开纸可由 4 拼升为 5 拼，1,000 套可直省 ¥2,480（单套降本 14.8%），可在右侧卡片一键采纳。',
-  },
-];
+type Message = {
+  id:string; sender:'ai'|'user'; time:string; text:string;
+  quickReplies?:string[]; preview?:boolean; inquiryId?:string;
+};
+const message=(text:string,options:Partial<Message>={}):Message=>({
+  id:uid('msg'),sender:'ai',time:fmtTime(Date.now(),false),text,...options,
+});
+const describe=(s:PrintSpec)=>[quantityText(s),s.size,s.paper,finishText(s,'素面'),s.requestedNup?s.requestedNup+' 拼':''].filter(Boolean).join(' · ');
 
 export default function Workspace() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const portal = usePortal();
-  const flash = useFlash();
-  const { post, busy } = usePost();
-  const { data: atelier, setSelectedTrackOrderId, spawnOrderFromInquiry, setNotif, isRuleEnabled } = useAtelier();
-
-  const initialStage = (searchParams.get('stage') as StageTab) || 'darkroom';
-  const [stageTab, setStageTab] = useState<StageTab>(
-    ['darkroom', 'dieline', 'quote', 'track'].includes(initialStage) ? initialStage : 'darkroom',
-  );
-  const [intent, setIntent] = useState<IntentKey>('design');
-  const [qty, setQty] = useState<number>(1000);
-  const [optimized, setOptimized] = useState<boolean>(false);
-  const [productName, setProductName] = useState<string>('山岚茶集 · 云雾高山茶礼盒');
-  const [productType, setProductType] = useState<ProductType>('box');
-  const [paperName, setPaperName] = useState<string>('350g 白卡纸');
-  const [paperDisplay, setPaperDisplay] = useState<string>('350g 森林绿细纹特种纸');
-  const [crafts, setCrafts] = useState<Record<CraftOption['key'], boolean>>({
-    foil: true,
-    uv: false,
-    emboss: true,
-    matte: true,
-  });
-  const [messages, setMessages] = useState<DarkroomChatMsg[]>(INITIAL_MESSAGES);
-  const [inputText, setInputText] = useState('');
-  const [activeInquiryId, setActiveInquiryId] = useState<string | null>(null);
-  const [advancedModal, setAdvancedModal] = useState<StartRequest | undefined>();
-
-  const chatEndRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const paramStage = searchParams.get('stage') as StageTab | null;
-    if (paramStage && ['darkroom', 'dieline', 'quote', 'track'].includes(paramStage)) {
-      setStageTab(paramStage);
+  const [params,setParams]=useSearchParams();
+  const navigate=useNavigate();
+  const portal=usePortal();
+  const flash=useFlash();
+  const {busy,post,error,setError}=usePost();
+  const {data:atelier,workspace,setSelectedTrackOrderId,setNotif,isRuleEnabled}=useAtelier();
+  const {savedDraft,setDraft,variant,setVariant,picture,setPicture,inquiryId,setInquiryId}=workspace;
+  const [initial]=useState(()=>sampleDraft(portal));
+  const draft=savedDraft || initial;
+  const {spec,name:productName,templateId}=draft;
+  const productType=spec.product!,qty=spec.quantity!,boxSize=spec.size!,unit=PRODUCTS[productType].unit;
+  const [intent,setIntent]=useState<IntentKey>('design');
+  const [inputText,setInputText]=useState('');
+  const [advancedModal,setAdvancedModal]=useState<StartRequest>();
+  const [comparing,setComparing]=useState(false);
+  const [editing,setEditing]=useState(false);
+  const [acceptId,setAcceptId]=useState('');
+  const [previous,setPrevious]=useState<PrintSpec>();
+  const [reading,setReading]=useState(false);
+  const [uploading,setUploading]=useState(false);
+  const [showDesign,setShowDesign]=useState(false);
+  const [messages,setMessages]=useState<Message[]>(()=>[
+    message('我想定制「'+productName+'」，请帮我核对规格和报价。',{sender:'user'}),
+    message('已载入'+(savedDraft?'上次的打样规格':'示例')+'。'+describe(spec)+'。可以直接告诉我想改的数量、尺寸和工艺。',{preview:true}),
+  ]);
+  const chatEndRef=useRef<HTMLDivElement>(null);
+  const fileInputRef=useRef<HTMLInputElement>(null);
+  useEffect(()=>{
+    const stream=chatEndRef.current?.parentElement;
+    if (stream) stream.scrollTop=stream.scrollHeight;
+  },[messages.length,picture]);
+  const rawStage=params.get('stage') as StageTab;
+  const stageTab=['darkroom','dieline','quote','track'].includes(rawStage)?rawStage:'darkroom';
+  const targetId=params.get('id') || (stageTab==='quote'?'':inquiryId);
+  const activeInquiry=targetId ? portal.inquiries.find(q=>q.id===targetId) :
+    portal.inquiries.find(q=>q.status==='待您确认') || portal.inquiries[0];
+  const pendingConfirmCount=portal.inquiries.filter(q=>q.status==='待您确认').length;
+  const track=atelier.orders.find(o=>o.inquiryId===activeInquiry?.id && !!o.inquiryId && o.version===activeInquiry?.version);
+  const orderId=params.get('order') || atelier.selectedTrackOrderId;
+  // 从某张询价进入进度时只显示该单当前版本，避免回落到前一单或示例工单。
+  const trackingInquiry=stageTab==='track' && params.has('id');
+  const activeOrder=trackingInquiry ? track : orderId?atelier.orders.find(o=>o.id===orderId):atelier.orders[0];
+  const orderInquiry=trackingInquiry ? activeInquiry : stageTab==='track' && activeOrder?.inquiryId
+    ? portal.inquiries.find(q=>q.id===activeOrder.inquiryId && q.version===activeOrder.version) : undefined;
+  const reviewedInquiry=stageTab==='track'?orderInquiry:activeInquiry;
+  const selectQuote=(id:string)=>{
+    setInquiryId(id);
+    setParams({stage:'quote',id},{replace:true});
+  };
+  const selectOrder=(order:string)=>{
+    setSelectedTrackOrderId(order);
+    setParams({stage:'track',order},{replace:true});
+  };
+  const switchStage=(stage:StageTab)=>{
+    if (stage==='quote' && (orderInquiry || activeInquiry)) return selectQuote((orderInquiry || activeInquiry)!.id);
+    if (stage==='track' && stageTab==='track') return;
+    if (stage==='track' && (stageTab==='quote' || targetId)) {
+      if (track) return selectOrder(track.id);
+      if (targetId || activeInquiry) return setParams({stage, id:targetId || activeInquiry!.id},{replace:true});
     }
-  }, [searchParams]);
-
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length]);
-
-  const switchStage = (next: StageTab) => {
-    setStageTab(next);
-    if (next === 'darkroom') {
-      setSearchParams({}, { replace: true });
-    } else {
-      setSearchParams({ stage: next }, { replace: true });
-    }
+    setParams(stage==='darkroom'?{}:{stage},{replace:true});
   };
 
-  const pricing = useMemo(() => computeTierPrice(qty, crafts, optimized), [qty, crafts, optimized]);
-  const tier500 = useMemo(() => computeTierPrice(500, crafts, optimized), [crafts, optimized]);
-  const tier1000 = useMemo(() => computeTierPrice(1000, crafts, optimized), [crafts, optimized]);
-  const tier3000 = useMemo(() => computeTierPrice(3000, crafts, optimized), [crafts, optimized]);
-
-  const activeFinishes = useMemo(
-    () => CRAFT_OPTIONS.filter(c => crafts[c.key]).map(c => c.specName),
-    [crafts],
-  );
-  const activeCraftLabels = useMemo(
-    () => CRAFT_OPTIONS.filter(c => crafts[c.key]).map(c => c.label),
-    [crafts],
-  );
-
-  const boxSize = optimized ? '240×180×63mm' : '240×180×65mm';
-  const showFiveUpRule = isRuleEnabled('r1');
-  const photoRuleEnabled = isRuleEnabled('r5');
-
-  const pendingConfirmCount = portal.inquiries.filter(q => q.status === '待您确认').length;
-  const activeInquiry: PublicInquiry | undefined = useMemo(() => {
-    if (activeInquiryId) {
-      return portal.inquiries.find(q => q.id === activeInquiryId);
-    }
-    return portal.inquiries.find(q => q.status === '待您确认') || portal.inquiries[0];
-  }, [activeInquiryId, portal.inquiries]);
-
-  const activeOrder = useMemo(
-    () => atelier.orders.find(o => o.id === atelier.selectedTrackOrderId) || atelier.orders[0],
-    [atelier.orders, atelier.selectedTrackOrderId],
-  );
-
-  const toggleCraft = (key: CraftOption['key']) => {
-    setCrafts(prev => ({ ...prev, [key]: !prev[key] }));
+  const designs=useMemo(()=>generateDesigns(spec,1),[spec]);
+  const design=designs[variant];
+  const canShowPhoto=productType==='box' || productType==='coupon';
+  const liveDesign=showDesign || !canShowPhoto;
+  const tiers=tierQuantities(spec);
+  const submissionSpec={...spec,quantityOptions:tiers};
+  const {trial,trialError,retryTrial}=useTrial({templateId,spec:submissionSpec},portal.catalogRevision,isRuleEnabled('r1'));
+  const plan=trial?.current;
+  const suggestion=trial?.suggestion;
+  const paperDisplay=plan?.paper || spec.paper;
+  const heroImageSrc=productType==='box'?'/assets/tea-box-hero.jpg':'/assets/voucher-stickers.jpg';
+  const heroFrameClass=['dk-hero-frame',...CRAFT_OPTIONS.filter(c=>spec.finishes.includes(c.specName)).map(c=>'craft-'+c.key)].join(' ');
+  const add=(...items:Message[])=>setMessages(old=>[...old,...items].slice(-60));
+  const update=(next:Draft)=>{
+    setError('');setPrevious(undefined);
+    if (next.spec.product!==productType) {setVariant(0);setPicture(undefined);setShowDesign(false);}
+    setDraft(next);
   };
-
-  const handleIntentClick = (next: IntentKey) => {
+  const setSpec=(spec:PrintSpec)=>update({...draft,spec});
+  const switchSample=()=>{
+    const next=sampleDraft(portal,productType==='box'?'coupon':'box');
+    update(next);
+    add(message('切换至「'+next.name+'」。'+describe(next.spec)+'。',{preview:true}));
+  };
+  const applyPlan=()=>{
+    if (!suggestion || !isRuleEnabled('r1')) return;
+    setPrevious(spec);
+    setDraft({...draft,spec:{...spec,...suggestion.patch}});
+    add(message('已采纳「'+suggestion.label+'」，同一印量下含税参考价节省 '+money(suggestion.saved)+'。'));
+    flash('已按选定方案重新试算');
+  };
+  const openDesign=()=>{setShowDesign(true);switchStage('darkroom');};
+  const handleIntentClick=(next:IntentKey)=>{
     setIntent(next);
-    if (next === 'photo') {
-      triggerCompetitorDemo();
-    } else if (next === 'quote') {
-      switchStage('quote');
-    } else if (next === 'consult') {
-      setMessages(prev => [
-        ...prev,
-        {
-          id: 'ai-' + Date.now(),
-          sender: 'ai',
-          time: nowHHMM(),
-          text: '您可以直接问我纸张克重替代、拼版开度省钱、烫金/击凸工艺搭配或交期安排。例如输入「换成 3000 套怎么降本」或「哑膜和触感膜区别」。',
-          quickReplies: ['换成 3000 套报价', '开启局部 UV 对比', '查看 2D 刀版图'],
-        },
-      ]);
-    } else {
+    if (next==='photo') {
+      add(message('可选择本机 JPG、PNG 作参考图，或先体验示例。只有提交询价时才会把所选原图保存在本机报价服务。'));
+      fileInputRef.current?.click();
+    } else if (next==='quote') switchStage('quote');
+    else if (next==='consult') add(message('可以比较不同印量、调整工艺，或查看当前拼版是否还有降本空间。',{quickReplies:['换成3000'+unit+'报价','去掉UV','查看2D刀版图','怎么降本？']}));
+    else openDesign();
+  };
+
+  const addPicture=async (file?:File)=>{
+    if (uploading || reading) return;
+    if (!file && !isRuleEnabled('r5')) {add(message('工艺建议已关闭，仍可上传本机参考图随单核对。'));return;}
+    setUploading(true);
+    try {
+      const next:Picture=file? await readPicture(file,isRuleEnabled('r5')) : {
+        preview:'/assets/competitor-box-ref.jpg',theme:'高级黑金',color:'',finishes:['烫金','击凸/压纹','覆哑膜'],
+      };
+      setPicture(next);
+      setIntent('photo');
       switchStage('darkroom');
-    }
+      if (file && !isRuleEnabled('r5')) add(message('已附上图片。当前已关闭取色建议，将由报价员核对。'));
+    } catch (e) { add(message(e instanceof Error && e.name==='Error'?e.message:'图片无法读取，请换一张 JPG 或 PNG。')); }
+    finally {setUploading(false);}
+  };
+  const applyDetectedCrafts=()=>{
+    if (!picture || !isRuleEnabled('r5')) return;
+    setSpec(applyPicture(spec,picture));
+    setVariant(0);openDesign();
+    add(message('已套用'+picture.theme+'配色与'+picture.finishes.join('、')+'。可在下方调整工艺，颜色和材质以实物打样为准。'));
   };
 
-  const triggerCompetitorDemo = (customImageUrl?: string) => {
-    const imgSrc = customImageUrl || '/assets/competitor-box-ref.jpg';
-    const ts = nowHHMM();
-    setMessages(prev => [
-      ...prev,
-      {
-        id: 'u-photo-' + Date.now(),
-        sender: 'user',
-        time: ts,
-        text: '这是客户发来的竞品参考样盒实拍，帮我识别盒型、纸张与工艺并按我们尺寸估价。',
-        image: imgSrc,
-      },
-      {
-        id: 'a-photo-' + (Date.now() + 1),
-        sender: 'ai',
-        time: ts,
-        text: photoRuleEnabled
-          ? '已完成竞品实物多模态工艺拆解（置信度 96%）：识别为硬质翻盖礼盒、350g 细布纹特种纸覆哑膜，封面采用金属红铜/哑金电化铝烫印与 0.8mm 多阶击凸。点击下方按钮可直接套用到暗房画布重算参考价。'
-          : '已接收竞品样盒参考图（当前后台已关闭自动拆解规则，已为您记录至询价附件）。',
-        detectedTags: photoRuleEnabled
-          ? ['350g 布纹特种纸', '烫哑金/红铜金', '多阶击凸压纹', '触感覆哑膜']
-          : undefined,
-        canApply: photoRuleEnabled,
-      },
-    ]);
-    flash('AI 视觉引擎已识别竞品工艺结构');
-  };
-
-  const applyDetectedCrafts = () => {
-    setCrafts({ foil: true, uv: false, emboss: true, matte: true });
-    setPaperDisplay('350g 布纹特种纸（竞品对标）');
-    switchStage('darkroom');
-    flash('已将识别工艺套用至暗房画布并刷新阶梯参考价');
-  };
-
-  const handleChatSend = (overrideText?: string) => {
-    const text = (overrideText ?? inputText).trim();
-    if (!text) return;
+  const handleChatSend=(overrideText?:string)=>{
+    const text=(overrideText || inputText).trim();
+    if (!text || uploading || reading) return;
     setInputText('');
-    const ts = nowHHMM();
-
-    const parsed = parseRequirement(text, {
-      product: productType,
-      quantity: qty,
-      size: boxSize,
-      paper: paperName,
-      finishes: activeFinishes,
-      notes: [],
-    });
-
-    let aiReply = '';
-    if (/3000|3,000|三千/.test(text)) {
-      setQty(3000);
-      const p3 = computeTierPrice(3000, crafts, optimized);
-      aiReply = `已将印量切换至 3,000 套：参考单价降至 ¥${p3.low}–¥${p3.high}/套（约 ¥${p3.totalLow.toLocaleString()}–¥${p3.totalHigh.toLocaleString()}）。大印量平张胶印摊薄版费显著，如需锁定正式价可直接点击右侧「提交正式核价」。`;
-    } else if (/500|五百/.test(text)) {
-      setQty(500);
-      const p5 = computeTierPrice(500, crafts, optimized);
-      aiReply = `已切换为 500 套首批试单：参考单价 ¥${p5.low}–¥${p5.high}/套。建议搭配 5 拼开度节省首版大纸损耗。`;
-    } else if (/UV|uv|亮光/.test(text)) {
-      setCrafts(prev => ({ ...prev, uv: true }));
-      switchStage('darkroom');
-      aiReply = '已在暗房开启「局部 UV」高光图层（单套工艺增加 ¥0.95），可在中央画布直接观察山峦线条的哑亮对比光效。';
-    } else if (/刀版|展开|尺寸|出血/.test(text)) {
-      switchStage('dieline');
-      aiReply = `已为您切换至 2D 刀版展开图（成品 ${boxSize}，含 3.0mm 标准出血与压痕折线），支持单独开关模切线、折线与烫金定位层。`;
-    } else if (/5拼|降本|省钱|优化/.test(text)) {
-      setOptimized(true);
-      aiReply = '已为您采纳「5 拼开度降本方案」：盒高微调 2mm（65→63mm），纸张利用率由 74.2% 提升至 91.4%，单套直降 14.8%，右侧估算单价已同步刷新。';
-    } else if (/兑换券|书店/.test(text)) {
-      setProductType('coupon');
-      setProductName('云上书店 · 年度典藏兑换券');
-      setPaperName('140g 哑铜纸');
-      setPaperDisplay('140g 哑铜纸（专色+烫金）');
-      switchStage('darkroom');
-      aiReply = '已为您切换暗房样片至「云上书店 · 年度典藏兑换券」，默认配置 140g 哑铜纸与红黑烫金方案。';
-    } else if (parsed.changes.length > 0) {
-      if (parsed.spec.quantity) setQty(parsed.spec.quantity);
-      if (parsed.spec.paper) {
-        setPaperName(parsed.spec.paper);
-        setPaperDisplay(parsed.spec.paper);
-      }
-      aiReply = `已从您的描述中识别并同步：${parsed.changes.join('、')}。右侧实时规格与阶梯参考价已同步更新，满意后点击「提交正式核价」即可流转至中华印刷报价员精算。`;
-    } else {
-      aiReply = `收到需求：「${text}」。当前方案为「${productName}」（${boxSize} · ${qty.toLocaleString()} 套 · ${activeCraftLabels.join(' + ') || '基础素面'}），预估参考单价 ¥${pricing.low}–¥${pricing.high}/套。您可继续微调工艺，或一键提交正式核价。`;
-    }
-
-    setMessages(prev => [
-      ...prev,
-      { id: 'u-' + Date.now(), sender: 'user', time: ts, text },
-      { id: 'a-' + (Date.now() + 1), sender: 'ai', time: ts, text: aiReply },
-    ]);
-  };
-
-  const handleQuickSubmitInquiry = async () => {
-    const tpl =
-      portal.templates.find(t => t.product === productType) ||
-      portal.templates.find(t => t.id === 'T-box') ||
-      portal.templates[0];
-    if (!tpl) {
-      flash('当前暂无可用产品模板，请先在后台启用模板');
+    add(message(text,{sender:'user'}));
+    if (/查看.*(刀版|刀线)|2d刀版/i.test(text)) return switchStage('dieline');
+    if (/正式报价单|我的询价|查报价进度/.test(text)) return switchStage('quote');
+    if (/查.*(物流|生产进度)|^生产进度/.test(text)) return switchStage('track');
+    if (/3d|三维|立体|看效果|看设计|方案[abc]/i.test(text)) {
+      const key=text.match(/方案\s*([abc])/i)?.[1].toUpperCase();
+      if (key) setVariant('ABC'.indexOf(key));
+      openDesign();
+      add(message(isPackaging(design)?'已打开立体预览。拖动旋转，也可以切换 A、B、C 三套方案。':'这类印品可切换三套平面效果。',{preview:true}));
       return;
     }
-    const spec: PrintSpec = {
-      product: tpl.product,
-      quantity: qty,
-      quantityOptions: [500, 1000, 3000],
-      size: boxSize,
-      paper: paperName,
-      finishes: activeFinishes.length ? activeFinishes : ['覆哑膜'],
-      brandName: productName.split('·')[0].trim(),
-      colorTheme: '森林绿',
-      style: '暗房定制',
-      notes: [],
-    };
-    const design = generateDesigns(spec, 1)[1];
-    const result = await post(
-      {
-        kind: 'create',
-        request: {
-          spec,
-          templateId: tpl.id,
-          name: `${productName}${optimized ? '（5拼降本版）' : ''}`,
-          customer: '山岚茶集科技有限公司',
-          contact: '林致远 · 138-0000-8812',
-          po: `PO-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 8999))}`,
-          due: '9 个工作日内',
-          description: `暗房工作台提交：${boxSize}，${paperDisplay}，${activeCraftLabels.join('、') || '无特殊工艺'}，${optimized ? '已采纳 AI 5拼降本方案（省 14.8%）' : '标准 4 拼开度'}`,
-          origin: '暗房 AI 工作台',
-          design,
-        },
-      },
-      '正式核价需求已送达中华印刷后台台账',
-    );
-    if (result?.id) {
-      setActiveInquiryId(result.id);
-      switchStage('quote');
-      setNotif({
-        text: `新询价 ${result.id} 待报价员核价`,
-        tone: 'alert',
-        to: '/admin/costing',
-      });
+    if (/^(采纳|采用|接受)(降本|推荐|优化)(方案|建议)?[。！!]?$/.test(text)) {
+      if (suggestion) { applyPlan();switchStage('darkroom'); }
+      else add(message('暂无可直接采纳的方案，请先核对当前规格。'));
+      return;
+    }
+    const {draft:next,switched,changes}=chatDraft(draft,text,portal);
+    const n=next.spec.requestedNup;
+    if (!validQty(next.spec.quantity || 0) || (next.spec.quantityOptions?.length || 0)>6) {
+      add(message('请指定 1 至 1 亿的整数印量，一次最多比较 6 档。当前规格已保留。'));
+      return;
+    }
+    if (n!==undefined && !validQty(n)) {add(message('拼数必须为正整数，已保留原方案。'));return;}
+    if (n && plan?.max && n>plan.max && next.spec.size===boxSize && next.spec.paper===spec.paper && !switched) {
+      add(message('这份规格最多 '+plan.max+' 拼，无法按 '+n+' 拼核价。已保留原方案。'));
+      return;
+    }
+    if (changes.length || switched) {
+      update(next);
+      if (!switched && (next.spec.colorTheme!==spec.colorTheme || next.spec.brandName!==spec.brandName)) setShowDesign(true);
+      switchStage('darkroom');
+      add(message('已更新「'+next.name+'」。'+describe(next.spec)+'。'+(switched?'已按新品类重置样片规格。':'')+'按右侧最新试算结果核对后即可提交。',{preview:true}));
+    } else if (/降本|省钱|省一点|拼版|几拼|\d+\s*拼|优化/.test(text)) {
+      switchStage('darkroom');
+      add(message(!plan?'请等本次试算完成。':suggestion
+        ? '目前 '+plan.nup+' 拼。'+suggestion.label+'，同印量预计节省 '+money(suggestion.saved)+'，可在右侧采纳。'
+        : '当前'+(plan.nup?plan.nup+' 拼':'需人工核价')+'。'+(plan.max?'理论上限 '+plan.max+' 拼。':'')+'暂无可自动采纳的更低报价。'));
+    } else if (/交期|几天|多长时间|报价|多少钱|价格/.test(text)) {
+      switchStage('darkroom');
+      add(message(!plan?'正在试算，请查看右侧结果。':plan.total===null?'这份规格需要人工核价。':describe(spec)+'，含税参考价 '+money(plan.total)+'，预计定稿后 '+plan.leadDays+' 天。正式金额以发布版本为准。'));
+    } else {
+      add(message('我可以按印量、材质、尺寸和工艺试算。也可以打开「编辑规格」逐项核对。',{quickReplies:['改成1500'+unit,'开启局部UV','查看2D刀版图']}));
     }
   };
 
-  const handleAcceptPublishedQuote = async (q: PublicInquiry) => {
-    if (!q.offer) return;
-    const res = await post(
-      { kind: 'accept', id: q.id, revision: q.revision, offerId: q.offer.id, note: '客户在暗房工作台在线签收确认' },
-      '正式报价单已签收确认，并同步生成生产排产工单',
-    );
-    if (res) {
-      spawnOrderFromInquiry(q);
-      switchStage('track');
-    }
+  const submitted=(id:string)=>{
+    setNotif({text:id+' 已送核价',tone:'gold',to:'/?stage=quote&id='+id});
+    selectQuote(id);
+    setPicture(undefined);
+    add(message('已提交询价 '+id+'。可在正式报价单中查看当前进度。',{inquiryId:id}));
   };
-
-  const heroImageSrc = productType === 'box' ? '/assets/tea-box-hero.jpg' : '/assets/voucher-stickers.jpg';
-
-  const heroFrameClass = [
-    'dk-hero-frame',
-    crafts.foil ? 'craft-foil' : '',
-    crafts.uv ? 'craft-uv' : '',
-    crafts.emboss ? 'craft-emboss' : '',
-    crafts.matte ? 'craft-matte' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
+  const handleQuickSubmitInquiry=async()=>{
+    if (busy || reading || uploading || !trial || (spec.requestedNup && spec.requestedNup>trial.current.max)) return;
+    setReading(true);
+    const file=picture?.file;
+    try {
+      const fileData=file?await fileBase64(file):undefined;
+      const response=await post({
+        kind:'create',reference:trial.reference,fileData,
+        request:{templateId,spec:submissionSpec,design,name:productName,customer:draft.customer,
+          contact:'',po:'',due:'',origin:'暗房询价',description:describe(spec)+'。'+design.name+'，请核对规格与工艺。',
+          file:file?{id:'',name:file.name,size:file.size}:undefined},
+      },'已提交正式核价');
+      if (response?.id) submitted(response.id);
+      else retryTrial();
+    } catch (e) {setError((e as Error).message);}
+    finally {setReading(false);}
+  };
+  const pictureCard=picture && <div className="dk-msg ai">
+    <div className="dk-ref-card">
+      <img src={picture.preview} alt="本次参考图"/>
+      <div className="dk-ref-card-body">
+        <div className="dk-ins-head"><span>{picture.file?.name || '参考图示例'}</span><button type="button" className="text-link" onClick={()=>setPicture(undefined)}>移除</button></div>
+        {isRuleEnabled('r5') && picture.theme ? <>
+          <div className="dk-detect-tags">
+            {picture.color && <span className="dk-detect-tag" style={{borderColor:picture.color}}>{picture.color}</span>}
+            {[picture.theme,...picture.finishes].map(t=><span key={t} className="dk-detect-tag">{t}</span>)}
+          </div>
+          <span className="dk-subtle">{picture.file?'本机取色，工艺建议待确认。原图随询价提交。':'示例搭配，仅应用配色与工艺。'}</span>
+          <button type="button" className="dk-btn-gold outline" onClick={applyDetectedCrafts}>套用建议至暗房画布</button>
+        </> : <span className="dk-subtle">已附上原图，提交询价后可由报价员核对。</span>}
+      </div>
+    </div>
+  </div>;
   return (
     <div className="dk-studio">
       {/* LEFT COLUMN (26%): AI PRINT DIRECTOR DRAWER */}
@@ -366,7 +266,7 @@ export default function Workspace() {
             </svg>
             AI 印艺总监
           </div>
-          <span className="dk-panel-badge">D50 校色就绪</span>
+          <span className="dk-panel-badge">本机规则辅助</span>
         </div>
 
         <div className="dk-intent-bar">
@@ -393,31 +293,14 @@ export default function Workspace() {
           {messages.map(m => (
             <div key={m.id} className={'dk-msg ' + m.sender}>
               <div className="dk-msg-meta">
-                {m.sender === 'user' ? '山岚茶集 · 品牌采购' : 'PrintAI 印艺总监'} · {m.time}
+                {m.sender === 'user' ? '您' : 'PrintAI 印艺总监'} · {m.time}
               </div>
               <div className="dk-msg-bubble">
                 <div>{m.text}</div>
-                {m.image && (
-                  <div className="dk-ref-card">
-                    <img src={m.image} alt="竞品参考样盒" />
-                  </div>
-                )}
-                {m.detectedTags && (
-                  <div className="dk-ref-card" style={{ marginTop: 8 }}>
-                    <div className="dk-ref-card-body">
-                      <div className="dk-detect-tags">
-                        {m.detectedTags.map(t => (
-                          <span key={t} className="dk-detect-tag">{t}</span>
-                        ))}
-                      </div>
-                      {m.canApply && (
-                        <button type="button" className="dk-btn-gold outline" style={{ width: '100%', padding: '6px 10px' }} onClick={applyDetectedCrafts}>
-                          套用竞品工艺至暗房画布
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
+                {m.preview && <button type="button" className="text-link dk-preview-link" onClick={openDesign}>
+                  {isPackaging(design)?'查看当前 3D 效果':'查看当前设计效果'} ↗
+                </button>}
+                {m.inquiryId && <Link className="text-link dk-preview-link" to={'/inquiries/'+m.inquiryId}>查看本单与效果稿 ↗</Link>}
                 {m.quickReplies && (
                   <div className="dk-quick-replies">
                     {m.quickReplies.map(qr => (
@@ -430,6 +313,19 @@ export default function Workspace() {
               </div>
             </div>
           ))}
+          {pictureCard}
+          {messages.length===2 && !picture && stageTab==='darkroom' && plan && <div className="dk-msg ai">
+            <div className="dk-msg-meta">PrintAI 印艺总监 · 当前试算</div>
+            <div className="dk-msg-bubble">
+              {suggestion ? <p>按 {quantityText(spec)} 比较，{suggestion.label}，含税可省 <strong>{money(suggestion.saved)}</strong>。采纳前请核对右侧规格。</p>
+                : <p>{plan.total===null?'此单需要报价员核对。':'目前按'+plan.nup+'拼试算。可对比不同印量或修改材质。'}</p>}
+              <div className="dk-quick-replies">
+                <button type="button" className="dk-quick-btn" onClick={()=>switchStage('dieline')}>看拼版</button>
+                <button type="button" className="dk-quick-btn" onClick={()=>setEditing(true)}>修改规格</button>
+                <button type="button" className="dk-quick-btn" onClick={()=>setComparing(true)}>比较印量</button>
+              </div>
+            </div>
+          </div>}
           <div ref={chatEndRef} />
         </div>
 
@@ -437,24 +333,24 @@ export default function Workspace() {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept=".png,.jpg,.jpeg,image/png,image/jpeg"
             style={{ display: 'none' }}
             onChange={e => {
               const f = e.target.files?.[0];
               if (f) {
-                triggerCompetitorDemo(URL.createObjectURL(f));
+                void addPicture(f);
               }
               e.target.value = '';
             }}
           />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 6 }}>
-            <button type="button" className="dk-upload-btn" onClick={() => triggerCompetitorDemo()}>
+            <button type="button" className="dk-upload-btn" disabled={uploading} onClick={() => void addPicture()}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="3" />
                 <circle cx="9" cy="9" r="2" />
                 <path d="M21 15l-5-5L5 21" />
               </svg>
-              上传竞品照片识工艺
+              体验参考图示例
             </button>
             <button
               type="button"
@@ -463,7 +359,7 @@ export default function Workspace() {
               title="从本机选取实物照片"
               onClick={() => fileInputRef.current?.click()}
             >
-              本地图
+              {uploading ? '读取中…' : '上传本地图'}
             </button>
           </div>
 
@@ -492,7 +388,7 @@ export default function Workspace() {
       {/* CENTER STAGE (50%): HERO DARKROOM VIEWING STAGE */}
       <section className="dk-col-stage" aria-label="暗房看色主舞台">
         <div className="dk-stage-top">
-          <div className="dk-stage-pills" role="tablist">
+          <div className="dk-stage-pills" role="group" aria-label="工作台视图">
             <button type="button" className={'dk-stage-pill' + (stageTab === 'darkroom' ? ' active' : '')} onClick={() => switchStage('darkroom')}>
               暗房实样
             </button>
@@ -509,7 +405,7 @@ export default function Workspace() {
           </div>
           <div className="dk-d50-badge">
             <span className="dk-d50-lamp" />
-            D50 · 5000K · ΔE &lt; 1.2
+            屏幕模拟 · 以打样为准
           </div>
         </div>
 
@@ -521,37 +417,34 @@ export default function Workspace() {
                 <div>
                   <h1 className="dk-showcase-title">{productName}</h1>
                   <div className="dk-showcase-sub">
-                    <span>{productType === 'box' ? '抽屉式双罐精品礼盒' : '烫金特种印品'}</span>
+                    <span>{PRODUCTS[productType].name} · {liveDesign?'设计预览':'参考样片'}</span>
                     <span className="dk-mono">{boxSize.replace(/×/g, ' × ')}</span>
                     <span>{paperDisplay}</span>
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: 6 }}>
+                <div className="dk-showcase-actions">
+                  {canShowPhoto && <button type="button" className="dk-btn-secondary" onClick={()=>setShowDesign(!showDesign)}>
+                    {showDesign?'返回样片':isPackaging(design)?'3D 预览':'设计预览'}
+                  </button>}
                   <button
                     type="button"
                     className="dk-btn-secondary"
                     style={{ padding: '5px 10px', fontSize: 12 }}
-                    onClick={() => {
-                      if (productType === 'box') {
-                        setProductType('coupon');
-                        setProductName('云上书店 · 年度典藏兑换券');
-                        setPaperName('140g 哑铜纸');
-                        setPaperDisplay('140g 哑铜纸 · 烫哑金');
-                      } else {
-                        setProductType('box');
-                        setProductName('山岚茶集 · 云雾高山茶礼盒');
-                        setPaperName('350g 白卡纸');
-                        setPaperDisplay('350g 森林绿细纹特种纸');
-                      }
-                    }}
+                    onClick={switchSample}
                   >
                     切换样片：{productType === 'box' ? '兑换券' : '茶礼盒'}
                   </button>
                 </div>
               </div>
 
-              <div className={heroFrameClass}>
-                <img className="dk-hero-img" src={heroImageSrc} alt={productName} />
+              {liveDesign ? <div className="dk-live-design">
+                <div className="dk-variants" role="group" aria-label="设计方案">
+                  {designs.map((option,i)=><button type="button" key={option.id} aria-pressed={i===variant}
+                    className={'dk-stage-pill'+(i===variant?' active':'')} onClick={()=>setVariant(i)}>{option.name}</button>)}
+                </div>
+                <ProductPreview design={design}/>
+              </div> : <div className={heroFrameClass}>
+                <img className="dk-hero-img" src={heroImageSrc} alt={productName+' · 工艺参考样片'}/>
                 <div className="dk-sheen-layer dk-sheen-foil" />
                 <div className="dk-sheen-layer dk-sheen-uv" />
                 <div className="dk-sheen-layer dk-sheen-emboss" />
@@ -560,13 +453,13 @@ export default function Workspace() {
                 <span className="dk-cal-tick dk-cal-bl" />
                 <span className="dk-cal-tick dk-cal-br" />
                 <div className="dk-frame-badges">
-                  {CRAFT_OPTIONS.filter(c => crafts[c.key]).map(c => (
+                  {CRAFT_OPTIONS.filter(c=>spec.finishes.includes(c.specName)).map(c => (
                     <span key={c.key} className={'dk-frame-chip' + (c.key === 'foil' ? ' gold' : '')}>
                       {c.badge}
                     </span>
                   ))}
                 </div>
-              </div>
+              </div>}
             </div>
 
             {/* Bottom Floating Glass Control Dock */}
@@ -578,35 +471,29 @@ export default function Workspace() {
                     <button
                       key={c.key}
                       type="button"
-                      className={'dk-craft-toggle' + (crafts[c.key] ? ' active' : '')}
-                      onClick={() => toggleCraft(c.key)}
+                      className={'dk-craft-toggle' + (spec.finishes.includes(c.specName) ? ' active' : '')}
+                      aria-pressed={spec.finishes.includes(c.specName)}
+                      onClick={() => setSpec(toggleFinish(spec,c.specName))}
                     >
                       <span className="dk-craft-dot" />
                       <span>{c.label}</span>
-                      <span className="dk-mono" style={{ fontSize: 12, opacity: 0.85 }}>+¥{c.delta.toFixed(2)}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="dk-dock-row">
-                <span className="dk-dock-label">阶梯印量</span>
+                <button type="button" className="dk-dock-label dk-tier-link" onClick={()=>setComparing(true)} aria-label="查看阶梯含税总价">阶梯印量 ↗</button>
                 <div className="dk-qty-pills">
-                  {[
-                    { n: 500, p: tier500.unit },
-                    { n: 1000, p: tier1000.unit },
-                    { n: 3000, p: tier3000.unit },
-                  ].map(tier => (
-                    <button
-                      key={tier.n}
-                      type="button"
-                      className={'dk-qty-pill' + (qty === tier.n ? ' active' : '')}
-                      onClick={() => setQty(tier.n)}
-                    >
-                      <span className="dk-mono" style={{ fontWeight: 600 }}>{tier.n.toLocaleString()} 套</span>
-                      <span className="dk-mono dk-qty-price">¥{tier.p.toFixed(2)}/套</span>
-                    </button>
-                  ))}
+                  {tiers.map(n=>{
+                    const tier=trial?.tiers.find(t=>t.quantity===n);
+                    return <button key={n} type="button" aria-pressed={qty===n}
+                      className={'dk-qty-pill'+(qty===n?' active':'')} onClick={()=>setSpec({...spec,quantity:n})}>
+                      <span className="dk-mono" style={{fontWeight:600}}>{n.toLocaleString('zh-CN')} {unit}</span>
+                      <span className="dk-mono dk-qty-price">{!tier?trialError?'待重试':'试算中':tier.unitPrice===null?'待核价':'¥'+tier.unitPrice.toFixed(4)+'/'+unit}</span>
+                    </button>;
+                  })}
+                  <button type="button" className="dk-qty-pill dk-custom-qty" onClick={()=>setEditing(true)} aria-label="自定义印量及规格">自定</button>
                 </div>
               </div>
             </div>
@@ -616,7 +503,7 @@ export default function Workspace() {
         {/* STAGE TAB 2: 2D DIELINE */}
         {stageTab === 'dieline' && (
           <div className="dk-stage-scroll">
-            <DarkroomDieline size={boxSize} optimized={optimized} />
+            <DarkroomDieline spec={spec} plan={plan} />
           </div>
         )}
 
@@ -625,14 +512,14 @@ export default function Workspace() {
           <div className="dk-stage-scroll">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
               <div className="dk-order-strip">
-                {portal.inquiries.slice(0, 5).map(q => (
+                {portal.inquiries.slice().sort((a,b)=>Number(b.id===activeInquiry?.id)-Number(a.id===activeInquiry?.id)).map(q => (
                   <button
                     key={q.id}
                     type="button"
                     className={'dk-order-tab' + (activeInquiry?.id === q.id ? ' active' : '')}
-                    onClick={() => setActiveInquiryId(q.id)}
+                    onClick={() => selectQuote(q.id)}
                   >
-                    {q.id} · {q.request.name.slice(0, 8)}
+                    {q.sample?'示例 · ':''}{q.id} · {q.request.name.slice(0, 8)}
                   </button>
                 ))}
               </div>
@@ -646,7 +533,7 @@ export default function Workspace() {
                 <div className="dk-quote-head">
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                      <span className="dk-serif" style={{ fontSize: 22, fontWeight: 700 }}>中华印刷 · 正式报价单</span>
+                      <span className="dk-serif" style={{ fontSize: 22, fontWeight: 700 }}>中华印刷 · {activeInquiry.offer?'正式报价单':activeInquiry.status==='已过期'?'已过期报价':'询价回执'}</span>
                       <span
                         className={
                           'dk-chip ' +
@@ -668,14 +555,14 @@ export default function Workspace() {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: 12, color: 'var(--dk-text-3)' }}>
-                      {activeInquiry.offer ? `含税正式总价（税率 ${activeInquiry.offer.tax}%）` : '报价员精算核价中'}
+                      {activeInquiry.offer ? `含税正式总价（税率 ${activeInquiry.offer.tax}%）` : activeInquiry.status==='已过期'?'请申请重新核价':'报价员精算核价中'}
                     </div>
                     <div className="dk-quote-total dk-tnum">
-                      {activeInquiry.offer ? money(activeInquiry.offer.total) : '待发布'}
+                      {activeInquiry.offer ? money(activeInquiry.offer.total) : activeInquiry.status==='已过期'?'已过期':'待发布'}
                     </div>
                     {activeInquiry.offer && (
                       <div className="dk-mono" style={{ fontSize: 12, color: 'var(--dk-text-2)', marginTop: 2 }}>
-                        换算单价 ¥{activeInquiry.offer.unitPrice.toFixed(2)} / 件
+                        换算单价 ¥{activeInquiry.offer.unitPrice.toFixed(4)} / {PRODUCTS[activeInquiry.request.spec.product!].unit}
                       </div>
                     )}
                   </div>
@@ -685,7 +572,7 @@ export default function Workspace() {
                   <div className="dk-flow-step done">客户提交询价</div>
                   <div className={'dk-flow-step ' + (activeInquiry.status === '待核价' ? 'current' : 'done')}>报价员核成本</div>
                   <div className={'dk-flow-step ' + (activeInquiry.status === '待核价' ? '' : activeInquiry.status === '待您确认' ? 'done' : 'done')}>营业员审批发布</div>
-                  <div className={'dk-flow-step ' + (activeInquiry.status === '待您确认' ? 'current' : activeInquiry.status === '已接受' || activeInquiry.status === '已登记' ? 'done' : '')}>客户确认下单</div>
+                  <div className={'dk-flow-step ' + (activeInquiry.status === '待您确认' ? 'current' : activeInquiry.status === '已接受' || activeInquiry.status === '已登记' ? 'done' : '')}>客户接受报价</div>
                 </div>
 
                 <div className="dk-spec-grid-3">
@@ -696,7 +583,7 @@ export default function Workspace() {
                   <div className="dk-spec-cell">
                     <div className="dk-spec-cell-k">订购数量与尺寸</div>
                     <div className="dk-spec-cell-v dk-mono">
-                      {(activeInquiry.offer?.quantity ?? activeInquiry.request.spec.quantity ?? 0).toLocaleString()} 件 · {activeInquiry.request.spec.size}
+                      {quantityText(activeInquiry.request.spec)} · {activeInquiry.request.spec.size}
                     </div>
                   </div>
                   <div className="dk-spec-cell">
@@ -706,20 +593,20 @@ export default function Workspace() {
                   <div className="dk-spec-cell" style={{ gridColumn: 'span 2' }}>
                     <div className="dk-spec-cell-k">表面工艺与制作要求</div>
                     <div className="dk-spec-cell-v">
-                      {activeInquiry.request.spec.finishes.join('、') || '按模板标准工艺'}
+                      {finishText(activeInquiry.request.spec,'按确认规格')}
                     </div>
                   </div>
                   <div className="dk-spec-cell">
-                    <div className="dk-spec-cell-k">承诺交期</div>
+                    <div className="dk-spec-cell-k">预计交期</div>
                     <div className="dk-spec-cell-v">
-                      {activeInquiry.offer ? `${activeInquiry.offer.leadDays} 个工作日` : activeInquiry.request.due || '核价后确认'}
+                      {activeInquiry.offer ? `${activeInquiry.offer.leadDays} 天` : activeInquiry.request.due || '核价后确认'}
                     </div>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingTop: 10, borderTop: '1px solid var(--dk-border-subtle)' }}>
                   <div style={{ fontSize: 12, color: 'var(--dk-text-3)' }}>
-                    严格遵循对客透明报价规范：仅展示对客含税价、规格与交期，隐藏内部成本、采购价与加价依据。
+                    正式金额以本版报价单为准，交期从定稿后起算。
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <Link to={'/inquiries/' + activeInquiry.id} className="dk-btn-secondary">
@@ -738,15 +625,15 @@ export default function Workspace() {
                       <button
                         type="button"
                         className="dk-btn-success"
-                        disabled={busy}
-                        onClick={() => handleAcceptPublishedQuote(activeInquiry)}
+                        disabled={busy || !activeInquiry.offer}
+                        onClick={() => setAcceptId(activeInquiry.offer!.id)}
                       >
-                        确认下单并排产
+                        确认接受报价
                       </button>
                     )}
-                    {(activeInquiry.status === '已接受' || activeInquiry.status === '已登记') && (
+                    {track && (
                       <button type="button" className="dk-btn-primary" onClick={() => switchStage('track')}>
-                        查看生产进度
+                        查看模拟生产进度
                       </button>
                     )}
                   </div>
@@ -756,13 +643,13 @@ export default function Workspace() {
               <div className="dk-quote-paper">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14 }}>
                   <div>
-                    <div style={{ fontSize: 17, fontWeight: 600 }}>尚未提交本次正式核价</div>
+                    <div style={{ fontSize: 17, fontWeight: 600 }}>{targetId?'未找到对应询价':'尚未提交本次正式核价'}</div>
                     <div style={{ color: 'var(--dk-text-2)', marginTop: 4 }}>
-                      请在暗房确认工艺与印量后点击右侧「提交正式核价」，后台报价员核准后将在此生成正式报价单。
+                      可在全部询价中查看已有记录，或返回暗房打样。
                     </div>
                   </div>
-                  <button type="button" className="dk-btn-primary" disabled={busy} onClick={handleQuickSubmitInquiry}>
-                    立即提交正式核价
+                  <button type="button" className="dk-btn-primary" onClick={()=>switchStage('darkroom')}>
+                    返回暗房
                   </button>
                 </div>
               </div>
@@ -771,6 +658,16 @@ export default function Workspace() {
         )}
 
         {/* STAGE TAB 4: LIVE PRODUCTION & LOGISTICS TRACKING */}
+        {stageTab==='track' && !activeOrder && <div className="dk-stage-scroll">
+          <div className="dk-tracker-card">
+            <h3>{trackingInquiry && activeInquiry ? '本单还没有模拟工单' : '模拟工单已撤回或不存在'}</h3>
+            {trackingInquiry && activeInquiry && <p>{activeInquiry.id} · V{activeInquiry.version}，接受报价时可选择模拟生产。</p>}
+            {orderInquiry && <button type="button" className="dk-btn-secondary" onClick={()=>selectQuote(orderInquiry.id)}>返回本单报价</button>}
+          </div>
+          {atelier.orders.length>0 && <><p>查看其他模拟工单</p><div className="dk-order-strip">
+            {atelier.orders.map(o=><button key={o.id} className="dk-order-tab" onClick={()=>selectOrder(o.id)}>{o.product}</button>)}
+          </div></>}
+        </div>}
         {stageTab === 'track' && activeOrder && (
           <div className="dk-stage-scroll">
             <div className="dk-order-strip">
@@ -779,7 +676,7 @@ export default function Workspace() {
                   key={o.id}
                   type="button"
                   className={'dk-order-tab' + (o.id === activeOrder.id ? ' active' : '')}
-                  onClick={() => setSelectedTrackOrderId(o.id)}
+                  onClick={() => selectOrder(o.id)}
                 >
                   {o.id.replace('PO-2026-', 'PO-')} · {o.product.split('·')[0].trim()}
                 </button>
@@ -797,7 +694,7 @@ export default function Workspace() {
                   <div>
                     <div className="dk-serif" style={{ fontSize: 20, fontWeight: 700 }}>{activeOrder.product}</div>
                     <div style={{ fontSize: 13, color: 'var(--dk-text-2)', marginTop: 2 }}>
-                      工单 <span className="dk-mono">{activeOrder.id}</span> · {activeOrder.qtyText} · 预计交付{' '}
+                      模拟工单 <span className="dk-mono">{activeOrder.id}</span> · {activeOrder.qtyText} · 预计交付{' '}
                       <span className="dk-mono" style={{ color: 'var(--dk-gold-bright)' }}>{activeOrder.due}</span>
                     </div>
                   </div>
@@ -843,13 +740,13 @@ export default function Workspace() {
                 <div className="dk-spec-cell">
                   <div className="dk-spec-cell-k">物流单号与签收状态</div>
                   <div className="dk-spec-cell-v dk-mono">
-                    {activeOrder.trackingNo ? `顺丰重货 ${activeOrder.trackingNo}` : '质检封装完成后自动回传运单'}
+                    {activeOrder.trackingNo ? `模拟物流 ${activeOrder.trackingNo}` : '模拟发货后生成演示运单'}
                   </div>
                 </div>
               </div>
 
               <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--dk-text-2)', marginBottom: 8 }}>实时车间与物流轨迹</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--dk-text-2)', marginBottom: 8 }}>模拟车间与物流轨迹 · 未接入生产系统</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {activeOrder.logs
                     .slice()
@@ -885,155 +782,44 @@ export default function Workspace() {
               <polyline points="2 17 12 22 22 17" />
               <polyline points="2 12 12 17 22 12" />
             </svg>
-            实时规格与降本估算
+            {stageTab==='quote'?'报价与交付':stageTab==='track'?'关联询价':'实时规格与降本估算'}
           </div>
         </div>
 
-        <div className="dk-inspector-scroll">
-          {/* Structured Specs */}
-          <div className="dk-ins-card">
-            <div className="dk-ins-head">
-              <span>当前打样规格</span>
-              <span className="dk-mono" style={{ fontSize: 12, color: optimized ? '#6EE7B7' : 'var(--dk-gold-bright)' }}>
-                {optimized ? '5 拼优化' : '4 拼开度'}
-              </span>
-            </div>
-            <div className="dk-spec-kv">
-              <span className="dk-spec-k">成品尺寸</span>
-              <span className="dk-spec-v dk-mono">{boxSize}</span>
-            </div>
-            <div className="dk-spec-kv">
-              <span className="dk-spec-k">材质用纸</span>
-              <span className="dk-spec-v">{paperDisplay}</span>
-            </div>
-            <div className="dk-spec-kv">
-              <span className="dk-spec-k">印色方案</span>
-              <span className="dk-spec-v">四色 + 1 专色</span>
-            </div>
-            <div className="dk-spec-kv">
-              <span className="dk-spec-k">已选工艺</span>
-              <span className="dk-spec-v">{activeCraftLabels.join('、') || '素面基础'}</span>
-            </div>
-            <div className="dk-spec-kv">
-              <span className="dk-spec-k">印量档位</span>
-              <span className="dk-spec-v dk-mono">{qty.toLocaleString()} 套</span>
-            </div>
-          </div>
-
-          {/* AI Reference Range */}
-          <div className="dk-ins-card">
-            <div className="dk-ins-head">
-              <span>AI 阶梯参考价</span>
-              <span style={{ fontSize: 12, color: 'var(--dk-text-3)', fontWeight: 400 }}>含税 13%</span>
-            </div>
-            <div className="dk-price-hero dk-tnum">
-              ¥{pricing.low.toFixed(2)} – ¥{pricing.high.toFixed(2)}
-              <span style={{ fontSize: 13, color: 'var(--dk-text-2)', fontFamily: 'var(--dk-font-sans)', fontWeight: 400 }}> /套</span>
-            </div>
-            <div className="dk-spec-kv">
-              <span className="dk-spec-k">预估总价区间</span>
-              <span className="dk-spec-v dk-mono">
-                ¥{pricing.totalLow.toLocaleString()}–¥{pricing.totalHigh.toLocaleString()}
-              </span>
-            </div>
-            <div className="dk-spec-kv">
-              <span className="dk-spec-k">预计交期</span>
-              <span className="dk-spec-v">9–11 个工作日</span>
-            </div>
-          </div>
-
-          {/* AI Imposition Cost-Saver */}
-          {showFiveUpRule && (
-            <div className="dk-ins-card gold-glow">
-              <div className="dk-ins-head">
-                <span style={{ color: 'var(--dk-gold-bright)' }}>AI 拼版降本建议</span>
-                <span className="dk-chip ready" style={{ padding: '2px 8px' }}>省 14.8%</span>
-              </div>
-              <div style={{ fontSize: 12.5, color: 'var(--dk-text-2)', lineHeight: 1.5 }}>
-                盒高微调 2mm（65→63mm）即可从大度 4 拼升至 5 拼，正数大张减少 20%，不损视觉比例。
-              </div>
-
-              <div>
-                {optimized ? (
-                  <svg viewBox="0 0 240 62" width="100%" height="58" aria-label="5拼紧排示意">
-                    <rect x="2" y="2" width="236" height="58" rx="4" fill="#18161E" stroke="rgba(23,201,100,0.45)" strokeWidth="1" />
-                    <rect x="8" y="8" width="42" height="46" rx="2" fill="rgba(23,201,100,0.22)" stroke="#17C964" strokeWidth="1" />
-                    <rect x="54" y="8" width="42" height="46" rx="2" fill="rgba(23,201,100,0.22)" stroke="#17C964" strokeWidth="1" />
-                    <rect x="100" y="8" width="42" height="46" rx="2" fill="rgba(23,201,100,0.22)" stroke="#17C964" strokeWidth="1" />
-                    <rect x="146" y="8" width="42" height="46" rx="2" fill="rgba(23,201,100,0.22)" stroke="#17C964" strokeWidth="1" />
-                    <rect x="192" y="8" width="40" height="46" rx="2" fill="rgba(23,201,100,0.22)" stroke="#17C964" strokeWidth="1" />
-                    <rect x="28" y="20" width="184" height="22" rx="11" fill="rgba(12,11,14,0.88)" stroke="rgba(23,201,100,0.4)" strokeWidth="1" />
-                    <text x="120" y="35" textAnchor="middle" fill="#D1FAE5" fontSize="11.5" fontFamily="monospace">
-                      5 拼紧排 · 纸张利用率 91.4%
-                    </text>
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 240 62" width="100%" height="58" aria-label="4拼示意">
-                    <rect x="2" y="2" width="236" height="58" rx="4" fill="#18161E" stroke="rgba(212,168,83,0.35)" strokeWidth="1" />
-                    <rect x="8" y="8" width="43" height="46" rx="2" fill="rgba(212,168,83,0.18)" stroke="#D4A853" strokeWidth="1" />
-                    <rect x="55" y="8" width="43" height="46" rx="2" fill="rgba(212,168,83,0.18)" stroke="#D4A853" strokeWidth="1" />
-                    <rect x="102" y="8" width="43" height="46" rx="2" fill="rgba(212,168,83,0.18)" stroke="#D4A853" strokeWidth="1" />
-                    <rect x="149" y="8" width="43" height="46" rx="2" fill="rgba(212,168,83,0.18)" stroke="#D4A853" strokeWidth="1" />
-                    <rect x="196" y="8" width="36" height="46" rx="2" fill="rgba(225,29,72,0.18)" stroke="#E11D48" strokeDasharray="3 2" strokeWidth="1" />
-                    <text x="214" y="35" textAnchor="middle" fill="#FDA4AF" fontSize="11">余料</text>
-                    <rect x="24" y="20" width="152" height="22" rx="11" fill="rgba(12,11,14,0.88)" stroke="rgba(212,168,83,0.45)" strokeWidth="1" />
-                    <text x="100" y="35" textAnchor="middle" fill="#FBE9C0" fontSize="11.5" fontFamily="monospace">
-                      4 拼 · 利用率 74.2%
-                    </text>
-                  </svg>
-                )}
-              </div>
-
-              <button
-                type="button"
-                className={'dk-btn-gold' + (optimized ? ' outline' : '')}
-                style={{ width: '100%' }}
-                onClick={() => {
-                  setOptimized(v => !v);
-                  flash(!optimized ? `已采纳 5 拼降本方案，预计节省 ¥${pricing.savings.toLocaleString()}` : '已还原标准 4 拼开度');
-                }}
-              >
-                {optimized ? '已采纳 5 拼优化 · 点击还原' : `采纳降本 · 省 ¥${pricing.savings.toLocaleString()}`}
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="dk-inspector-foot">
-          <button type="button" className="dk-btn-primary" style={{ width: '100%' }} disabled={busy} onClick={handleQuickSubmitInquiry}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="12" y1="18" x2="12" y2="12" />
-              <line x1="9" y1="15" x2="15" y2="15" />
-            </svg>
-            {busy ? '正在提交核价…' : '提交正式核价'}
-          </button>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, color: 'var(--dk-text-3)' }}>
-            <span>直达报价员 AI 核价台账</span>
-            <button
-              type="button"
-              style={{ color: 'var(--dk-gold-bright)', fontSize: 11.5 }}
-              onClick={() =>
-                setAdvancedModal({
-                  spec: {
-                    product: productType,
-                    quantity: qty,
-                    size: boxSize,
-                    paper: paperName,
-                    finishes: activeFinishes,
-                    notes: [],
-                  },
-                })
-              }
-            >
-              高级附件询价单
-            </button>
-          </div>
-        </div>
+        {stageTab==='quote' || stageTab==='track' ?
+          <ReviewInspector q={reviewedInquiry} onReturn={()=>switchStage('darkroom')}
+            onAccept={()=>setAcceptId(reviewedInquiry?.offer?.id || '')}/> :
+          <DraftInspector draft={draft} trial={trial} trialError={trialError} retryTrial={retryTrial}
+            edit={()=>setEditing(true)} restore={()=>setSpec({...spec,requestedNup:undefined})}
+            apply={applyPlan} canSuggest={isRuleEnabled('r1')} revert={previous?()=>setSpec(previous):undefined}
+            advanced={()=>setAdvancedModal({...draft,spec:submissionSpec,design,initialFile:picture?.file,withFile:true})}
+            submit={handleQuickSubmitInquiry} error={error} busy={busy || reading || uploading}/>}
       </aside>
 
-      {advancedModal && <CustomerForm start={advancedModal} onClose={() => setAdvancedModal(undefined)} />}
+      {comparing && <Modal title="阶梯印量对比" onClose={()=>setComparing(false)}>
+        <div className="stack">
+          <p>{productName} · {spec.size} · {paperDisplay}</p>
+          <p className="dk-subtle">按当前工艺与拼法分别试算。选择一档作为本次主报价数量。</p>
+          {!trial ? <p>{trialError || '正在试算…'}</p> : <div className="dk-tier-list">
+            <div><span>印量</span><span>换算单价</span><span>含税总额</span></div>
+            {trial.tiers.map(t=><button key={t.quantity} type="button" aria-pressed={qty===t.quantity}
+              onClick={()=>{setSpec({...spec,quantity:t.quantity});setComparing(false);}}>
+              <span>{t.quantity.toLocaleString()} {unit}</span>
+              <span>{t.unitPrice===null?'—':'¥'+t.unitPrice.toFixed(4)}</span>
+              <strong>{t.total===null?'待核价':money(t.total)}</strong>
+            </button>)}
+          </div>}
+        </div>
+      </Modal>}
+      {advancedModal && <CustomerForm start={advancedModal} onDone={submitted} onClose={()=>setAdvancedModal(undefined)}/>}
+      {editing && <DraftEditor value={draft} onSave={next=>{
+        update(next);setEditing(false); if (next.spec.brandName!==spec.brandName) setShowDesign(true);
+        add(message('打样规格已更新。'+describe(next.spec)+'。',{preview:true}));
+      }} close={()=>setEditing(false)}/>}
+      {reviewedInquiry?.offer && acceptId===reviewedInquiry.offer.id && <AcceptOffer q={reviewedInquiry}
+        onClose={()=>setAcceptId('')} onDone={simulate=>{
+          if (simulate) selectOrder(acceptId.replace('BJ-','PO-'));
+        }}/>}
     </div>
   );
 }

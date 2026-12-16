@@ -22,7 +22,7 @@ export const PRODUCTS: Record<ProductType, ProductMeta> = {
   flyer: { key: 'flyer', name: '宣传单', unit: '张', keywords: ['宣传单', '传单', '单页', 'DM', '折页'], defaultQty: 2000, defaultSize: '210×285mm', defaultPaper: '157g 铜版纸', ratio: 210 / 285, weight: 10 },
   poster: { key: 'poster', name: '海报', unit: '张', keywords: ['海报', '招贴', '展板', '易拉宝'], defaultQty: 100, defaultSize: '420×570mm', defaultPaper: '200g 铜版纸', ratio: 420 / 570, weight: 48 },
   brochure: { key: 'brochure', name: '画册', unit: '本', keywords: ['画册', '手册', '宣传册', '样本', '杂志', '书'], defaultQty: 500, defaultSize: '210×285mm', defaultPaper: '157g 铜版纸', ratio: 210 / 285, weight: 180 },
-  box: { key: 'box', name: '包装盒', unit: '个', keywords: ['包装盒', '盒子', '礼盒', '彩盒', '包装', '纸盒'], defaultQty: 1000, defaultSize: '200×150×80mm', defaultPaper: '350g 白卡纸', ratio: 1.2, weight: 90 },
+  box: { key: 'box', name: '包装盒', unit: '套', keywords: ['包装盒', '盒子', '礼盒', '彩盒', '包装', '纸盒'], defaultQty: 1000, defaultSize: '200×150×80mm', defaultPaper: '350g 白卡纸', ratio: 1.2, weight: 90 },
   bag: { key: 'bag', name: '手提袋', unit: '个', keywords: ['手提袋', '纸袋', '袋子', '购物袋', '包装袋'], defaultQty: 1000, defaultSize: '250×320×100mm', defaultPaper: '200g 白卡纸', ratio: 0.85, weight: 60 },
   custom: { key: 'custom', name: '其他定制品', unit: '件', keywords: ['其他定制', '定制品', '非标产品'], defaultQty: 1000, defaultSize: '100×100mm', defaultPaper: '待确认', ratio: 1, weight: 0 },
   sticker: { key: 'sticker', name: '不干胶标签', unit: '张', keywords: ['不干胶', '标签', '贴纸', '瓶贴', '封口贴'], defaultQty: 3000, defaultSize: 'Φ50mm 圆形', defaultPaper: '铜版不干胶', ratio: 1, weight: 0.8 },

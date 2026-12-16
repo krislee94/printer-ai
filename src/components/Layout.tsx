@@ -4,12 +4,12 @@ import { useFlash, useOffice, usePortal } from '../quotation/session';
 import { useAtelier } from '../atelier/store';
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const office = useOffice();
   const portal = usePortal();
   const flash = useFlash();
-  const { data: atelier, setAdminBadgeRole } = useAtelier();
+  const { data: atelier } = useAtelier();
 
   const isAdmin = pathname.startsWith('/admin') && !portal.customerOnly;
   const isFlushWorkspace = pathname === '/' || pathname === '/admin' || /^\/admin\/(costing|production|crm|kb)$/.test(pathname);
@@ -19,31 +19,21 @@ export default function Layout({ children }: { children: ReactNode }) {
     document.title = (isAdmin ? '管理后台 · 印厂中枢' : '暗房工作台') + ' · 中华印刷 PrintAI';
   }, [pathname, isAdmin]);
 
-  const activeRole = !isAdmin
-    ? 'client'
-    : office?.role === 'pricer'
-      ? 'pricer'
-      : office?.role === 'sales' && atelier.adminBadgeRole === 'sales'
-        ? 'sales'
-        : atelier.adminBadgeRole;
+  const inquiryId=pathname.match(/^\/(?:admin\/quote|inquiries)\/([^/]+)/)?.[1] || new URLSearchParams(search).get('id');
+  const customerPath=inquiryId && isAdmin ? '/?stage=quote&id='+encodeURIComponent(inquiryId) : '/';
+  const costingPath=inquiryId ? '/admin/costing?id='+encodeURIComponent(inquiryId) : '/admin/costing';
+  const activeRole = isAdmin ? office?.role : 'client';
 
   const handleRoleClick = (target: 'client' | 'pricer' | 'sales' | 'admin') => {
     if (target === 'client') {
-      navigate('/');
+      navigate(customerPath);
       flash('已切换至「客户」暗房工作台视角');
       return;
     }
-    setAdminBadgeRole(target);
-    if (office) {
-      office.switchRole(target === 'pricer' ? 'pricer' : 'sales');
-    } else {
-      sessionStorage.setItem('printer-demo-role', target === 'pricer' ? 'pricer' : 'sales');
-    }
-    if (target === 'pricer' || target === 'sales') {
-      navigate('/admin/costing');
-    } else {
-      navigate('/admin');
-    }
+    if (office) office.switchRole(target);
+    else sessionStorage.setItem('printer-demo-role',target);
+    if (target === 'admin') navigate('/admin');
+    else if (pathname !== '/admin/costing' && !pathname.startsWith('/admin/quote/')) navigate(costingPath);
     const labels = { pricer: '报价员', sales: '营业员', admin: '管理员' };
     flash(`已切换模拟岗位为「${labels[target]}」`);
   };
@@ -66,7 +56,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       ? '/admin/costing'
       : !isAdmin && pendingClientConfirm > 0
         ? '/?stage=quote'
-        : atelier.notif.to;
+        : portal.customerOnly && atelier.notif.to.startsWith('/admin') ? '/inquiries' : atelier.notif.to;
 
   return (
     <div className={'dk-app' + (isAdmin ? ' office' : '')}>
@@ -88,7 +78,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
         {!portal.customerOnly ? (
           <nav className="dk-mode-switch" aria-label="双端视角切换">
-            <NavLink to="/" end className={() => 'dk-mode-btn' + (!isAdmin ? ' active' : '')}>
+            <NavLink to={customerPath} end className={() => 'dk-mode-btn' + (!isAdmin ? ' active' : '')}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="4" width="18" height="14" rx="2" />
                 <path d="M8 20h8M12 18v2" />
@@ -133,7 +123,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       {!isFlushWorkspace && (
         <footer className="app-footer">
           <span>中华印刷 · PrintAI 暗房工作台</span>
-          <span>{isAdmin ? '价格与岗位均为本机演示数据，支持真实核价与发布流转' : '参考区间供选型对比，正式报价以核价发布版本为准'}</span>
+          <span>{isAdmin ? '价格与岗位均为本机演示数据，支持真实核价与发布流转' : '参考价供选型对比，正式报价以核价发布版本为准'}</span>
           {isAdmin && portal.customerUrl && (
             <a className="text-link" href={portal.customerUrl} target="_blank" rel="noreferrer">打开客户专用窗口</a>
           )}
