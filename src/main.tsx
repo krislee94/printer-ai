@@ -11,6 +11,7 @@ import './styles/customer.css';
 import './styles/office.css';
 import './styles/responsive.css';
 import './styles/darkroom.css';
+import './styles/product-console.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
