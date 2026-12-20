@@ -19,6 +19,7 @@ import { OfferSheet } from '../components/QuotePanel';
 import Modal from '../components/Modal';
 import Icon from '../components/Icon';
 import ProductPreview from '../components/ProductPreview';
+import EstimateSheetEditor from '../components/EstimateSheetEditor';
 
 function History({q}: {q: Inquiry}) {
   return <section className="stack">
@@ -191,7 +192,8 @@ function Editor({ q }: {q: Inquiry}) {
             <button className="text-link" onClick={()=>ask('rates')}><Icon name="refresh" size={14}/>更新目录价</button>
             <span className="muted">改动仅用于本单</span>
           </div>
-          <RecipeEditor recipe={recipe} setRecipe={patchRecipe} result={result}/>
+          <EstimateSheetEditor customer={r.customer} orderNo={q.id} printNo={printNo} spec={spec} recipe={recipe} result={result} setRecipe={patchRecipe}/>
+          <details className="advanced-recipe-editor"><summary>展开高级核价配置</summary><RecipeEditor recipe={recipe} setRecipe={patchRecipe} result={result}/></details>
         </> : <Breakdown result={result} recipe={recipe}/>)}
         {active==='多方案试价' && <Comparison draft={!!draft} key={q.version} q={q} recipe={recipe} onSelect={canEdit && !draft ? next=>setStart({ revise:q, spec:next, fromTrial:true,
           message:'采用对比方案，调整为 ' + quantityText(next) + '，' + next.paper }) : undefined}/>}

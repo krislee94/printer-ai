@@ -406,8 +406,7 @@ function CostingDrawer({ q, label, onCopy, onChange }:{
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px solid var(--dk-border-subtle)' }}>
         <Link to={'/admin/quote/' + q.id} className="text-link">
-          完整配方与多档试价工作台
-        </Link>
+          打开估价单样式核价</Link>
         <button type="button" className="text-link" onClick={onCopy}>
           以此单翻单
         </button>
