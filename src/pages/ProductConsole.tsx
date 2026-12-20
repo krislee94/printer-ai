@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { usePortal, usePost } from '../quotation/session';
+import CustomerForm, { type StartRequest } from '../components/CustomerForm';
 import Icon from '../components/Icon';
 
 type Message = {
@@ -74,6 +76,11 @@ export default function ProductConsole() {
   const [detailTab, setDetailTab] = useState<DetailTab>('summary');
   const [toast, setToast] = useState('');
   const [quoteConfirmed, setQuoteConfirmed] = useState(false);
+  const [requestStart, setRequestStart] = useState<StartRequest>();
+  const [params] = useSearchParams();
+  const { inquiries } = usePortal();
+  const { post, busy } = usePost();
+  const activeInquiry = inquiries.find(item => item.id === params.get('id')) ?? inquiries[0];
 
   const showToast = (text: string) => {
     setToast(text);
@@ -101,34 +108,43 @@ export default function ProductConsole() {
 
   const handleQuickReply = (text: string) => {
     addMessage(text);
+    if (text.includes('\u8865\u5145')) {
+      setRequestStart(activeInquiry ? { source: activeInquiry, withFile: true } : { withFile: true });
+      return;
+    }
+    if (text.includes('\u4e0a\u6b21') && activeInquiry) {
+      setRequestStart({ source: activeInquiry });
+      return;
+    }
     window.setTimeout(() => {
       setMessages(items => [...items, {
         id: Date.now() + 1,
         role: 'assistant',
-        text: text.includes('补充')
-          ? '可以，请继续提供收货地址或上传文件。'
-          : '好的，我会按当前规格重新核价，并保留这版报价记录。',
-        time: '刚刚',
+        text: '??????????????????????????????',
+        time: '??',
       }]);
     }, 300);
   };
 
-  const confirmQuote = () => {
+  const confirmQuote = async () => {
+    if (activeInquiry?.offer) {
+      const accepted = await post({
+        kind: 'accept',
+        id: activeInquiry.id,
+        revision: activeInquiry.revision,
+        offerId: activeInquiry.offer.id,
+        expectedTotal: activeInquiry.offer.total,
+      }, '???????????????');
+      if (!accepted) return;
+    }
     setQuoteConfirmed(true);
     setDetailTab('quote');
-    addMessage('确认这版报价，按当前规格进入审核。');
-    showToast('已标记为待审核，业务顾问会继续跟进');
+    addMessage('?????????????????');
+    showToast(activeInquiry?.offer ? '???????' : '?????????????????');
   };
 
   const uploadFile = () => {
-    setMessages(items => [...items, {
-      id: Date.now(),
-      role: 'customer',
-      text: '需求表_25-02300.xlsx',
-      time: '刚刚',
-      kind: 'file',
-    }]);
-    showToast('已添加示例文件，等待解析');
+    setRequestStart(activeInquiry ? { source: activeInquiry, withFile: true } : { withFile: true });
   };
 
   return (
@@ -177,12 +193,13 @@ export default function ProductConsole() {
 
           <aside className="detail-panel">
             <div className="detail-tabs"><button className={detailTab === 'summary' ? 'active' : ''} onClick={() => setDetailTab('summary')}>订单摘要</button><button className={detailTab === 'quote' ? 'active' : ''} onClick={() => setDetailTab('quote')}>估价单</button><button className={detailTab === 'files' ? 'active' : ''} onClick={() => setDetailTab('files')}>文件</button></div>
-            {detailTab === 'summary' && <SummaryPanel onConfirm={confirmQuote} onReview={() => showToast('已发起内部审核')} quoteConfirmed={quoteConfirmed} />}
-            {detailTab === 'quote' && <QuotePanel onConfirm={confirmQuote} quoteConfirmed={quoteConfirmed} />}
+            {detailTab === 'summary' && <SummaryPanel onConfirm={confirmQuote} onReview={() => setRequestStart(activeInquiry ? { source: activeInquiry } : { withFile: true })} quoteConfirmed={quoteConfirmed} busy={busy} />}
+            {detailTab === 'quote' && <QuotePanel onConfirm={confirmQuote} quoteConfirmed={quoteConfirmed} busy={busy} />}
             {detailTab === 'files' && <FilesPanel onUpload={uploadFile} />}
           </aside>
         </div>
       </div>
+      {requestStart && <CustomerForm start={requestStart} onClose={() => setRequestStart(undefined)} />}
       {toast && <div className="prototype-toast" role="status">{toast}</div>}
     </div>
   );
@@ -196,12 +213,12 @@ function MessageBubble({ message, onViewQuote }: { message: Message; onViewQuote
   </div>;
 }
 
-function SummaryPanel({ onConfirm, onReview, quoteConfirmed }: { onConfirm: () => void; onReview: () => void; quoteConfirmed: boolean }) {
-  return <div className="detail-content"><section className="customer-card"><div className="customer-avatar">山</div><div><strong>山岚茶集</strong><small>杭州山岚茶业有限公司</small></div><span className="online-badge">在线</span></section><section className="detail-section"><div className="section-title"><strong>资料收集</strong><span>4 / 6</span></div><div className="mini-progress"><i /></div><dl className="summary-list"><div><dt>订单号</dt><dd>25/02300</dd></div><div><dt>产品</dt><dd>兑换券</dd></div><div><dt>数量</dt><dd>10,000 份</dd></div><div><dt>规格</dt><dd>150 × 60 mm</dd></div><div><dt>工艺</dt><dd>铜版纸 · 覆膜</dd></div><div><dt>交期</dt><dd>6 月 28 日前</dd></div></dl></section><section className="detail-section"><div className="section-title"><strong>待补充</strong><span className="warning-text">2 项</span></div><button className="missing-field" onClick={() => onReview()}><span>＋</span><div><b>收货地址</b><small>影响运输费用</small></div><Icon name="arrow" size={14} /></button><button className="missing-field" onClick={() => onReview()}><span>＋</span><div><b>是否需要设计</b><small>可由印前预检协助</small></div><Icon name="arrow" size={14} /></button></section><section className="review-card"><span>估价草稿</span><strong>¥6,900.00</strong><small>含税预估 · 资料补齐后复核</small><button className="primary-small" onClick={onConfirm}>{quoteConfirmed ? '已提交审核' : '确认需求并发起审核'}</button></section></div>;
+function SummaryPanel({ onConfirm, onReview, quoteConfirmed, busy }: { onConfirm: () => void; onReview: () => void; quoteConfirmed: boolean; busy: boolean }) {
+  return <div className="detail-content"><section className="customer-card"><div className="customer-avatar">山</div><div><strong>山岚茶集</strong><small>杭州山岚茶业有限公司</small></div><span className="online-badge">在线</span></section><section className="detail-section"><div className="section-title"><strong>资料收集</strong><span>4 / 6</span></div><div className="mini-progress"><i /></div><dl className="summary-list"><div><dt>订单号</dt><dd>25/02300</dd></div><div><dt>产品</dt><dd>兑换券</dd></div><div><dt>数量</dt><dd>10,000 份</dd></div><div><dt>规格</dt><dd>150 × 60 mm</dd></div><div><dt>工艺</dt><dd>铜版纸 · 覆膜</dd></div><div><dt>交期</dt><dd>6 月 28 日前</dd></div></dl></section><section className="detail-section"><div className="section-title"><strong>待补充</strong><span className="warning-text">2 项</span></div><button className="missing-field" onClick={() => onReview()}><span>＋</span><div><b>收货地址</b><small>影响运输费用</small></div><Icon name="arrow" size={14} /></button><button className="missing-field" onClick={() => onReview()}><span>＋</span><div><b>是否需要设计</b><small>可由印前预检协助</small></div><Icon name="arrow" size={14} /></button></section><section className="review-card"><span>估价草稿</span><strong>¥6,900.00</strong><small>含税预估 · 资料补齐后复核</small><button className="primary-small" disabled={busy} onClick={onConfirm}>{quoteConfirmed ? '已提交审核' : '确认需求并发起审核'}</button></section></div>;
 }
 
-function QuotePanel({ onConfirm, quoteConfirmed }: { onConfirm: () => void; quoteConfirmed: boolean }) {
-  return <div className="detail-content"><div className="quote-panel-title"><div><span className="eyebrow">估价单</span><strong>25/02300</strong></div><span className="draft-badge">{quoteConfirmed ? '待审核' : '草稿'}</span></div><div className="quote-total"><small>含税预估总价</small><strong>¥6,900.00</strong><span>单价约 ¥0.69 / 份</span></div><div className="quote-lines">{quoteRows.map(([label, amount]) => <div key={label}><span>{label}</span><b>{amount}</b></div>)}</div><div className="quote-note">示例估算，附件原表部分公式异常，正式报价前会由核价员复核。</div><button className="primary-small" onClick={onConfirm}>{quoteConfirmed ? '已提交审核' : '确认报价并发起审核'}</button><button className="outline-small" onClick={() => window.print()}><Icon name="download" size={14} />下载估价单</button></div>;
+function QuotePanel({ onConfirm, quoteConfirmed, busy }: { onConfirm: () => void; quoteConfirmed: boolean; busy: boolean }) {
+  return <div className="detail-content"><div className="quote-panel-title"><div><span className="eyebrow">估价单</span><strong>25/02300</strong></div><span className="draft-badge">{quoteConfirmed ? '待审核' : '草稿'}</span></div><div className="quote-total"><small>含税预估总价</small><strong>¥6,900.00</strong><span>单价约 ¥0.69 / 份</span></div><div className="quote-lines">{quoteRows.map(([label, amount]) => <div key={label}><span>{label}</span><b>{amount}</b></div>)}</div><div className="quote-note">示例估算，附件原表部分公式异常，正式报价前会由核价员复核。</div><button className="primary-small" disabled={busy} onClick={onConfirm}>{quoteConfirmed ? '已提交审核' : '确认报价并发起审核'}</button><button className="outline-small" onClick={() => window.print()}><Icon name="download" size={14} />下载估价单</button></div>;
 }
 
 function FilesPanel({ onUpload }: { onUpload: () => void }) {

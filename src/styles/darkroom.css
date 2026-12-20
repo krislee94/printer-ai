@@ -1887,3 +1887,121 @@
 }
 .dk-app .btn.primary { color: #fff; background: #1a9a78; border-color: #1a9a78; box-shadow: 0 6px 16px rgba(26,154,120,.18); }
 .dk-app .btn.primary:hover:not(:disabled) { background: #087e62; border-color: #087e62; }
+.estimate-process-cell { display: grid; gap: 4px; min-width: 0; }.estimate-process-cell select,.estimate-process-cell input { width: 100%; }.estimate-empty-row { padding: 10px; color: #9aa8aa; border-bottom: 1px solid #edf1f0; background: #fcfdfd; font-size: 10px; }
+
+/* Excel-like estimate sheet. The sheet stays compact on desktop and scrolls as one
+   surface on narrow screens so the column relationships remain readable. */
+.estimate-sheet,
+.quote-sheet { max-width: 1180px; margin-inline: auto; }
+.estimate-sheet-head { align-items: center; padding: 13px 15px 11px; border-bottom: 2px solid #177e66; background: linear-gradient(180deg, #fff, #f8fcfa); }
+.estimate-sheet-head h2 { margin: 0; color: #1c5149; font-size: 22px; font-weight: 720; letter-spacing: .16em; text-align: center; }
+.estimate-sheet-head > div:first-child { flex: 1; text-align: center; }
+.estimate-sheet-eyebrow { display: block; margin-bottom: 3px; color: #6f8d88; font-size: 10px; letter-spacing: .04em; }
+.estimate-sheet-actions { min-width: 170px; justify-content: flex-end; }
+.estimate-sheet-meta { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 0; border: 1px solid #b9d1c9; border-radius: 0; background: #fff; }
+.estimate-sheet-meta label { min-height: 36px; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 6px; padding: 6px 8px; border-right: 1px solid #d5e4df; border-bottom: 1px solid #d5e4df; }
+.estimate-sheet-meta label:nth-child(4n) { border-right: 0; }
+.estimate-sheet-meta label:nth-last-child(-n + 4) { border-bottom: 0; }
+.estimate-sheet-meta span { color: #6a8984; font-size: 10px; white-space: nowrap; }
+.estimate-sheet-meta strong { color: #314f4e; font-size: 11px; }
+.estimate-sheet-toolbar { border-radius: 0; border-color: #b9d1c9; background: #eff8f4; }
+.estimate-sheet-scroll { width: 100%; overflow-x: auto; border: 1px solid #b9d1c9; border-top: 0; background: #fff; }
+.estimate-sheet-table { width: 100%; min-width: 960px; border-collapse: collapse; table-layout: fixed; color: #355553; font-size: 10px; }
+.estimate-sheet-table th,
+.estimate-sheet-table td { min-width: 62px; height: 31px; padding: 5px 6px; border-right: 1px solid #d5e4df; border-bottom: 1px solid #d5e4df; vertical-align: middle; text-align: center; }
+.estimate-sheet-table th:last-child,
+.estimate-sheet-table td:last-child { border-right: 0; }
+.estimate-sheet-table th { color: #436e68; background: #e9f5f0; font-size: 10px; font-weight: 700; white-space: normal; }
+.estimate-sheet-table td { background: #fff; }
+.estimate-sheet-table tbody tr:nth-child(even) td { background: #fbfdfc; }
+.estimate-sheet-table tbody tr:hover td { background: #f0faf6; }
+.estimate-sheet-table .section-code { width: 34px; min-width: 34px; padding-inline: 3px; color: #107a61; background: #dcf1e9; font-weight: 750; }
+.estimate-sheet-table .row-label { text-align: left; }
+.estimate-sheet-table .row-total { color: #177d64; font-weight: 700; }
+.estimate-sheet-table input,
+.estimate-sheet-table select { width: 100%; min-width: 0; height: 25px; padding: 2px 4px; border: 1px solid #d0e0da; border-radius: 2px; color: #375452; background: #fff; font: inherit; }
+.estimate-sheet-table input:focus,
+.estimate-sheet-table select:focus { border-color: #44a88c; box-shadow: 0 0 0 2px rgba(26,154,120,.12); outline: 0; }
+.estimate-sheet-table .formula-error { color: #af6b38; background: #fff7eb; font-weight: 650; }
+.estimate-sheet-table .muted-cell { color: #8ca09e; }
+.estimate-sheet-table .subtotal-row td { color: #205a51; background: #eef8f3; font-weight: 700; }
+.estimate-sheet-table .subtotal-row td:first-child { text-align: left; }
+.estimate-section-title { min-height: 34px; padding: 8px 11px; border: 1px solid #b9d1c9; border-bottom: 0; border-radius: 0; color: #1e5b50; background: #e3f3ed; }
+.estimate-section-title strong { font-size: 12px; font-weight: 750; }
+.estimate-section-title > span { color: #62827d; font-size: 10px; }
+.estimate-section-title b { color: #147d63; font-size: 11px; }
+.estimate-sheet-section { overflow: visible; border: 0; border-radius: 0; }
+.estimate-sheet-section + .estimate-sheet-section { margin-top: 10px; }
+.estimate-sheet-section .estimate-table-head,
+.estimate-sheet-section .estimate-table-row { min-width: 760px; }
+.estimate-sheet-section .estimate-table-head { border: 1px solid #b9d1c9; border-bottom: 0; }
+.estimate-sheet-section .estimate-table-row { border-inline: 1px solid #d5e4df; }
+.estimate-sheet-section .estimate-table-row:last-of-type { border-bottom: 1px solid #b9d1c9; }
+.estimate-section-footer { border: 1px solid #b9d1c9; border-top: 0; border-radius: 0; background: #f8fcfa; }
+.estimate-section-footer select { min-width: 245px; }
+.estimate-sheet .estimate-sheet-warning,
+.estimate-sheet-warning { display: flex; align-items: flex-start; gap: 7px; padding: 8px 10px; border: 1px solid #f0d7b5; border-radius: 3px; color: #98612e; background: #fff8ed; font-size: 10px; line-height: 1.5; }
+.estimate-sheet-summary { grid-template-columns: repeat(6, minmax(100px, 1fr)); gap: 0; padding: 0; border: 1px solid #b9d1c9; border-radius: 0; background: #fff; }
+.estimate-sheet-summary > div { min-height: 53px; padding: 8px 10px; border: 0; border-right: 1px solid #d5e4df; border-bottom: 1px solid #d5e4df; border-radius: 0; background: #fff; }
+.estimate-sheet-summary > div:nth-child(6n) { border-right: 0; }
+.estimate-sheet-summary > div:last-child { grid-column: span 2; border-right: 0; border-bottom: 0; }
+.estimate-sheet-summary span { color: #6d8b87; font-size: 9px; }
+.estimate-sheet-summary strong { color: #345754; font-size: 13px; }
+.estimate-sheet-summary .summary-total { background: #e7f6f0; border-color: #a9d8c8; }
+.estimate-sheet-summary .summary-total strong { color: #087c61; font-size: 19px; }
+.estimate-sheet-summary small { color: #64817b; font-size: 9px; }
+.estimate-summary-table { width: 100%; min-width: 760px; border-collapse: collapse; border: 1px solid #b9d1c9; color: #355553; font-size: 10px; }
+.estimate-summary-table th,
+.estimate-summary-table td { padding: 6px 8px; border-right: 1px solid #d5e4df; border-bottom: 1px solid #d5e4df; text-align: right; }
+.estimate-summary-table th { color: #436e68; background: #e9f5f0; text-align: left; }
+.estimate-summary-table td:first-child { text-align: left; }
+.estimate-summary-table .grand-total td { color: #087c61; background: #e7f6f0; font-size: 12px; font-weight: 720; }
+.estimate-sheet .estimate-table-note { padding: 7px 10px; border: 1px solid #d5e4df; border-top: 0; }
+.estimate-sheet .quote-meta-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.estimate-sheet .estimate-sheet-table { min-width: 960px; }
+.estimate-sheet .estimate-paper-grid, .estimate-sheet .estimate-print-grid { min-width: 1160px; }
+.estimate-sheet .estimate-four-grid { min-width: 760px; }
+.estimate-sheet .money-cell { color: #177d64; font-weight: 700; text-align: right; white-space: nowrap; }
+.estimate-sheet .basis-note { display: block; color: #8ca09e; font-size: 9px; }
+.estimate-sheet-footer-sign { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 12px 4px 2px; color: #6d8580; font-size: 10px; }
+.estimate-sheet-summary.quote-sheet-summary { display: block; }
+.estimate-sheet-summary.quote-sheet-summary > .summary-label { display: inline-grid; width: 16.666%; min-height: 65px; vertical-align: top; }
+.estimate-sheet-summary .summary-metrics,
+.estimate-sheet-summary .summary-cost-lines,
+.estimate-sheet-summary .summary-final { display: flex; flex-wrap: wrap; gap: 8px 18px; width: 100%; padding: 9px 10px; border-right: 0; border-bottom: 1px solid #d5e4df; background: #f8fcfa; }
+.estimate-sheet-summary .summary-metrics span,
+.estimate-sheet-summary .summary-cost-lines span,
+.estimate-sheet-summary .summary-final span { color: #5e7b76; font-size: 10px; }
+.estimate-sheet-summary .summary-cost-lines b { color: #345754; margin-left: 3px; }
+.estimate-sheet-summary .summary-final { border-bottom: 0; background: #e7f6f0; }
+.estimate-sheet-summary .summary-final strong { color: #087c61; font-size: 14px; }
+.estimate-sheet-section .estimate-sheet-scroll .estimate-sheet-table tfoot th { color: #205a51; background: #eef8f3; font-weight: 700; }
+
+@media (max-width: 900px) {
+  .estimate-sheet-head { align-items: stretch; flex-direction: column; }
+  .estimate-sheet-head > div:first-child { text-align: left; }
+  .estimate-sheet-actions { min-width: 0; justify-content: flex-start; }
+  .estimate-sheet-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .estimate-sheet-meta label:nth-child(4n) { border-right: 1px solid #d5e4df; }
+  .estimate-sheet-meta label:nth-child(2n) { border-right: 0; }
+  .estimate-sheet-meta label:nth-last-child(-n + 4) { border-bottom: 1px solid #d5e4df; }
+  .estimate-sheet-meta label:nth-last-child(-n + 2) { border-bottom: 0; }
+  .estimate-sheet-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .estimate-sheet-summary > div:nth-child(6n) { border-right: 1px solid #d5e4df; }
+  .estimate-sheet-summary > div:nth-child(3n) { border-right: 0; }
+  .estimate-sheet-summary > div:last-child { grid-column: span 3; }
+  .estimate-sheet .quote-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .estimate-sheet-summary.quote-sheet-summary > .summary-label { width: 33.333%; }
+  .estimate-sheet-footer-sign { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .estimate-sheet { padding: 9px; }
+  .estimate-sheet-head h2 { font-size: 19px; }
+  .estimate-sheet-meta label { grid-template-columns: 64px minmax(0, 1fr); padding-inline: 6px; }
+  .estimate-sheet-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .estimate-sheet-summary > div:nth-child(3n) { border-right: 1px solid #d5e4df; }
+  .estimate-sheet-summary > div:nth-child(2n) { border-right: 0; }
+  .estimate-sheet-summary > div:last-child { grid-column: span 2; }
+  .estimate-sheet-summary.quote-sheet-summary > .summary-label { width: 50%; }
+  .estimate-sheet-footer-sign { grid-template-columns: 1fr; }
+}
