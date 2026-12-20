@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, unlinkS
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { initialDatabase } from '../src/quotation/seed';
-import { publicView, transition } from '../src/quotation/workflow';
+import { publicView, transition, previewInquiry } from '../src/quotation/workflow';
 
 const maxFile = 10 * 1024 * 1024;
 function json(res, code, data) {
@@ -51,13 +51,17 @@ export function createApi(dir, customerUrl = '') {
     if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) return json(res, 403, { error: '只允许本机同源访问' });
     if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(req.headers.host || '')) return json(res, 403, {error:'仅限本机演示'});
     const role = req.headers['x-demo-role'] || 'customer';
-    if (!['sales', 'pricer', 'customer'].includes(role) || (customerOnly && role !== 'customer')) return json(res, 403, { error: '无此岗位权限' });
+    if (!['sales', 'pricer', 'admin', 'customer'].includes(role) || (customerOnly && role !== 'customer')) return json(res, 403, { error: '无此岗位权限' });
     try {
       if (url === '/api/health' && req.method === 'GET') return json(res, 200, { service: 'printer-ai-quote', version: 1, customerOnly, instance, pid: customerOnly ? undefined : process.pid });
       if (url === '/api/portal' && req.method === 'GET') {
         const snapshot = publicView(read(), customerOnly);
         if (!customerOnly) snapshot.customerUrl = customerUrl;
         return json(res, 200, snapshot);
+      }
+      if (url === '/api/estimate' && req.method === 'POST') {
+        const request = await parse(req);
+        return json(res, 200, previewInquiry(read(), request));
       }
       if (url === '/api/staff' && req.method === 'GET') {
         if (role === 'customer') return json(res, 403, { error: '请从报价后台进入' });

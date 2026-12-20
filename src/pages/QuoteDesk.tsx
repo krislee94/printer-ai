@@ -5,7 +5,8 @@ import { useOffice, usePortal, usePost } from '../quotation/session';
 import { costingCSV, downloadCSV } from '../quotation/export';
 import { applyTemplate, refreshRates } from '../quotation/recipe';
 import { attributesText, finishText } from '../quotation/spec';
-import { approvalHint } from '../quotation/workflow';
+import { marginPct } from '../atelier/insights';
+import { approvalHint, offerFor } from '../quotation/workflow';
 import { estimate } from '../services/pricing';
 import { fmtTime, money } from '../services/utils';
 import { AttachmentLink, ErrorNote, Field, Input, quantityText, Status } from '../components/Fields';
@@ -111,21 +112,17 @@ function Editor({ q }: {q: Inquiry}) {
     else if (prompt !== 'template') {
       const messages = { return:'已退回核价，上一版保留在历史中', reopen:'旧报价已撤回，等待重核', publish:'报价已发布到本机客户页',
         offline:'已记录线下确认，等待营业核对', record:'客户回复已登记，未投产' };
-      if (!await post({...stamp,kind:prompt,note:reason,offerId:q.offer?.id},messages[prompt])) return;
+      if (!await post({...stamp,kind:prompt,note:reason,offerId:q.offer?.id,expectedTotal:prompt==='publish' ? candidate?.total : undefined},messages[prompt])) return;
     }
     setPrompt(undefined);
   };
-  const candidate = {
-    id:q.id.replace('XJ-', 'BJ-') + '-V' + q.version,version:q.version,quantity:spec.quantity!,total:result.total,unitPrice:result.unitPrice,
-    tax:recipe.tax,terms:recipe.terms,leadDays:recipe.leadDays,publishedAt:Date.now(),expires:Date.now()+recipe.days*86400000,
-    paper:recipe.papers[0]?.material.name || spec.paper!,
-  };
+  const candidate = q.stage === 'ready' && !result.issues.length ? offerFor(q) : null;
   const next = pricing ? 0 : q.stage==='sales' ? 1 : q.stage==='ready'?2:q.stage==='published'?3:4;
-  const staffAction = pricing ? !sales : sales;
+  const staffAction = pricing ? role==='pricer' : sales;
   const canReprice = q.stage === 'published' || q.stage === 'accepted';
   return <div className="page quote-desk stack">
     <div className="line-head desk-crumb">
-      <Link className="back-link" to="/admin"><Icon name="back"/>报价台账</Link>
+      <Link className="back-link" to={"/admin/costing?id="+q.id}><Icon name="back"/>报价台账</Link>
       <div className="actions">
         <button className="text-link" disabled={!!stale} title="内部估价单，包含成本明细，请勿对客发送" onClick={()=>
           downloadCSV(q.id + '-V' + q.version + '-内部估价单' + (draft ? '-草稿' : ''),costingCSV(q,recipe,result,printNo,!!draft))}>
@@ -150,6 +147,7 @@ function Editor({ q }: {q: Inquiry}) {
     <section className="request-summary card">
       <div className="line-head">
         <div className="base-spec"><b>{quantityText(spec)}</b><span>{spec.size}</span><span>{spec.paper}</span>
+          {spec.requestedNup && <span>指定 {spec.requestedNup} 拼</span>}
           {attributesText(spec) && <span>{attributesText(spec)}</span>}
           <span>{finishText(spec)}</span>
           {r.due && <span>希望 {r.due} 前交付</span>}</div>
@@ -159,7 +157,10 @@ function Editor({ q }: {q: Inquiry}) {
         </div>
       </div>
       {spec.quantityOptions && spec.quantityOptions.length > 1 && <button className="text-link tier-link" onClick={()=>setActive('多方案试价')}>
-        客户希望比较 {spec.quantityOptions.map(n=>quantityText({...spec,quantity:n})).join(' / ')} <Icon name="arrow" size={14}/></button>}
+        可比较印量 {spec.quantityOptions.map(n=>quantityText({...spec,quantity:n})).join(' / ')} <Icon name="arrow" size={14}/></button>}
+      {q.reference && <p className="dk-ref-line">客户提交时含税参考价 {q.reference.total===null?'待人工核价':money(q.reference.total)}
+        {q.reference.total!==null && !result.issues.length && result.total!==q.reference.total && <strong>　当前差额 {money(result.total-q.reference.total)}</strong>}
+      </p>}
       {!!q.feedback && <p className="feedback"><b>客户或经办人最新回复</b>　{q.feedback}</p>}
       {q.events[0]?.action==='退回核价' && <p className="danger-text">退回原因　{q.events[0].note}</p>}
       <details className="raw-info">
@@ -206,11 +207,11 @@ function Editor({ q }: {q: Inquiry}) {
               <button className="btn flex" disabled={busy || !draft} onClick={()=>commit('edit')}>保存试算</button>
               {draft && <button className="btn ghost" onClick={()=>ask('discard')}>放弃修改</button>}
             </div>}
-            {!staffAction && !isComplete && <button className="btn primary block" onClick={()=>switchRole(sales?'pricer':'sales')}>切换至{sales?'报价员':'营业员'}</button>}
+            {!staffAction && !isComplete && <button className="btn primary block" onClick={()=>switchRole(pricing?'pricer':'sales')}>切换至{pricing?'报价员':'营业员'}</button>}
             {!sales && q.stage==='accepted' && <button className="btn primary" onClick={()=>switchRole('sales')}>切换至营业员</button>}
             {staffAction && <>
               {pricing && <button className="btn primary block" disabled={busy || !!result.issues.length} onClick={()=>commit('price')}>确认核价，送营业复核</button>}
-              {q.stage==='sales' && <button className="btn primary block" disabled={busy} onClick={() => post({...stamp,kind:'confirm'},'营业员已确认，核对后即可发布')}>营业员确认</button>}
+              {q.stage==='sales' && <button className="btn primary block" disabled={busy} onClick={() => post({...stamp,kind:'confirm',expectedTotal:result.total},'营业员已确认，核对后即可发布')}>营业员确认</button>}
               {q.stage==='sales' && <button className="btn" disabled={busy} onClick={()=>setSelling(true)}>调整报出价</button>}
               {q.stage==='ready' && <button className="btn primary block" onClick={()=>ask('publish')}>预览并发布报价</button>}
               {['sales','ready'].includes(q.stage) && <button className="btn ghost" onClick={()=>ask('return')}>退回核价</button>}
@@ -228,12 +229,14 @@ function Editor({ q }: {q: Inquiry}) {
         <button className="summary-shortcut" onClick={()=>details.current?.scrollIntoView({block:'start'})}>
           <span>返回明细</span><Icon name="back" size={15}/>
         </button>
+        {db.simulation?.settings.r2!==false && !result.issues.length && marginPct(result.cost,result.total,recipe.tax)<15 &&
+          <p className="warning">税前毛利率 {marginPct(result.cost,result.total,recipe.tax).toFixed(1)}%，低于 15%，请复核报出价。</p>}
         <p className="fine-print">合同估价参考路径 · {approvalHint(result.total,!!r.sourceId)}。当前仅演示报价两岗确认，未接入 ERP 合同审批。</p>
       </aside>
     </div>
     {prompt && <Modal title={prompts[prompt]} onClose={()=>setPrompt(undefined)} wide={prompt==='publish'}>
       <div className="stack">
-        {prompt==='publish' && <>
+        {prompt==='publish' && candidate && <>
           <OfferSheet request={r} offer={candidate}/>
           <p className="soft-note">发布后仅在本机客户页可见，不发送外部消息。</p>
         </>}
@@ -264,5 +267,5 @@ export default function QuoteDesk() {
   const {id} = useParams();
   const {db} = useOffice();
   const q = db.inquiries.find(x=>x.id===id);
-  return q ? <Editor key={q.id} q={q}/> : <div className="empty card"><p>未找到这张询价单</p><Link to="/admin">返回报价台账</Link></div>;
+  return q ? <Editor key={q.id} q={q}/> : <div className="empty card"><p>未找到这张询价单</p><Link to="/admin/costing">返回报价台账</Link></div>;
 }

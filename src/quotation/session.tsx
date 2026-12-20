@@ -40,7 +40,7 @@ function useSnapshot<T extends { revision: number }>(target: string, role: Role)
     };
     const tick = () => { if (!document.hidden) void load(); };
     void load();
-    const interval = window.setInterval(tick, 6000);
+    const interval = window.setInterval(tick, 2500);
     window.addEventListener('focus', tick);
     readers.add(load);
     return () => {
@@ -78,7 +78,10 @@ export function PortalProvider({ children }: { children: ReactNode }) {
 }
 
 export function OfficeProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<Staff>(() => sessionStorage.getItem('printer-demo-role') === 'sales' ? 'sales' : 'pricer');
+  const [role, setRole] = useState<Staff>(() => {
+    const chosen = sessionStorage.getItem('printer-demo-role');
+    return chosen === 'sales' || chosen === 'admin' ? chosen : 'pricer';
+  });
   const { data, error } = useSnapshot<Database>('staff', role);
   if (!data) return <ServiceMessage error={error} />;
   const switchRole = (next: Staff) => {

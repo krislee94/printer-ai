@@ -7,7 +7,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 const home = fileURLToPath(new URL('../', import.meta.url));
 const entry = join(home, 'dist-server/start.js');
 const data = resolve(process.env.PRINTER_DATA || join(home, '.printer-ai-data'));
-const port = Number(process.env.PRINTER_PORT || 5188);
+const port = Number(process.env.PRINTER_PORT || 5288);
 const marker = join(data, '.service-' + port + '.json');
 const logfile = join(data, 'service-' + port + '.log');
 const mode = process.argv[2] || 'start';
@@ -90,12 +90,12 @@ async function main() {
   if (!info) await startup();
   else if (owned(info)) console.log('本目录的报价系统已启动，沿用当前数据。');
   else console.log('已检测到另一份运行中的报价系统。本次打开该系统，数据仍在原启动目录。');
-  console.log('报价后台  ' + office + '/#/admin');
+  console.log('报价后台  ' + office + '/#/admin/costing');
   console.log('完整演示  ' + office + '/');
   console.log('客户专用  ' + customer + '/');
   console.log('仅此电脑可访问。关闭终端不影响本机演示。');
   if(process.platform==='darwin' && process.env.PRINTER_NO_OPEN!=='1'){
-    const opened=spawnSync('/usr/bin/open',[mode==='customer'?customer+'/':office+'/#/admin']);
+    const opened=spawnSync('/usr/bin/open',[mode==='customer'?customer+'/':office+'/']);
     if(opened.status!==0) console.warn('浏览器未自动打开，请用上方网址进入。');
   }
 }

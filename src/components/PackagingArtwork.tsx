@@ -6,6 +6,9 @@ export const isPackaging = (design: DesignVariant) =>
 
 export function packagingColors(design: DesignVariant) {
   const kraft = design.spec.paper?.includes('牛皮');
+  if (design.spec.paper?.includes('森林绿') && design.spec.colorTheme==='自然绿' && design.layout==='classic') {
+    return {bg:'#153D36',primary:'#0E2926',accent:'#CBA965',text:'#E7E2C8'};
+  }
   return {
     ...design.palette,
     bg: kraft && design.layout !== 'bold' ? '#c9a46c' : design.palette.bg,
@@ -74,6 +77,10 @@ export default function PackagingArtwork({ design, secondary = false }: { design
             <>
               <rect x="9" y="9" width={width - 18} height={height - 18} fill="none" stroke={colors.accent} strokeWidth="1.1" />
               <rect x="13" y="13" width={width - 26} height={height - 26} fill="none" stroke={colors.accent} opacity=".56" />
+              {spec.paper?.includes('森林绿') && <g fill="none" stroke={colors.accent} strokeWidth=".52">
+                {Array.from({length:8},(_,i)=><path key={i} opacity={0.16+0.06*i}
+                  d={'M14 '+(46-3*i)+' Q48 '+(18+4*i)+' 83 '+(43-2*i)+' T156 '+(39-2*i)+' T226 '+(40-3*i)}/>)}
+              </g>}
               <path d={'M120 ' + (sealY - 15) + ' l15 15 -15 15 -15 -15z'} fill="none" stroke={foil ? ink : colors.accent} strokeWidth="1.2" />
               <circle cx="120" cy={sealY} r="5" fill={foil ? ink : colors.accent} />
             </>

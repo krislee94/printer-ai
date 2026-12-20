@@ -93,8 +93,8 @@
 .choice-thumb svg { width: 100%; height: 37px; }
 .board-actions { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 14px; }
 .recent > .line-head { padding: 17px 23px 12px; }
-.inquiry-row { width: 100%; display: grid; grid-template-columns: 64px minmax(220px,1.4fr) 1fr .7fr .78fr 80px 20px; gap: 16px; align-items: center; text-align: left; font-size: 14px; padding: 13px 23px; text-decoration: none; border-top: 1px solid #e9eeee; }
-.inquiry-row:hover { background: #f6faf9; }
+.inquiry-row { width: 100%; display: grid; grid-template-columns: 64px minmax(220px,1.4fr) 1fr .7fr .78fr 80px 20px; gap: 16px; align-items: center; text-align: left; font-size: 14px; padding: 13px 23px; text-decoration: none; border-top: 1px solid var(--border); }
+.inquiry-row:hover { background: var(--surface); }
 .inquiry-row:last-child { border-radius: 0 0 14px 14px; }
 .list-art { display: grid; place-items: center; background: var(--surface); width: 62px; height: 48px; border-radius: 7px; color: var(--muted); }
 .list-art svg:not([aria-hidden]) { width: 51px; height: 39px; }
@@ -107,7 +107,7 @@
 .step { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; white-space: nowrap; }
 .step:not(:last-child) { flex: 1; }
 .step:not(:last-child)::after { content: ""; flex: 1; height: 1px; background: var(--border); margin: 0 22px; }
-.step-dot { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #eef3f3; font-size: 13px; }
+.step-dot { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); font-size: 13px; }
 .step.done .step-dot { color: var(--primary); background: var(--primary-soft); }
 .step.active { font-weight: 650; color: var(--primary); }
 .step.active .step-dot { background: var(--primary); color: white; }
@@ -119,24 +119,31 @@
 .offer-sheet { display: grid; gap: 14px; }
 .offer-sheet .muted { font-size: 13px; }
 .offer-sheet > p.muted { margin-top: -10px; }
-.offer-amount { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; padding: 17px; color: var(--primary); background: #edf7f3; border-radius: 10px; font-size: 13px; }
+.offer-amount { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; padding: 17px; color: var(--dk-gold-bright); background: var(--dk-gold-soft); border-radius: 10px; font-size: 13px; }
 .offer-amount strong { font-size: 27px; font-weight: 710; }
 .offer-amount > :first-child { flex-basis: 100%; }
 .preview-page { width: min(940px,100%); margin-inline: auto; }
 @media print {
-  :root,body { background: white; color: #222; }
-  .topbar,.app-footer,.no-print,.public-detail > :not(.public-columns),.toast { display: none !important; }
-  .public-columns,.public-quote { display: block; border: none; }
-  .content { padding: 0; }
-  .offer-sheet { gap: 26px; }
-  .offer-sheet dd,.offer-sheet dt { font-size: 12pt; }
+  @page { margin: 16mm; }
+  :root,body,.dk-app,.public-detail,.public-quote,.dk-app .offer-sheet {
+    background: white !important;
+    color: #202020 !important;
+    border: none; box-shadow:none; min-height: 0;
+  }
+  .dk-topbar,.app-footer,.no-print,.public-detail > :not(.public-columns),.toast,.public-quote > :not(.offer-sheet,.waiting-quote) { display:none !important; }
+  .public-columns,.public-quote { display:block; }
+  .dk-app .content,.public-quote { padding:0; width:100%; margin:0; }
+  .offer-sheet { gap:20px; break-inside:avoid; }
+  .offer-sheet dd,.offer-sheet dt { font-size:12pt; }
+  .offer-sheet .offer-amount { border:1px solid #888; background:none; color:#111; }
+  .offer-sheet :is(.muted,.fine-print,dt) { color:#555; }
 }
 
 .quick-request { gap: 15px; }
 .request-extra { border-block: 1px solid var(--border); padding-block: 12px; font-size: 14px; }
 .request-attributes { border-block: 0; padding-block: 1px; }
 .request-attributes summary { width: fit-content; }
-.request-extra summary { color: var(--primary); font-weight: 550; }
+.request-extra summary { color: var(--dk-gold-bright); font-weight: 550; }
 .request-extra > :not(summary) { margin-top: 12px; }
 .tier-choice { padding: 12px 14px; background: var(--surface); border-radius: 8px; display: grid; gap: 6px; }
 .tier-choice strong { font-size: 14px; }

@@ -140,6 +140,9 @@ export function estimate(spec: PrintSpec, recipe: Recipe) {
     add('印刷', data.print);
     return data;
   });
+  if (spec.requestedNup !== undefined && papers[0]?.nup !== spec.requestedNup) {
+    issues.push('本版要求 ' + spec.requestedNup + ' 拼，修改拼数须先调整需求');
+  }
   const parts = recipe.parts.map((part, i) => {
     if (!part.name.trim() || !part.material.trim() || !part.shape.trim() || !part.size.trim() ||
         !whole(part.count) || !nonNegative(part.grams)) issues.push('部件 ' + (i + 1) + ' 的规格、用量或重量不完整');

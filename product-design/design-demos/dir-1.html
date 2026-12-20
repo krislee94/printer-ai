@@ -1,0 +1,4152 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中华印刷 · PrintAI — 精工印机控制台</title>
+  <style>
+    :root {
+      --bg: #09090B;
+      --surface: #121216;
+      --surface-2: #17171D;
+      --overlay: #1A1A22;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text: #FAFAFA;
+      --text-secondary: #A8A8B3;
+      --text-muted: #8E8E9B;
+
+      /* CMYK Press Calibration Palette */
+      --cyan: #06B6D4;
+      --cyan-hover: #22D3EE;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --cyan-border: rgba(6, 182, 212, 0.36);
+
+      --gold: #E5B869;
+      --gold-soft: rgba(229, 184, 105, 0.14);
+      --gold-border: rgba(229, 184, 105, 0.36);
+
+      --success: #17C964;
+      --success-soft: rgba(23, 201, 100, 0.14);
+      --success-border: rgba(23, 201, 100, 0.34);
+
+      --warning: #F5A524;
+      --warning-soft: rgba(245, 165, 36, 0.14);
+      --warning-border: rgba(245, 165, 36, 0.34);
+
+      --danger: #F31260;
+      --danger-soft: rgba(243, 18, 96, 0.14);
+      --danger-border: rgba(243, 18, 96, 0.36);
+
+      --radius: 14px;
+      --radius-sm: 10px;
+      --radius-xs: 8px;
+      --nav-h: 56px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Top Navbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: var(--nav-h);
+      background: rgba(9, 9, 11, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-mark-box {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #18181F, #0F0F14);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .cmyk-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+    }
+    .cmyk-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 99px;
+    }
+    .cmyk-c { background: #06B6D4; }
+    .cmyk-m { background: #EC4899; }
+    .cmyk-y { background: #FACC15; }
+    .cmyk-k { background: #E4E4E7; }
+
+    .brand-sep {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .demo-tag {
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    /* Segmented Switch */
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+    }
+
+    .seg-btn.active {
+      background: var(--overlay);
+      color: var(--text);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(6, 182, 212, 0.28);
+    }
+
+    .seg-btn.active svg {
+      color: var(--cyan);
+    }
+
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--cyan);
+      color: #061317;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-count.gold {
+      background: var(--gold);
+      color: #1A1306;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Role Selector */
+    .role-pills {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .role-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .role-btn:hover {
+      color: var(--text);
+    }
+    .role-btn.active {
+      background: var(--cyan-soft);
+      color: #67E8F9;
+      box-shadow: inset 0 0 0 1px var(--cyan-border);
+    }
+
+    /* Live Sync Indicator */
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(23, 201, 100, 0.09);
+      border: 1px solid rgba(23, 201, 100, 0.26);
+      font-size: 12px;
+      color: #6EE7B7;
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+    .sync-pill.flash {
+      background: rgba(6, 182, 212, 0.18);
+      border-color: var(--cyan);
+      color: #A5F3FC;
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: pulse-dot 2.2s infinite;
+    }
+    .sync-pill.flash .sync-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.86); }
+    }
+
+    /* Common HeroUI Primitives */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .card-elevated {
+      background: var(--overlay);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .chip-neutral {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border);
+      color: var(--text-secondary);
+    }
+    .chip-cyan {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: #67E8F9;
+    }
+    .chip-gold {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
+      color: #F3D192;
+    }
+    .chip-success {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: #6EE7B7;
+    }
+    .chip-warning {
+      background: var(--warning-soft);
+      border-color: var(--warning-border);
+      color: #FCD34D;
+    }
+    .chip-danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #FDA4AF;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--cyan);
+    }
+    .btn-primary {
+      background: var(--cyan);
+      color: #061317;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: var(--cyan-hover);
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.32);
+    }
+    .btn-gold {
+      background: var(--gold);
+      color: #1A1306;
+      font-weight: 600;
+    }
+    .btn-gold:hover {
+      background: #F0C980;
+      box-shadow: 0 0 18px rgba(229, 184, 105, 0.28);
+    }
+    .btn-success {
+      background: var(--success);
+      color: #051B0D;
+      font-weight: 600;
+    }
+    .btn-success:hover {
+      background: #2BE078;
+    }
+    .btn-surface {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+    .btn-surface:hover {
+      background: var(--overlay);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* HeroUI Switch */
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .switch::after {
+      content: "";
+      width: 16px;
+      height: 16px;
+      border-radius: 99px;
+      background: #E4E4E7;
+      transform: translateX(3px);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .switch.on {
+      background: var(--cyan);
+      border-color: var(--cyan);
+    }
+    .switch.on::after {
+      transform: translateX(20px);
+      background: #061317;
+    }
+    .switch.gold.on {
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+
+    /* ============================================================
+       CLIENT PORTAL: 2-Column Precision Console (36% / 64%)
+       ============================================================ */
+    .portal {
+      display: none;
+    }
+    .portal.active {
+      display: block;
+    }
+
+    .client-shell {
+      display: grid;
+      grid-template-columns: minmax(360px, 36%) 1fr;
+      height: calc(100vh - var(--nav-h));
+      overflow: hidden;
+    }
+
+    /* Left Column: AI Chat Stream */
+    .chat-pane {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: #0B0B0E;
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(18, 18, 22, 0.65);
+    }
+
+    .chat-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ai-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--cyan-soft);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .chat-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .chat-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .online-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--cyan);
+    }
+
+    .intent-bar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      background: rgba(18, 18, 22, 0.35);
+    }
+
+    .intent-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+    }
+    .intent-chip:hover {
+      border-color: var(--cyan-border);
+      color: #67E8F9;
+      background: var(--cyan-soft);
+    }
+
+    .chat-stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 94%;
+    }
+    .msg.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .msg-bubble {
+      padding: 11px 14px;
+      border-radius: 13px;
+      font-size: 14px;
+      line-height: 1.55;
+      border: 1px solid var(--border);
+    }
+    .msg.user .msg-bubble {
+      background: rgba(6, 182, 212, 0.14);
+      border-color: rgba(6, 182, 212, 0.28);
+      color: #ECFEFF;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.ai .msg-bubble {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-img-thumb {
+      width: 210px;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .vision-card {
+      margin-top: 8px;
+      padding: 12px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--gold-border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .vision-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+    .vision-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .vision-item {
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+    .vision-k {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .vision-v {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .msg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .chat-composer {
+      padding: 12px 16px 14px;
+      border-top: 1px solid var(--border);
+      background: rgba(18, 18, 22, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .composer-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .upload-demo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: #F3D192;
+      transition: all 0.16s ease;
+    }
+    .upload-demo-btn:hover {
+      background: rgba(229, 184, 105, 0.22);
+    }
+
+    .composer-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 5px 6px 5px 13px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .composer-row:focus-within {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+    }
+
+    .composer-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      color: var(--text);
+      min-width: 0;
+    }
+    .composer-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Right Column: Live Collaboration Canvas */
+    .canvas-pane {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .canvas-header {
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: rgba(18, 18, 22, 0.45);
+    }
+
+    .canvas-product {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .canvas-product-title {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .canvas-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px 28px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Signature Press Crop Marks Frame */
+    .press-stage-wrap {
+      position: relative;
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .crop-mark {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .crop-mark.tl { top: 6px; left: 6px; border-top: 1.5px solid rgba(255, 255, 255, 0.36); border-left: 1.5px solid rgba(255, 255, 255, 0.36); }
+    .crop-mark.tr { top: 6px; right: 6px; border-top: 1.5px solid rgba(255, 255, 255, 0.36); border-right: 1.5px solid rgba(255, 255, 255, 0.36); }
+    .crop-mark.bl { bottom: 6px; left: 6px; border-bottom: 1.5px solid rgba(255, 255, 255, 0.36); border-left: 1.5px solid rgba(255, 255, 255, 0.36); }
+    .crop-mark.br { bottom: 6px; right: 6px; border-bottom: 1.5px solid rgba(255, 255, 255, 0.36); border-right: 1.5px solid rgba(255, 255, 255, 0.36); }
+
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stage-viewport {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0B0C10;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-preview-layer {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .hero-box-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: filter 0.3s ease, transform 0.4s ease;
+    }
+
+    /* Real-time Finish Effect Overlays */
+    .fx-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .fx-foil {
+      background: linear-gradient(122deg, transparent 22%, rgba(229, 184, 105, 0.24) 44%, rgba(255, 232, 179, 0.34) 50%, rgba(229, 184, 105, 0.14) 56%, transparent 74%);
+      mix-blend-mode: screen;
+    }
+    .fx-foil.active { opacity: 1; }
+
+    .fx-uv {
+      background: linear-gradient(48deg, transparent 34%, rgba(165, 243, 252, 0.22) 48%, rgba(255, 255, 255, 0.32) 51%, transparent 60%);
+      mix-blend-mode: screen;
+    }
+    .fx-uv.active { opacity: 1; }
+
+    .fx-matte {
+      background: radial-gradient(circle at center, rgba(18, 18, 22, 0.04) 20%, rgba(9, 9, 11, 0.34) 100%);
+    }
+    .fx-matte.active { opacity: 1; }
+
+    .fx-emboss-ring {
+      position: absolute;
+      top: 30%;
+      left: 33%;
+      transform: translate(-50%, -50%);
+      width: 124px;
+      height: 68px;
+      border-radius: 10px;
+      border: 1px dashed rgba(229, 184, 105, 0.72);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 1px 6px rgba(255, 255, 255, 0.18);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 4px 6px;
+    }
+    .fx-emboss-ring.active { opacity: 1; }
+    .fx-emboss-label {
+      font-size: 12px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(9, 9, 11, 0.85);
+      color: var(--gold);
+      border: 1px solid var(--gold-border);
+    }
+
+    .stage-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      z-index: 4;
+    }
+    .stage-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: rgba(9, 9, 11, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+    .stage-badge.gold {
+      border-color: var(--gold-border);
+      color: #F3D192;
+    }
+    .stage-badge.cyan {
+      border-color: var(--cyan-border);
+      color: #67E8F9;
+    }
+
+    .stage-bottom-bar {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(9, 9, 11, 0.82);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 4;
+    }
+
+    .dieline-layer {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      background:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px),
+        #0C0D12;
+      background-size: 20px 20px;
+      padding: 12px 16px;
+    }
+    .dieline-layer.active {
+      display: flex;
+    }
+    .photo-preview-layer.hidden {
+      display: none;
+    }
+
+    .dieline-svg-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .dieline-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-line {
+      width: 18px;
+      height: 0;
+      border-top: 2px solid #FAFAFA;
+    }
+    .legend-line.fold {
+      border-top: 2px dashed var(--gold);
+    }
+    .legend-line.bleed {
+      border-top: 2px dotted var(--cyan);
+    }
+
+    /* Finish Control Grid */
+    .finish-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .finish-card {
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .finish-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+    .finish-card.on {
+      border-color: var(--gold-border);
+      background: linear-gradient(180deg, rgba(229, 184, 105, 0.08), rgba(18, 18, 22, 1));
+    }
+    .finish-card.on.cyan-accent {
+      border-color: var(--cyan-border);
+      background: linear-gradient(180deg, rgba(6, 182, 212, 0.09), rgba(18, 18, 22, 1));
+    }
+    .finish-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .finish-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .finish-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+    .finish-delta {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    /* Spec Strip */
+    .spec-strip {
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .spec-kv-list {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+    .spec-kv {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .spec-k {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .spec-v {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    /* Tab 2: Tier Pricing & Imposition Optimization */
+    .notice-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 15px;
+      border-radius: 12px;
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid var(--cyan-border);
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .notice-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #A5F3FC;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .tier-card {
+      padding: 16px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+    .tier-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+    .tier-card.selected {
+      border-color: var(--cyan);
+      background: linear-gradient(180deg, rgba(6, 182, 212, 0.1), var(--surface));
+      box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .tier-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tier-qty {
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .tier-unit {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .tier-unit small {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      margin-left: 3px;
+    }
+    .tier-range {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .tier-old-price {
+      text-decoration: line-through;
+      color: var(--text-muted);
+      font-size: 12px;
+      margin-right: 6px;
+    }
+    .tier-meta {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* AI Imposition Saving Card */
+    .imposition-card {
+      padding: 18px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(229, 184, 105, 0.09), rgba(18, 18, 22, 0.96) 55%);
+      border: 1px solid var(--gold-border);
+      margin-bottom: 18px;
+    }
+    .imposition-card.adopted {
+      background: linear-gradient(135deg, rgba(23, 201, 100, 0.1), rgba(18, 18, 22, 0.96) 55%);
+      border-color: var(--success-border);
+    }
+    .imposition-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .imposition-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .imp-box {
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(9, 9, 11, 0.65);
+      border: 1px solid var(--border);
+    }
+    .imp-box.highlight {
+      border-color: var(--gold-border);
+    }
+    .imp-box-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 8px;
+      color: var(--text-secondary);
+    }
+
+    .submit-bar {
+      padding: 16px 18px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Tab 3: Client Quotes List */
+    .quote-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .client-quote-card {
+      padding: 18px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .client-quote-card.published {
+      border-color: var(--cyan-border);
+      box-shadow: inset 0 1px 0 rgba(6, 182, 212, 0.15);
+    }
+    .cq-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .cq-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .cq-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Tab 4: Production Tracking Rail */
+    .order-selector-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .order-pill {
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.16s ease;
+    }
+    .order-pill.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--text);
+    }
+
+    .rail-card {
+      padding: 20px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .stage-rail {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-top: 18px;
+      position: relative;
+    }
+
+    .stage-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      position: relative;
+    }
+    .stage-step::before {
+      content: "";
+      position: absolute;
+      top: 16px;
+      left: -50%;
+      width: 100%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      z-index: 0;
+    }
+    .stage-step:first-child::before {
+      display: none;
+    }
+    .stage-step.done::before,
+    .stage-step.current::before {
+      background: var(--cyan);
+    }
+
+    .stage-node {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+      color: var(--text-muted);
+    }
+    .stage-step.done .stage-node {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+    .stage-step.current .stage-node {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.16);
+    }
+    .stage-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .stage-step.done .stage-label {
+      color: var(--text);
+    }
+    .stage-step.current .stage-label {
+      color: #67E8F9;
+      font-weight: 600;
+    }
+    .stage-time {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .track-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .telemetry-box {
+      padding: 16px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .telemetry-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .telemetry-thumb {
+      width: 92px;
+      height: 69px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .telemetry-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .t-metric {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .timeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .timeline-item {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+    }
+    .tl-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 99px;
+      margin-top: 6px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+    .timeline-item.latest .tl-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    /* ============================================================
+       ADMIN PORTAL: 220px Sidebar + 5 Modules
+       ============================================================ */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 224px 1fr;
+      min-height: calc(100vh - var(--nav-h));
+    }
+
+    .admin-sidebar {
+      background: #0B0B0E;
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .admin-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-align: left;
+      transition: all 0.16s ease;
+    }
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+    .nav-item.active {
+      background: var(--cyan-soft);
+      color: #67E8F9;
+      box-shadow: inset 0 0 0 1px var(--cyan-border);
+    }
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .sidebar-foot {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .admin-main {
+      padding: 22px 26px 36px;
+      overflow-y: auto;
+      max-height: calc(100vh - var(--nav-h));
+    }
+
+    .admin-module {
+      display: none;
+    }
+    .admin-module.active {
+      display: block;
+    }
+
+    .module-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .module-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .module-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Admin Module 1: Dashboard */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      padding: 16px 18px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.16s ease;
+    }
+    .kpi-card.clickable {
+      cursor: pointer;
+    }
+    .kpi-card.clickable:hover {
+      border-color: var(--cyan-border);
+    }
+    .kpi-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .kpi-foot {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .paper-alert {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--warning-soft);
+      border: 1px solid var(--warning-border);
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .dash-split {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+    }
+
+    .chart-card {
+      padding: 18px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    /* Admin Module 2: Smart Costing Workbench */
+    .workbench-split {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .table-wrap {
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.025);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px 14px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    tbody tr.selectable {
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    tbody tr.selectable:hover {
+      background: rgba(255, 255, 255, 0.035);
+    }
+    tbody tr.selectable.active {
+      background: rgba(6, 182, 212, 0.1);
+    }
+
+    .costing-panel {
+      padding: 18px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cost-table td, .cost-table th {
+      padding: 9px 10px;
+    }
+
+    .markup-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+    .num-input {
+      width: 74px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+    }
+    .num-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .quote-calc-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .calc-cell {
+      padding: 10px;
+      border-radius: 9px;
+      background: rgba(9, 9, 11, 0.55);
+      border: 1px solid var(--border);
+    }
+
+    /* Admin Module 3: Production Board */
+    .prod-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .prod-card {
+      padding: 18px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .prod-top {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .prod-img {
+      width: 104px;
+      height: 78px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .mini-steps {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+    }
+    .mini-step {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .mini-bar {
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .mini-step.done .mini-bar {
+      background: var(--success);
+    }
+    .mini-step.current .mini-bar {
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+    }
+    .mini-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mini-step.current .mini-label {
+      color: #67E8F9;
+      font-weight: 600;
+    }
+    .mini-step.done .mini-label {
+      color: var(--text-secondary);
+    }
+
+    /* CRM Progress Bar */
+    .score-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 145px;
+    }
+    .score-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .score-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--cyan), var(--success));
+    }
+
+    /* Knowledge Base Rules */
+    .rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .rule-card {
+      padding: 16px 18px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Toast Notification */
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 420px;
+    }
+    .toast {
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: rgba(26, 26, 34, 0.96);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--cyan-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: toast-in 0.22s ease;
+    }
+    .toast.gold { border-color: var(--gold-border); }
+    .toast.success { border-color: var(--success-border); }
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive */
+    @media (max-width: 1220px) {
+      .client-shell {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+      }
+      .chat-pane {
+        height: 540px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .canvas-pane {
+        height: auto;
+      }
+      .finish-grid, .tier-grid, .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .workbench-split, .dash-split, .prod-grid, .track-split {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 860px) {
+      .topbar {
+        height: auto;
+        padding: 10px 14px;
+        flex-wrap: wrap;
+      }
+      .admin-shell {
+        grid-template-columns: 1fr;
+      }
+      .admin-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .stage-rail {
+        grid-template-columns: repeat(3, 1fr);
+        row-gap: 16px;
+      }
+      .stage-step::before { display: none; }
+      .cq-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEROUI TRANSLUCENT NAVBAR -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-logo">
+        <div class="brand-mark-box" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2"/>
+            <path d="M9 9h6v6H9z"/>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3"/>
+          </svg>
+        </div>
+        <span>中华印刷</span>
+        <span class="brand-sep">·</span>
+        <span style="color: var(--cyan);">PrintAI</span>
+      </div>
+      <div class="cmyk-dots" title="CMYK 四色校色标尺">
+        <span class="cmyk-dot cmyk-c"></span>
+        <span class="cmyk-dot cmyk-m"></span>
+        <span class="cmyk-dot cmyk-y"></span>
+        <span class="cmyk-dot cmyk-k"></span>
+      </div>
+      <span class="demo-tag">产品原型演示数据</span>
+    </div>
+
+    <div class="segmented" role="tablist" aria-label="视角切换">
+      <button class="seg-btn active" id="navClientBtn" onclick="switchPortal('client')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <path d="M9 3v18"/>
+        </svg>
+        <span>客户端视角</span>
+        <span class="badge-count" id="clientPortalBadge" style="display:none;">0</span>
+      </button>
+      <button class="seg-btn" id="navAdminBtn" onclick="switchPortal('admin')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        <span>管理后台视角</span>
+        <span class="badge-count gold" id="adminPortalBadge">2</span>
+      </button>
+    </div>
+
+    <div class="topbar-right">
+      <div class="role-pills" aria-label="角色切换">
+        <button class="role-btn active" data-role="client" onclick="selectRole('client')">客户</button>
+        <button class="role-btn" data-role="pricer" onclick="selectRole('pricer')">报价员</button>
+        <button class="role-btn" data-role="sales" onclick="selectRole('sales')">营业员</button>
+        <button class="role-btn" data-role="admin" onclick="selectRole('admin')">厂长管理员</button>
+      </div>
+      <div class="sync-pill" id="syncPill">
+        <span class="sync-dot"></span>
+        <span id="syncText">双端实时同步</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       CLIENT PORTAL VIEW
+       ============================================================ -->
+  <main id="portalClient" class="portal active">
+    <div class="client-shell">
+
+      <!-- Left Column (36%): AI Printing Assistant Stream -->
+      <section class="chat-pane" aria-label="AI 印刷助手">
+        <div class="chat-header">
+          <div class="chat-title-wrap">
+            <div class="ai-avatar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+                <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="chat-title">AI 印刷顾问</div>
+              <div class="chat-subtitle">
+                <span class="online-dot"></span>
+                <span>中华印刷印前专家引擎</span>
+              </div>
+            </div>
+          </div>
+          <span class="chip chip-cyan">山岚茶集项目</span>
+        </div>
+
+        <div class="intent-bar">
+          <button class="intent-chip" onclick="triggerQuickIntent('design')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>AI 设计</span>
+          </button>
+          <button class="intent-chip" onclick="triggerCompetitorUpload()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            <span>以图询价</span>
+          </button>
+          <button class="intent-chip" onclick="triggerQuickIntent('pricing')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span>阶梯报价</span>
+          </button>
+          <button class="intent-chip" onclick="triggerQuickIntent('craft')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span>工艺咨询</span>
+          </button>
+        </div>
+
+        <div class="chat-stream" id="chatStream"></div>
+
+        <div class="chat-composer">
+          <div class="composer-tools">
+            <button class="upload-demo-btn" onclick="triggerCompetitorUpload()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span>上传竞品样盒图</span>
+            </button>
+            <span style="font-size: 12px; color: var(--text-muted);">支持拍样盒识工艺与估价</span>
+          </div>
+          <form class="composer-row" onsubmit="handleChatSubmit(event)">
+            <input
+              type="text"
+              id="chatInput"
+              class="composer-input"
+              placeholder="输入盒型尺寸、工艺或印量需求，如：改成 3000 套单价多少？"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-primary btn-sm">发送</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Right Column (64%): Live Collaboration Canvas -->
+      <section class="canvas-pane" aria-label="实时协作画布">
+        <div class="canvas-header">
+          <div class="canvas-product">
+            <span class="canvas-product-title">山岚茶集 · 云雾高山茶礼盒</span>
+            <span class="chip chip-neutral tabular" id="headerDimChip">240×180×65 mm</span>
+          </div>
+          <div class="segmented" role="tablist">
+            <button class="seg-btn active" data-ctab="craft" onclick="switchClientTab('craft')">
+              <span>工艺与刀版</span>
+            </button>
+            <button class="seg-btn" data-ctab="quote-est" onclick="switchClientTab('quote-est')">
+              <span>阶梯报价与降本</span>
+            </button>
+            <button class="seg-btn" data-ctab="formal-quotes" onclick="switchClientTab('formal-quotes')">
+              <span>正式报价单</span>
+              <span class="badge-count" id="clientQuotesBadge">1</span>
+            </button>
+            <button class="seg-btn" data-ctab="tracking" onclick="switchClientTab('tracking')">
+              <span>生产追踪</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-body">
+
+          <!-- Client Tab 1: 工艺与刀版 -->
+          <div class="tab-panel active" id="ctab-craft">
+            <div class="press-stage-wrap">
+              <span class="crop-mark tl"></span>
+              <span class="crop-mark tr"></span>
+              <span class="crop-mark bl"></span>
+              <span class="crop-mark br"></span>
+
+              <div class="stage-toolbar">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="chip chip-neutral">350g 墨绿布纹特种纸 + 1200g 灰板</span>
+                  <span class="chip chip-gold" id="stageImpositionChip">当前 4 拼开度</span>
+                </div>
+                <div class="segmented">
+                  <button class="seg-btn active" id="btnViewPhoto" onclick="setPreviewMode('photo')">实物光效预览</button>
+                  <button class="seg-btn" id="btnViewDieline" onclick="setPreviewMode('dieline')">2D 刀版展开图</button>
+                </div>
+              </div>
+
+              <div class="stage-viewport">
+                <!-- Photo Studio Preview -->
+                <div class="photo-preview-layer" id="photoPreviewLayer">
+                  <img src="../assets/tea-box-hero.jpg" alt="山岚茶集云雾高山茶礼盒实物预览" class="hero-box-img" id="heroBoxImg" />
+                  <div class="fx-overlay fx-matte active" id="fxMatte"></div>
+                  <div class="fx-overlay fx-foil active" id="fxFoil"></div>
+                  <div class="fx-overlay fx-uv" id="fxUv"></div>
+                  <div class="fx-emboss-ring active" id="fxEmboss">
+                    <span class="fx-emboss-label">击凸压纹 0.8mm</span>
+                  </div>
+
+                  <div class="stage-badges" id="stageActiveBadges"></div>
+
+                  <div class="stage-bottom-bar">
+                    <div>
+                      <div style="font-size: 12px; color: var(--text-secondary);">实时工艺附加与预估参考单价（<span id="stageQtyLabel" class="tabular">1,000</span> 套）</div>
+                      <div style="font-size: 14px; font-weight: 600; margin-top: 2px;">
+                        工艺合计 <span class="tabular" style="color: var(--gold);" id="stageCraftDelta">+¥2.95/套</span>
+                        <span style="color: var(--text-muted); margin: 0 8px;">|</span>
+                        预估单套 <span class="tabular" style="color: #67E8F9; font-size: 16px;" id="stageUnitPrice">¥16.76</span>
+                      </div>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="switchClientTab('quote-est')">查看阶梯报价与降本</button>
+                  </div>
+                </div>
+
+                <!-- 2D Technical Dieline SVG -->
+                <div class="dieline-layer" id="dielineLayer">
+                  <div class="dieline-svg-wrap">
+                    <svg viewBox="0 0 680 280" width="100%" height="100%" style="max-height: 295px;" aria-label="2D 刀版展开图">
+                      <!-- Outer Bleed Line (3mm Cyan Dotted) -->
+                      <rect x="64" y="28" width="552" height="214" rx="4" fill="none" stroke="#06B6D4" stroke-width="1.2" stroke-dasharray="3 4" opacity="0.85"/>
+                      <!-- Main Box Cut Outline -->
+                      <path d="M 140 36 L 540 36 L 540 84 L 606 84 L 606 186 L 540 186 L 540 234 L 140 234 L 140 186 L 74 186 L 74 84 L 140 84 Z"
+                            fill="rgba(6, 182, 212, 0.05)" stroke="#FAFAFA" stroke-width="1.6"/>
+                      <!-- Left & Right Tuck Flaps -->
+                      <path d="M 140 36 L 118 46 L 118 84 M 540 36 L 562 46 L 562 84 M 140 234 L 118 224 L 118 186 M 540 234 L 562 224 L 562 186"
+                            fill="none" stroke="#FAFAFA" stroke-width="1.3"/>
+                      <!-- Fold / Crease Lines (Gold Dashed) -->
+                      <rect x="140" y="84" width="400" height="102" fill="rgba(229, 184, 105, 0.04)" stroke="#E5B869" stroke-width="1.4" stroke-dasharray="6 4"/>
+                      <line x1="340" y1="84" x2="340" y2="186" stroke="#E5B869" stroke-width="1.4" stroke-dasharray="6 4"/>
+                      <!-- Magnetic Closure Callout -->
+                      <circle cx="584" cy="116" r="5" fill="none" stroke="#E5B869" stroke-width="1.2"/>
+                      <circle cx="584" cy="154" r="5" fill="none" stroke="#E5B869" stroke-width="1.2"/>
+                      <text x="562" y="139" fill="#E5B869" font-size="10" font-family="ui-monospace, monospace">磁铁位</text>
+                      <!-- Foil & Emboss Safe Zone -->
+                      <rect x="184" y="108" width="112" height="54" rx="4" fill="rgba(229, 184, 105, 0.08)" stroke="#E5B869" stroke-width="1" stroke-dasharray="2 3"/>
+                      <text x="240" y="132" text-anchor="middle" fill="#F3D192" font-size="11" font-weight="600">烫哑金 + 击凸区</text>
+                      <text x="240" y="148" text-anchor="middle" fill="#A8A8B3" font-size="10" font-family="ui-monospace, monospace">山岚茶集主标识</text>
+                      <!-- Base Panel Label -->
+                      <text x="440" y="132" text-anchor="middle" fill="#FAFAFA" font-size="12" font-weight="500">盒底主面板</text>
+                      <text x="440" y="148" text-anchor="middle" fill="#A8A8B3" font-size="10" font-family="ui-monospace, monospace">240 × 180 mm</text>
+                      <!-- Dimension Lines -->
+                      <line x1="140" y1="16" x2="540" y2="16" stroke="#67E8F9" stroke-width="1"/>
+                      <line x1="140" y1="12" x2="140" y2="20" stroke="#67E8F9" stroke-width="1"/>
+                      <line x1="540" y1="12" x2="540" y2="20" stroke="#67E8F9" stroke-width="1"/>
+                      <rect x="292" y="7" width="96" height="18" rx="4" fill="#0C0D12"/>
+                      <text x="340" y="20" text-anchor="middle" fill="#67E8F9" font-size="11" font-family="ui-monospace, monospace">展开宽 542 mm</text>
+
+                      <line x1="46" y1="84" x2="46" y2="186" stroke="#67E8F9" stroke-width="1"/>
+                      <line x1="42" y1="84" x2="50" y2="84" stroke="#67E8F9" stroke-width="1"/>
+                      <line x1="42" y1="186" x2="50" y2="186" stroke="#67E8F9" stroke-width="1"/>
+                      <text x="36" y="139" text-anchor="end" fill="#67E8F9" font-size="11" font-family="ui-monospace, monospace">180</text>
+
+                      <line x1="628" y1="36" x2="628" y2="84" stroke="#F3D192" stroke-width="1"/>
+                      <text x="636" y="64" fill="#F3D192" font-size="11" font-family="ui-monospace, monospace" id="dielineHeightText">H 65</text>
+                    </svg>
+                  </div>
+                  <div class="dieline-legend">
+                    <div class="legend-items">
+                      <span class="legend-item"><span class="legend-line"></span><span>模切裁切线</span></span>
+                      <span class="legend-item"><span class="legend-line fold"></span><span>压痕折线</span></span>
+                      <span class="legend-item"><span class="legend-line bleed"></span><span>出血线 (3mm)</span></span>
+                    </div>
+                    <span class="tabular" id="dielineSpecSummary">成品 240×180×65 mm · 展开 542×376 mm · 模切公差 ±0.3 mm</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Finish Switches -->
+            <div class="finish-grid" id="finishGrid"></div>
+
+            <!-- Spec Footer -->
+            <div class="spec-strip">
+              <div class="spec-kv-list">
+                <div class="spec-kv">
+                  <span class="spec-k">盒型结构</span>
+                  <span class="spec-v">抽屉式双罐礼盒（含高密卡纸内托）</span>
+                </div>
+                <div class="spec-kv">
+                  <span class="spec-k">上机印色</span>
+                  <span class="spec-v">CMYK 四色 + 1 专色（潘通墨绿 3435C）</span>
+                </div>
+                <div class="spec-kv">
+                  <span class="spec-k">推荐机台</span>
+                  <span class="spec-v">海德堡 XL106-6+L 平张胶印</span>
+                </div>
+              </div>
+              <button class="btn btn-surface btn-sm" onclick="triggerCompetitorUpload()">比对竞品样盒工艺</button>
+            </div>
+          </div>
+
+          <!-- Client Tab 2: 阶梯报价与降本 -->
+          <div class="tab-panel" id="ctab-quote-est">
+            <div class="notice-banner">
+              <div class="notice-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span>AI 预估参考区间 · 正式价以中华印刷核价单为准</span>
+              </div>
+              <span class="chip chip-neutral">含 13% 增值税专票参考 · 交期 7 个工作日</span>
+            </div>
+
+            <div class="tier-grid" id="tierGrid"></div>
+
+            <!-- Interactive AI Imposition Cost-Saving Card -->
+            <div class="imposition-card" id="impositionCard">
+              <div class="imposition-top">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size: 16px; font-weight: 700;">AI 拼版开度降本优化方案</span>
+                    <span class="chip chip-gold tabular" id="savingBadgeChip">预计省 ¥2,480 (-14.8%)</span>
+                  </div>
+                  <p style="font-size: 13px; color: var(--text-secondary); margin-top: 5px;">
+                    基于中华印刷大度 889×1194 mm 开纸规则：将盒高微调 3 mm（65→62 mm）并改用错位 5 拼排布，纸张利用率从 <strong class="tabular" style="color:var(--text);">71.4%</strong> 提升至 <strong class="tabular" style="color:var(--gold);">89.2%</strong>，每千套减少正数及申放用纸约 65 大张。
+                  </p>
+                </div>
+                <button class="btn btn-gold" id="adoptOptBtn" onclick="toggleImpositionOpt()">一键采纳方案 · 省 ¥2,480 (-14.8%)</button>
+              </div>
+
+              <div class="imposition-grid">
+                <div class="imp-box">
+                  <div class="imp-box-title">
+                    <span>常规 4 拼开度（正度纸）</span>
+                    <span class="tabular" style="color: var(--text-muted);">利用率 71.4%</span>
+                  </div>
+                  <svg viewBox="0 0 220 96" width="100%" height="84" aria-label="4 拼开度示意">
+                    <rect x="2" y="2" width="216" height="92" rx="4" fill="#121216" stroke="rgba(255,255,255,0.16)"/>
+                    <!-- 4 boxes -->
+                    <rect x="8" y="8" width="78" height="36" rx="3" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.35)"/>
+                    <rect x="92" y="8" width="78" height="36" rx="3" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.35)"/>
+                    <rect x="8" y="50" width="78" height="36" rx="3" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.35)"/>
+                    <rect x="92" y="50" width="78" height="36" rx="3" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.35)"/>
+                    <!-- Waste strip -->
+                    <rect x="176" y="8" width="36" height="78" rx="2" fill="rgba(243, 18, 96, 0.14)" stroke="rgba(243, 18, 96, 0.4)" stroke-dasharray="3 2"/>
+                    <text x="194" y="51" text-anchor="middle" fill="#FDA4AF" font-size="10">余料</text>
+                  </svg>
+                </div>
+
+                <div style="color: var(--gold); display:flex; align-items:center; justify-content:center;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                    <polyline points="12 5 19 12 12 19"/>
+                  </svg>
+                </div>
+
+                <div class="imp-box highlight">
+                  <div class="imp-box-title">
+                    <span style="color:#F3D192;">AI 错位 5 拼开度（大度纸）</span>
+                    <span class="tabular" style="color: var(--success);">利用率 89.2%</span>
+                  </div>
+                  <svg viewBox="0 0 220 96" width="100%" height="84" aria-label="5 拼错位开度示意">
+                    <rect x="2" y="2" width="216" height="92" rx="4" fill="#121216" stroke="rgba(229,184,105,0.42)"/>
+                    <!-- 3 horizontal + 2 vertical rotated -->
+                    <rect x="7" y="7" width="66" height="38" rx="3" fill="rgba(229,184,105,0.18)" stroke="#E5B869"/>
+                    <rect x="77" y="7" width="66" height="38" rx="3" fill="rgba(229,184,105,0.18)" stroke="#E5B869"/>
+                    <rect x="7" y="50" width="66" height="38" rx="3" fill="rgba(229,184,105,0.18)" stroke="#E5B869"/>
+                    <rect x="77" y="50" width="66" height="38" rx="3" fill="rgba(229,184,105,0.18)" stroke="#E5B869"/>
+                    <rect x="148" y="7" width="64" height="81" rx="3" fill="rgba(6,182,212,0.22)" stroke="#06B6D4"/>
+                    <text x="180" y="51" text-anchor="middle" fill="#A5F3FC" font-size="11" font-weight="600">第5拼</text>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="submit-bar">
+              <div>
+                <div style="font-size: 13px; color: var(--text-secondary);" id="submitSummarySpec">
+                  已选：1,000 套 · 350g 墨绿布纹特种纸 · 烫哑金 / 击凸压纹 / 覆哑膜
+                </div>
+                <div style="margin-top: 4px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
+                  <span style="font-size: 13px; color: var(--text-secondary);">AI 预估参考区间</span>
+                  <span class="tabular" style="font-size: 20px; font-weight: 700; color: #67E8F9;" id="submitRefRange">¥16,200 – ¥17,300</span>
+                </div>
+              </div>
+              <button class="btn btn-primary" onclick="submitFormalInquiry()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                <span>提交正式核价</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Client Tab 3: 正式报价单 -->
+          <div class="tab-panel" id="ctab-formal-quotes">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
+              <div>
+                <h2 style="font-size: 16px; font-weight: 600;">我的询价与正式报价单</h2>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">展示正式含税报价、换算单价、规格工艺与交期承诺（严格执行报价数据隔离）</p>
+              </div>
+              <button class="btn btn-surface btn-sm" onclick="switchClientTab('quote-est')">发起新核价</button>
+            </div>
+            <div class="quote-list" id="clientQuoteList"></div>
+          </div>
+
+          <!-- Client Tab 4: 生产追踪 -->
+          <div class="tab-panel" id="ctab-tracking">
+            <div class="order-selector-bar" id="clientOrderPills"></div>
+            <div id="clientTrackingContent"></div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ============================================================
+       ADMIN PORTAL VIEW (5 Full Modules + 220px Sidebar)
+       ============================================================ -->
+  <main id="portalAdmin" class="portal">
+    <div class="admin-shell">
+      <aside class="admin-sidebar">
+        <nav class="admin-nav" aria-label="后台模块导航">
+          <button class="nav-item active" data-amod="dashboard" onclick="switchAdminModule('dashboard')">
+            <span class="nav-item-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+              <span>经营与 AI 洞察驾驶舱</span>
+            </span>
+          </button>
+          <button class="nav-item" data-amod="costing" onclick="switchAdminModule('costing')">
+            <span class="nav-item-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+              <span>智能核价与审批工作台</span>
+            </span>
+            <span class="badge-count gold" id="sidebarPendingBadge">2</span>
+          </button>
+          <button class="nav-item" data-amod="production" onclick="switchAdminModule('production')">
+            <span class="nav-item-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span>订单与生产全链路看板</span>
+            </span>
+            <span class="badge-count" id="sidebarProdBadge">3</span>
+          </button>
+          <button class="nav-item" data-amod="crm" onclick="switchAdminModule('crm')">
+            <span class="nav-item-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>客户 CRM 与销售线索</span>
+            </span>
+          </button>
+          <button class="nav-item" data-amod="knowledge" onclick="switchAdminModule('knowledge')">
+            <span class="nav-item-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              <span>基础资料与 AI 知识库</span>
+            </span>
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span style="color: var(--text); font-weight: 600;" id="sidebarRoleLabel">当前岗位：报价员</span>
+            <span class="online-dot" style="background: var(--success);"></span>
+          </div>
+          <div>海德堡 XL106 / CD102 在线</div>
+          <div>ERP 纸价表已于今日 09:00 同步</div>
+        </div>
+      </aside>
+
+      <div class="admin-main">
+
+        <!-- Admin Module 1: 经营与 AI 洞察驾驶舱 -->
+        <section class="admin-module active" id="amod-dashboard">
+          <div class="module-header">
+            <div>
+              <h1 class="module-title">经营与 AI 洞察驾驶舱</h1>
+              <p class="module-desc">实时监测中华印刷 AI 询价转化、待核价预警、平张胶印机台负荷与原纸行情</p>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-surface btn-sm" onclick="switchAdminModule('costing')">进入智能核价台</button>
+              <button class="btn btn-primary btn-sm" onclick="switchAdminModule('production')">查看排产看板</button>
+            </div>
+          </div>
+
+          <div class="paper-alert">
+            <div style="display:flex; align-items:center; gap:10px; color:#FCD34D; font-size:13px; font-weight:500;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>纸价波动预警：350g 宁波中华白卡本周上调 +3.2%（¥6,480/吨），350g 墨绿布纹特种纸库存偏紧，AI 估价区间已联动更新。</span>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="switchAdminModule('knowledge')">核对纸张价目表</button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">
+                <span>今日询价单</span>
+                <span class="chip chip-cyan">+18.4%</span>
+              </div>
+              <div class="kpi-val tabular" id="kpiTodayInquiries">28</div>
+              <div class="kpi-foot">
+                <span>AI 以图询价占比 46%</span>
+                <span class="tabular" style="color: var(--success);">昨日 24</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">
+                <span>AI 自助报价转化率</span>
+                <span class="chip chip-success">+6.8%</span>
+              </div>
+              <div class="kpi-val tabular">64.2%</div>
+              <div class="kpi-foot">
+                <span>5 拼降本方案采纳率 72%</span>
+                <span class="tabular">目标 60%</span>
+              </div>
+            </div>
+
+            <div class="kpi-card clickable" onclick="switchAdminModule('costing')">
+              <div class="kpi-label">
+                <span>待核价与待审批预警</span>
+                <span class="chip chip-warning">需处理</span>
+              </div>
+              <div class="kpi-val tabular" style="color: var(--warning);" id="kpiPendingCount">2</div>
+              <div class="kpi-foot">
+                <span>点击直达智能核价工作台</span>
+                <span class="tabular" style="color:#FDA4AF;" id="kpiLowMarginCount">1 单毛利预警</span>
+              </div>
+            </div>
+
+            <div class="kpi-card clickable" onclick="switchAdminModule('production')">
+              <div class="kpi-label">
+                <span>海德堡机台负荷</span>
+                <span class="chip chip-cyan">运行平稳</span>
+              </div>
+              <div class="kpi-val tabular">86.5%</div>
+              <div class="kpi-foot">
+                <span>XL106 / CD102 在印工单</span>
+                <span class="tabular" id="kpiActiveOrders">3 单</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-split">
+            <div class="chart-card">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <h3 style="font-size: 15px; font-weight: 600;">近 7 日 AI 询价量与正式成交趋势</h3>
+                  <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">自动统计客户端 AI 估价提交与正式报价签收数</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:14px; font-size:12px; color:var(--text-secondary);">
+                  <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:var(--cyan);"></span>AI 询价数</span>
+                  <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:var(--gold);"></span>正式成单数</span>
+                </div>
+              </div>
+              <svg viewBox="0 0 560 210" width="100%" height="210" aria-label="近 7 日询价与转化图表">
+                <!-- Grid lines -->
+                <g stroke="rgba(255,255,255,0.07)" stroke-width="1">
+                  <line x1="36" y1="24" x2="540" y2="24"/>
+                  <line x1="36" y1="68" x2="540" y2="68"/>
+                  <line x1="36" y1="112" x2="540" y2="112"/>
+                  <line x1="36" y1="156" x2="540" y2="156"/>
+                  <line x1="36" y1="184" x2="540" y2="184"/>
+                </g>
+                <g fill="#8E8E9B" font-size="11" font-family="ui-monospace, monospace" text-anchor="end">
+                  <text x="30" y="28">35</text>
+                  <text x="30" y="72">25</text>
+                  <text x="30" y="116">15</text>
+                  <text x="30" y="160">5</text>
+                </g>
+                <!-- Bars for Inquiries (Cyan) & Conversions (Gold) -->
+                <g id="dashChartBars">
+                  <!-- Day 1: 18 / 11 -->
+                  <rect x="56" y="99" width="22" height="85" rx="4" fill="rgba(6,182,212,0.75)"/>
+                  <rect x="81" y="132" width="22" height="52" rx="4" fill="rgba(229,184,105,0.82)"/>
+                  <text x="80" y="201" text-anchor="middle" fill="#A8A8B3" font-size="11">04-09</text>
+                  <!-- Day 2: 22 / 14 -->
+                  <rect x="128" y="81" width="22" height="103" rx="4" fill="rgba(6,182,212,0.75)"/>
+                  <rect x="153" y="118" width="22" height="66" rx="4" fill="rgba(229,184,105,0.82)"/>
+                  <text x="152" y="201" text-anchor="middle" fill="#A8A8B3" font-size="11">04-10</text>
+                  <!-- Day 3: 19 / 12 -->
+                  <rect x="200" y="94" width="22" height="90" rx="4" fill="rgba(6,182,212,0.75)"/>
+                  <rect x="225" y="127" width="22" height="57" rx="4" fill="rgba(229,184,105,0.82)"/>
+                  <text x="224" y="201" text-anchor="middle" fill="#A8A8B3" font-size="11">04-11</text>
+                  <!-- Day 4: 26 / 17 -->
+                  <rect x="272" y="62" width="22" height="122" rx="4" fill="rgba(6,182,212,0.82)"/>
+                  <rect x="297" y="104" width="22" height="80" rx="4" fill="rgba(229,184,105,0.85)"/>
+                  <text x="296" y="201" text-anchor="middle" fill="#A8A8B3" font-size="11">04-12</text>
+                  <!-- Day 5: 23 / 15 -->
+                  <rect x="344" y="76" width="22" height="108" rx="4" fill="rgba(6,182,212,0.82)"/>
+                  <rect x="369" y="113" width="22" height="71" rx="4" fill="rgba(229,184,105,0.85)"/>
+                  <text x="368" y="201" text-anchor="middle" fill="#A8A8B3" font-size="11">04-13</text>
+                  <!-- Day 6: 24 / 16 -->
+                  <rect x="416" y="71" width="22" height="113" rx="4" fill="rgba(6,182,212,0.86)"/>
+                  <rect x="441" y="109" width="22" height="75" rx="4" fill="rgba(229,184,105,0.88)"/>
+                  <text x="440" y="201" text-anchor="middle" fill="#A8A8B3" font-size="11">04-14</text>
+                  <!-- Day 7: Today (28+) -->
+                  <rect id="todayBarRect" x="488" y="52" width="22" height="132" rx="4" fill="#06B6D4"/>
+                  <rect x="513" y="99" width="22" height="85" rx="4" fill="#E5B869"/>
+                  <text x="512" y="201" text-anchor="middle" fill="#FAFAFA" font-size="11" font-weight="600">今日</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="chart-card">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                <h3 style="font-size: 15px; font-weight: 600;">实时双端联动动态</h3>
+                <span class="chip chip-success">在线</span>
+              </div>
+              <div class="timeline-list" id="adminActivityFeed"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Admin Module 2: 智能核价与审批工作台 -->
+        <section class="admin-module" id="amod-costing">
+          <div class="module-header">
+            <div>
+              <h1 class="module-title">智能核价与审批工作台</h1>
+              <p class="module-desc">报价员核验用纸、拼版申放与机台成本，流转营业员调整加价率并一键发布对客报价单</p>
+            </div>
+            <div class="segmented" id="quoteFilterTabs">
+              <button class="seg-btn active" data-qfilter="all" onclick="setQuoteFilter('all')">全部</button>
+              <button class="seg-btn" data-qfilter="pricing" onclick="setQuoteFilter('pricing')">待核价</button>
+              <button class="seg-btn" data-qfilter="sales" onclick="setQuoteFilter('sales')">待营业确认</button>
+              <button class="seg-btn" data-qfilter="published" onclick="setQuoteFilter('published')">已发布</button>
+              <button class="seg-btn" data-qfilter="accepted" onclick="setQuoteFilter('accepted')">已转单</button>
+            </div>
+          </div>
+
+          <div class="workbench-split">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>单号与产品</th>
+                    <th>印量 / 开度</th>
+                    <th>内部成本</th>
+                    <th>报价状态</th>
+                  </tr>
+                </thead>
+                <tbody id="adminQuoteTableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="costing-panel" id="smartCostingPanel"></div>
+          </div>
+        </section>
+
+        <!-- Admin Module 3: 订单与生产全链路看板 -->
+        <section class="admin-module" id="amod-production">
+          <div class="module-header">
+            <div>
+              <h1 class="module-title">订单与生产全链路看板</h1>
+              <p class="module-desc">推进任一工单的工序节点，客户端「生产追踪」进度条与机台日志将同步刷新</p>
+            </div>
+            <span class="chip chip-cyan">6 阶段全链路追踪</span>
+          </div>
+
+          <div class="prod-grid" id="adminProdGrid"></div>
+        </section>
+
+        <!-- Admin Module 4: 客户 CRM 与销售线索 -->
+        <section class="admin-module" id="amod-crm">
+          <div class="module-header">
+            <div>
+              <h1 class="module-title">客户 CRM 与销售线索</h1>
+              <p class="module-desc">基于历史复购、AI 方案互动与打样频次自动计算企业客户成交意向分</p>
+            </div>
+            <span class="chip chip-gold">高意向线索优先跟进</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>企业客户</th>
+                  <th>对接人</th>
+                  <th>累计成交额</th>
+                  <th>偏好印品品类</th>
+                  <th>AI 成交意向评分</th>
+                  <th>跟进操作</th>
+                </tr>
+              </thead>
+              <tbody id="crmTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Admin Module 5: 基础资料与 AI 知识库 -->
+        <section class="admin-module" id="amod-knowledge">
+          <div class="module-header">
+            <div>
+              <h1 class="module-title">基础资料与 AI 知识库</h1>
+              <p class="module-desc">维护纸张与特种工艺价目表，配置 AI 拼版降本与毛利风控规则</p>
+            </div>
+            <div class="segmented">
+              <button class="seg-btn active" id="kbTabMaterials" onclick="switchKbTab('materials')">纸张与工艺价目表</button>
+              <button class="seg-btn" id="kbTabRules" onclick="switchKbTab('rules')">AI 知识库与降本规则</button>
+            </div>
+          </div>
+
+          <div id="kbPanelMaterials">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="chip chip-success">ERP 实时连接正常</span>
+                <span style="font-size:12px; color:var(--text-secondary);" id="erpSyncTime">最近同步：今日 09:00</span>
+              </div>
+              <button class="btn btn-surface btn-sm" onclick="syncErpNow()">立即同步 ERP 价目</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>材料 / 工艺名称</th>
+                    <th>克重 / 规格</th>
+                    <th>计价基准</th>
+                    <th>近期波动</th>
+                    <th>ERP 状态</th>
+                  </tr>
+                </thead>
+                <tbody id="materialsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="kbPanelRules" style="display:none;">
+            <div class="rules-list" id="aiRulesList"></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+    /* ============================================================
+       SINGLE SOURCE OF TRUTH: SHARED CROSS-PORTAL STATE
+       ============================================================ */
+    const STAGES = ['印前打样', '制版', '胶印上机', '后道工艺', '质检包装', '物流配送'];
+
+    const STAGE_TELEMETRY = [
+      { machine: '爱普生 SC-P9580 数码打样机', speed: 'D50 追色 ΔE 0.8', operator: '印前组 · 林工' },
+      { machine: '海德堡 Suprasetter CTP 制版机', speed: '2400 dpi 激光网点', operator: '制版组 · 周工' },
+      { machine: '海德堡 XL106-6+L 平张胶印', speed: '15,200 张/时 · 专色校准中', operator: '胶印机长 · 陈师傅' },
+      { machine: '全自动烫金模切与精装糊盒线', speed: '3,600 盒/时 · 压力 42T', operator: '后道车间 · 赵组长' },
+      { machine: 'CCD 视觉品检与防潮装箱线', speed: '良率 99.4% · 抽检合格', operator: '质检部 · 许主管' },
+      { machine: '顺丰重货专车 · 浙A·892K1', speed: '已发车 · 预计明日 14:00 送达', operator: '物流调度 · 陆专员' }
+    ];
+
+    const FINISH_CATALOG = [
+      {
+        key: 'foil',
+        name: '烫哑金',
+        desc: '德国库尔兹哑光电化铝，呈现低饱和暖金光泽',
+        delta: 1.45,
+        accent: 'gold'
+      },
+      {
+        key: 'uv',
+        name: '局部UV',
+        desc: '高亮厚膜丝印 UV，强化茶山线条立体反光',
+        delta: 0.85,
+        accent: 'cyan'
+      },
+      {
+        key: 'emboss',
+        name: '击凸压纹',
+        desc: '0.8mm 精雕铜版多级击凸，强化开盒指尖触感',
+        delta: 0.95,
+        accent: 'gold'
+      },
+      {
+        key: 'matte',
+        name: '覆哑膜',
+        desc: '抗刮防指纹哑光 BOPP 保护膜，提升深墨绿质感',
+        delta: 0.55,
+        accent: 'cyan'
+      }
+    ];
+
+    const STATE = {
+      portal: 'client',
+      role: 'client',
+      clientTab: 'craft',
+      adminModule: 'dashboard',
+      kbTab: 'materials',
+      previewMode: 'photo',
+      quoteFilter: 'all',
+      selectedQuoteId: 'QT-2026-0420',
+      selectedTrackingOrderId: 'PO-2026-1082',
+      todayInquiries: 28,
+      clientUnread: 0,
+      competitorUploaded: false,
+
+      // Live client product configurator
+      config: {
+        productName: '山岚茶集 · 云雾高山茶礼盒',
+        customerName: '山岚茶集品牌管理',
+        qty: 1000,
+        imposition5Up: false,
+        finishes: {
+          foil: true,
+          uv: false,
+          emboss: true,
+          matte: true
+        }
+      },
+
+      // Chat stream
+      messages: [
+        {
+          sender: 'user',
+          time: '10:12',
+          text: '我们要做一款「山岚茶集 · 云雾高山茶」中秋礼盒，规格 240×180×65mm，首单 1,000 套，想要克制高级的深墨绿质感，预算尽量控制在 15–18 元/套。'
+        },
+        {
+          sender: 'ai',
+          time: '10:12',
+          text: '已为您生成「山岚茶集 · 云雾高山茶礼盒」印前方案并在右侧画布加载实物光效预览与 2D 刀版。推荐采用 350g 墨绿布纹特种纸裱 1200g 灰板，搭配「烫哑金 + 击凸压纹 + 覆哑膜」。此外，系统测算发现将盒高微调或改为大度 5 拼开度可省 ¥2,480（-14.8%），可直接点击右侧卡片采纳。',
+          actions: [
+            { label: '查看 2D 刀版', fn: "switchClientTab('craft'); setPreviewMode('dieline')" },
+            { label: '查看 5 拼降本方案', fn: "switchClientTab('quote-est')" }
+          ]
+        },
+        {
+          sender: 'ai',
+          time: '10:13',
+          text: '提示：如需参考竞品实物工艺，可点击左下角「上传竞品样盒图」，系统将自动拆解盒型、纸张克重与烫金/击凸工艺并同步测算报价。',
+          actions: [
+            { label: '体验以图询价演示', fn: 'triggerPhotoQuoteDemo()' }
+          ]
+        }
+      ],
+
+      // Quotes Ledger (Shared between Client & Admin)
+      quotes: [
+        {
+          id: 'QT-2026-0420',
+          customer: '青禾有机食品',
+          product: '青禾自然绿防油不干胶标签',
+          spec: '65×42 mm · 卷筒哑光合成纸 · 防油覆哑膜',
+          qty: 20000,
+          unitLabel: '枚',
+          imposition: '6 拼卷筒',
+          status: 'pricing', // pricing | sales | published | accepted
+          createdAt: '今日 09:42',
+          leadTime: '5 个工作日',
+          validUntil: '2026-04-22',
+          aiBenchmark: '偏差 +1.4% · 符合卷筒柔版均值',
+          costs: [
+            { item: '用纸与底纸材料', note: '正数 3,334 延米 + 柔版申放 420 延米', amount: 2680 },
+            { item: '印前柔版制版费', note: '4 色树脂版 + 专色绿', amount: 960 },
+            { item: '卷筒柔版印工', note: '满足 8,000 张起印基数', amount: 1850 },
+            { item: '后道覆哑膜与模切排废', note: '自动复卷分条', amount: 1120 },
+            { item: '包装与同城物流', note: '防潮纸箱 8 箱', amount: 340 }
+          ],
+          markupPct: 12, // Intentionally <15% to showcase margin red alert!
+          isNew: false
+        },
+        {
+          id: 'QT-2026-0419',
+          customer: '星程文创实验室',
+          product: '星程科技蓝文创徽章礼盒套装',
+          spec: '160×120×32 mm · 350g 艺术白卡 · 局部UV + 模切',
+          qty: 2000,
+          unitLabel: '套',
+          imposition: '5 拼大度',
+          status: 'sales',
+          createdAt: '今日 09:15',
+          leadTime: '7 个工作日',
+          validUntil: '2026-04-22',
+          aiBenchmark: '偏差 -1.8% · 成本优于历史均值',
+          costs: [
+            { item: '用纸成本（含申放）', note: '正数 400 张 + 印刷申放 180 张 + 装订申放 80 张', amount: 4820 },
+            { item: '印前制版与刀模', note: 'CTP 4色+1专色 + 精工激光刀模', amount: 1350 },
+            { item: '胶印上机印工', note: '平张千张进位（最低 3,000 印次）', amount: 2400 },
+            { item: '后道工艺（局部UV/裱坑/模切）', note: '含定制内托冲切', amount: 3680 },
+            { item: '包装与运输', note: '双瓦楞加固外箱', amount: 550 }
+          ],
+          markupPct: 18,
+          isNew: false
+        },
+        {
+          id: 'QT-2026-0418',
+          customer: '云上书店文化集团',
+          product: '云上书店年度购书兑换券',
+          spec: '185×72 mm · 300g 双铜纸 · 专色防伪 + 5 拼优化',
+          qty: 10000,
+          unitLabel: '张',
+          imposition: '5 拼优化（正数 2,000 / 含申放 2,500 张）',
+          status: 'published',
+          createdAt: '昨日 16:30',
+          leadTime: '4 个工作日',
+          validUntil: '2026-04-21',
+          aiBenchmark: '偏差 -2.4% · 5 拼降本成效显著',
+          costs: [
+            { item: '用纸成本（5 拼含申放）', note: '正数 2,000 张 + 申放 500 张 = 2,500 张', amount: 2150 },
+            { item: '印前制版与防伪网纹', note: 'CTP 4 色 + 专金防伪', amount: 880 },
+            { item: '胶印上机印工', note: '海德堡 CD102 平张胶印', amount: 1650 },
+            { item: '后道打码与分切装盒', note: '可变流水号喷码', amount: 1040 },
+            { item: '物流与包装', note: '专车配送至杭州仓', amount: 280 }
+          ],
+          markupPct: 18,
+          isNew: false
+        }
+      ],
+
+      // Production Orders (Synced between Admin Production Board & Client Tracking)
+      orders: [
+        {
+          id: 'PO-2026-1082',
+          customer: '山岚茶集品牌管理',
+          product: '山岚茶集 · 云雾高山茶礼盒（首批试产）',
+          qtyText: '1,000 套',
+          spec: '240×180×65 mm · 350g 墨绿布纹特种纸 · 烫哑金 / 击凸',
+          img: '../assets/tea-box-hero.jpg',
+          stage: 2, // 0..5 -> 胶印上机
+          dueDate: '2026-04-20',
+          deltaE: '1.1',
+          logs: [
+            { time: '今日 10:05', text: '海德堡 XL106-6+L 上机追色完成，专色潘通 3435C 实测 ΔE = 1.1，已印 620 大张' },
+            { time: '昨日 17:40', text: 'CTP 印版与烫金铜版验收合格，转入胶印车间排机' },
+            { time: '昨日 11:20', text: '客户在线签收数码打样色稿，确认启动正式大货生产' }
+          ]
+        },
+        {
+          id: 'PO-2026-1079',
+          customer: '云上书店文化集团',
+          product: '云上书店 · 年度购书兑换券',
+          qtyText: '10,000 张',
+          spec: '5 拼开度 · 300g 铜版纸 · 防伪专金 + 可变喷码',
+          img: '../assets/voucher-stickers.jpg',
+          stage: 4, // 质检包装
+          dueDate: '2026-04-17',
+          deltaE: '0.9',
+          logs: [
+            { time: '今日 09:30', text: 'CCD 视觉品检通过，良率 99.6%，正在进行防潮塑封与条码装箱' },
+            { time: '昨日 16:15', text: '完成流水号防伪喷码与精准分切工序' }
+          ]
+        },
+        {
+          id: 'PO-2026-1075',
+          customer: '青禾有机食品',
+          product: '青禾 · 自然绿不干胶标签',
+          qtyText: '30,000 枚',
+          spec: '卷筒柔版 · 合成纸覆哑膜 · 自动贴标卷芯',
+          img: '../assets/voucher-stickers.jpg',
+          stage: 3, // 后道工艺
+          dueDate: '2026-04-18',
+          deltaE: '1.2',
+          logs: [
+            { time: '今日 08:50', text: '卷筒柔版印刷完毕，进入哑膜复合与圆刀模切排废工段' },
+            { time: '昨日 14:10', text: '柔性树脂版上机试印达标，开始连续卷筒生产' }
+          ]
+        }
+      ],
+
+      // CRM Customers
+      customers: [
+        { name: '山岚茶集品牌管理', industry: '高端茶饮礼盒', contact: '林致远 · 包装总监', total: 486000, cats: ['包装礼盒', '手提袋'], score: 94, followed: false },
+        { name: '云上书店文化集团', industry: '文创与图书零售', contact: '沈清禾 · 供应链经理', total: 312500, cats: ['兑换券', '画册折页'], score: 88, followed: false },
+        { name: '星程文创实验室', industry: 'IP 潮玩与周边', contact: '顾明朗 · 采购负责人', total: 194000, cats: ['徽章套装', '包装卡'], score: 85, followed: false },
+        { name: '青禾有机食品', industry: '健康食品消费品', contact: '周宛宁 · 品牌采购', total: 268000, cats: ['不干胶标签', '彩盒'], score: 79, followed: false }
+      ],
+
+      // Materials & Finishes Master Data
+      materials: [
+        { name: '350g 墨绿布纹特种纸', spec: '889×1194 mm 大度', price: '¥14,800 / 吨', trend: '+2.4%', trendType: 'warning', erp: 'ERP 已同步' },
+        { name: '350g 宁波中华白卡', spec: '787×1092 mm 正度', price: '¥6,480 / 吨', trend: '+3.2%', trendType: 'danger', erp: 'ERP 已同步' },
+        { name: '300g 东帆双面铜版纸', spec: '889×1194 mm 大度', price: '¥6,120 / 吨', trend: '0.0%', trendType: 'neutral', erp: 'ERP 已同步' },
+        { name: '1200g 双灰精装板纸', spec: '889×1194 mm 大度', price: '¥4,350 / 吨', trend: '-0.8%', trendType: 'success', erp: 'ERP 已同步' },
+        { name: '德国库尔兹烫哑金工艺', spec: '按烫印面积 + 铜版费', price: '¥0.018 / cm²', trend: '稳定', trendType: 'neutral', erp: 'ERP 已同步' },
+        { name: '局部厚膜逆向 UV', spec: '丝印网版 + 机器起印', price: '¥0.85 / 张', trend: '稳定', trendType: 'neutral', erp: 'ERP 已同步' }
+      ],
+
+      // AI Rules
+      aiRules: [
+        {
+          id: 'rule-5up',
+          title: '自动推荐 5 拼开度优化',
+          desc: '当包装盒/兑换券正度开纸利用率低于 82% 时，自动演算大度错位 5 拼或微调盒高方案并标注省纸金额。',
+          tag: '降本引擎',
+          enabled: true
+        },
+        {
+          id: 'rule-margin',
+          title: '毛利率 <15% 标红预警',
+          desc: '在报价员核价或营业员调整加价率时，若预估毛利率低于 15% 红线则触发高优先级风险标红。',
+          tag: '风控规则',
+          enabled: true
+        },
+        {
+          id: 'rule-vision',
+          title: '以图询价自动工艺拆解',
+          desc: '客户上传竞品样盒照片后，自动识别盒型结构、纸张克重、烫金/击凸/覆膜组合并映射至报价模板。',
+          tag: '多模态视觉',
+          enabled: true
+        },
+        {
+          id: 'rule-heidelberg',
+          title: '平张胶印千张进位与最低 3,000 张起印校验',
+          desc: '严格遵循中华印刷平张胶印计费模型，自动计入印刷申放与装订申放张数。',
+          tag: '核价公式',
+          enabled: true
+        }
+      ],
+
+      // Activity Feed for Admin Dashboard
+      activities: [
+        { time: '今日 10:12', text: '山岚茶集在客户端启动「云雾高山茶礼盒」AI 方案预览与工艺试算' },
+        { time: '今日 09:42', text: '青禾有机食品提交「不干胶标签」正式询价单 QT-2026-0420（触发毛利预警）' },
+        { time: '今日 09:30', text: '工单 PO-2026-1079（云上书店兑换券）已流转至「质检包装」工段' },
+        { time: '今日 09:15', text: '报价员已完成 QT-2026-0419 成本核算，等待营业员确认加价率发布' }
+      ]
+    };
+
+    /* ============================================================
+       PRICING CALCULATIONS (REALISTIC & DYNAMIC)
+       ============================================================ */
+    function getCraftDeltaPerUnit() {
+      return FINISH_CATALOG.reduce((sum, f) => sum + (STATE.config.finishes[f.key] ? f.delta : 0), 0);
+    }
+
+    function getActiveFinishNames() {
+      return FINISH_CATALOG.filter(f => STATE.config.finishes[f.key]).map(f => f.name);
+    }
+
+    function computeTierPricing(qty, use5Up) {
+      // Base structural + paper + press cost per unit decreases with volume
+      const baseMap = { 500: 19.8, 1000: 13.81, 3000: 10.65 };
+      const rawUnit = baseMap[qty] + getCraftDeltaPerUnit();
+      const optFactor = use5Up ? 0.852 : 1.0; // -14.8% saving on 5-up optimization
+      const unit = +(rawUnit * optFactor).toFixed(2);
+      const total = Math.round(unit * qty);
+      const low = Math.round((total * 0.967) / 100) * 100;
+      const high = Math.round((total * 1.033) / 100) * 100;
+      const rawTotal = Math.round(rawUnit * qty);
+      const saving = rawTotal - total;
+      const up = use5Up ? 5 : 4;
+      const netSheets = Math.ceil(qty / up);
+      const pressSpoilage = 150;
+      const totalSheets = netSheets + pressSpoilage;
+      return { qty, unit, total, low, high, rawUnit: +rawUnit.toFixed(2), rawTotal, saving, up, netSheets, totalSheets };
+    }
+
+    function calcQuoteFinancials(q) {
+      const internalCost = q.costs.reduce((s, c) => s + c.amount, 0);
+      const preTax = Math.round(internalCost * (1 + q.markupPct / 100));
+      const formalTotal = Math.round(preTax * 1.13); // 13% VAT
+      const unitPrice = +(formalTotal / q.qty).toFixed(2);
+      const grossMarginPct = +(((preTax - internalCost) / preTax) * 100).toFixed(1);
+      return { internalCost, preTax, formalTotal, unitPrice, grossMarginPct };
+    }
+
+    /* ============================================================
+       PORTAL, ROLE & TAB NAVIGATION
+       ============================================================ */
+    function switchPortal(portal) {
+      STATE.portal = portal;
+      document.getElementById('portalClient').classList.toggle('active', portal === 'client');
+      document.getElementById('portalAdmin').classList.toggle('active', portal === 'admin');
+      document.getElementById('navClientBtn').classList.toggle('active', portal === 'client');
+      document.getElementById('navAdminBtn').classList.toggle('active', portal === 'admin');
+
+      if (portal === 'client') {
+        STATE.clientUnread = 0;
+        if (STATE.role !== 'client') setRoleVisual('client');
+      } else {
+        if (STATE.role === 'client') setRoleVisual('pricer');
+      }
+      renderAll();
+    }
+
+    function setRoleVisual(role) {
+      STATE.role = role;
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.role === role);
+      });
+      const roleLabels = { client: '客户', pricer: '报价员', sales: '营业员', admin: '厂长管理员' };
+      const sideLabel = document.getElementById('sidebarRoleLabel');
+      if (sideLabel) sideLabel.textContent = '当前岗位：' + roleLabels[role];
+    }
+
+    function selectRole(role) {
+      setRoleVisual(role);
+      if (role === 'client') {
+        switchPortal('client');
+        showToast('已切换为「客户」视角，可交互试算工艺、报价并追踪生产', 'cyan');
+      } else if (role === 'pricer') {
+        switchPortal('admin');
+        switchAdminModule('costing');
+        showToast('已切换为「报价员」岗位，重点核验内部成本与拼版申放', 'gold');
+      } else if (role === 'sales') {
+        switchPortal('admin');
+        switchAdminModule('costing');
+        showToast('已切换为「营业员」岗位，可调整加价率并发布正式报价单', 'cyan');
+      } else {
+        switchPortal('admin');
+        switchAdminModule('dashboard');
+        showToast('已切换为「厂长管理员」岗位，总览经营指标与生产排程', 'success');
+      }
+      renderAll();
+    }
+
+    function switchClientTab(tab) {
+      STATE.clientTab = tab;
+      document.querySelectorAll('[data-ctab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.ctab === tab);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === 'ctab-' + tab);
+      });
+      renderAll();
+    }
+
+    function switchAdminModule(mod) {
+      STATE.adminModule = mod;
+      document.querySelectorAll('[data-amod]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.amod === mod);
+      });
+      document.querySelectorAll('.admin-module').forEach(sec => {
+        sec.classList.toggle('active', sec.id === 'amod-' + mod);
+      });
+      renderAll();
+    }
+
+    function switchKbTab(tab) {
+      STATE.kbTab = tab;
+      document.getElementById('kbTabMaterials').classList.toggle('active', tab === 'materials');
+      document.getElementById('kbTabRules').classList.toggle('active', tab === 'rules');
+      document.getElementById('kbPanelMaterials').style.display = tab === 'materials' ? 'block' : 'none';
+      document.getElementById('kbPanelRules').style.display = tab === 'rules' ? 'block' : 'none';
+    }
+
+    function setPreviewMode(mode) {
+      STATE.previewMode = mode;
+      document.getElementById('btnViewPhoto').classList.toggle('active', mode === 'photo');
+      document.getElementById('btnViewDieline').classList.toggle('active', mode === 'dieline');
+      document.getElementById('photoPreviewLayer').classList.toggle('hidden', mode !== 'photo');
+      document.getElementById('dielineLayer').classList.toggle('active', mode === 'dieline');
+    }
+
+    /* ============================================================
+       SYNC PULSE & TOAST NOTIFICATIONS
+       ============================================================ */
+    function pulseSync(msg) {
+      const pill = document.getElementById('syncPill');
+      const txt = document.getElementById('syncText');
+      txt.textContent = msg || '双端刚同步更新';
+      pill.classList.add('flash');
+      clearTimeout(window.__syncTimer);
+      window.__syncTimer = setTimeout(() => {
+        pill.classList.remove('flash');
+        txt.textContent = '双端实时同步';
+      }, 3200);
+    }
+
+    function showToast(message, tone = 'cyan', action = null) {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = 'toast ' + (tone === 'gold' ? 'gold' : tone === 'success' ? 'success' : '');
+      const textSpan = document.createElement('span');
+      textSpan.style.fontSize = '13px';
+      textSpan.style.lineHeight = '1.45';
+      textSpan.textContent = message;
+      el.appendChild(textSpan);
+
+      if (action) {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-primary btn-sm';
+        btn.textContent = action.label;
+        btn.onclick = () => {
+          action.onClick();
+          el.remove();
+        };
+        el.appendChild(btn);
+      }
+
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 4600);
+    }
+
+    function nowTimeStr() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    /* ============================================================
+       CLIENT AI CHAT INTERACTIONS
+       ============================================================ */
+    function appendMessage(msg) {
+      STATE.messages.push(msg);
+      renderChat();
+      const stream = document.getElementById('chatStream');
+      requestAnimationFrame(() => {
+        stream.scrollTop = stream.scrollHeight;
+      });
+    }
+
+    function triggerCompetitorUpload() {
+      const t = nowTimeStr();
+      appendMessage({
+        sender: 'user',
+        time: t,
+        img: '../assets/competitor-box-ref.jpg',
+        text: '请帮我识别这款竞品礼盒的盒型与工艺，并评估按我们「山岚茶集」尺寸打样的成本。'
+      });
+
+      STATE.competitorUploaded = true;
+
+      setTimeout(() => {
+        appendMessage({
+          sender: 'ai',
+          time: nowTimeStr(),
+          text: '已完成竞品样盒多模态视觉拆解，检测到高规格特种纸与双工艺叠加方案，已同步比对中华印刷工艺库：',
+          visionCard: {
+            structure: '磁吸翻盖书型盒',
+            paper: '350g 布纹特种纸 + 1200g 灰板',
+            foil: '烫红铜金 / 烫哑金',
+            emboss: '0.8mm 多级击凸 + 哑膜保护'
+          },
+          actions: [
+            { label: '一键套用工艺至画布', fn: 'applyCompetitorCrafts()' },
+            { label: '测算阶梯参考价', fn: "switchClientTab('quote-est')" }
+          ]
+        });
+        pulseSync('AI 视觉工艺识别完成');
+      }, 260);
+    }
+
+    function applyCompetitorCrafts() {
+      STATE.config.finishes = { foil: true, uv: false, emboss: true, matte: true };
+      switchClientTab('craft');
+      setPreviewMode('photo');
+      renderAll();
+      showToast('已将竞品「烫哑金 + 击凸压纹 + 覆哑膜」工艺套用至画布', 'gold');
+    }
+
+    function triggerQuickIntent(intent) {
+      const t = nowTimeStr();
+      if (intent === 'design') {
+        appendMessage({ sender: 'user', time: t, text: '帮我展示山岚茶集礼盒的 2D 刀版展开图与出血位尺寸。' });
+        switchClientTab('craft');
+        setPreviewMode('dieline');
+        setTimeout(() => {
+          appendMessage({
+            sender: 'ai',
+            time: nowTimeStr(),
+            text: '已将右侧协作画布切换至 2D 刀版展开图。成品内径 240×180×65 mm，四周预留 3 mm 标准出血线，右侧含双磁铁定位孔，模切公差 ±0.3 mm，可直接用于印前发排。'
+          });
+        }, 200);
+      } else if (intent === 'pricing') {
+        appendMessage({ sender: 'user', time: t, text: '对比一下 500 套、1,000 套和 3,000 套的阶梯参考价，有没有省钱办法？' });
+        switchClientTab('quote-est');
+        const p1000 = computeTierPricing(1000, STATE.config.imposition5Up);
+        setTimeout(() => {
+          appendMessage({
+            sender: 'ai',
+            time: nowTimeStr(),
+            text: `右侧已展开三档阶梯参考价。当前 1,000 套预估单价 ¥${p1000.unit}/套；若采纳右侧「大度 5 拼错位开度」建议，单套可再降 14.8%，千套立省 ¥2,480。`
+          });
+        }, 200);
+      } else if (intent === 'craft') {
+        appendMessage({ sender: 'user', time: t, text: '在深墨绿布纹特种纸上，烫哑金和局部 UV 应该怎么搭配更高级？' });
+        switchClientTab('craft');
+        setPreviewMode('photo');
+        setTimeout(() => {
+          appendMessage({
+            sender: 'ai',
+            time: nowTimeStr(),
+            text: '深墨绿布纹纸自带细腻纤维肌理，建议主标识使用「烫哑金 + 0.8mm 击凸」突出层次，背景茶山线条可选配「局部 UV」制造哑亮对比（单套仅增 ¥0.85）。您可以在右侧点击下方工艺卡片实时预览光效变化。',
+            actions: [
+              { label: '开启局部 UV 对比光效', fn: "toggleFinish('uv', true)" }
+            ]
+          });
+        }, 200);
+      }
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      appendMessage({ sender: 'user', time: nowTimeStr(), text: val });
+
+      setTimeout(() => {
+        let reply = '';
+        let actions = null;
+        if (/3000|三千/.test(val)) {
+          selectTier(3000);
+          switchClientTab('quote-est');
+          const p = computeTierPricing(3000, STATE.config.imposition5Up);
+          reply = `已为您切换至 3,000 套阶梯档位：分摊 CTP 制版与烫金铜版费后，预估参考单价降至 ¥${p.unit}/套（参考区间 ¥${p.low.toLocaleString()} – ¥${p.high.toLocaleString()}），可直接在右侧提交正式核价。`;
+        } else if (/500|五百/.test(val)) {
+          selectTier(500);
+          switchClientTab('quote-est');
+          const p = computeTierPricing(500, STATE.config.imposition5Up);
+          reply = `已切换至 500 套试产档位：受平张胶印 3,000 张起印基数影响，预估单价约 ¥${p.unit}/套。建议对比 1,000 套档位，单套降幅超过 25%。`;
+        } else if (/刀版|尺寸|出血|展开/.test(val)) {
+          switchClientTab('craft');
+          setPreviewMode('dieline');
+          reply = '已为您打开右侧 2D 刀版展开图，清晰标注了模切实线、压痕折线与 3 mm 青色出血位。如需调整盒高至 62 mm 以适配 5 拼省纸方案，可在报价页一键采纳。';
+        } else if (/uv|UV|烫金|击凸|覆膜|工艺|纸/.test(val)) {
+          switchClientTab('craft');
+          setPreviewMode('photo');
+          reply = '已定位到右侧工艺试算画布。目前 350g 墨绿布纹特种纸搭配烫哑金（+¥1.45）与击凸（+¥0.95）最为稳妥；点击任意工艺开关即可实时查看光效叠加与单价变动。';
+        } else if (/核价|报价|降本|拼版|省/.test(val)) {
+          switchClientTab('quote-est');
+          reply = '已切换至「阶梯报价与降本」视图。系统为您匹配了 4 拼转 5 拼开度优化，可节省 ¥2,480（-14.8%）。确认印量后点击「提交正式核价」将直达中华印刷报价员工作台。';
+          actions = [{ label: '一键提交正式核价', fn: 'submitFormalInquiry()' }];
+        } else if (/进度|生产|物流|打样|交期/.test(val)) {
+          switchClientTab('tracking');
+          reply = '已为您切换至「生产追踪」视图。首批山岚茶集礼盒正在海德堡 XL106-6+L 胶印上机中，预计 7 个工作日内交付，管理后台推进节点后会即时同步至此处。';
+        } else {
+          reply = '已收到您的需求。我已结合中华印刷 350g 特种纸工艺库为您同步更新右侧协作画布；您可以切换工艺开关、采纳 5 拼降本方案，或点击「提交正式核价」由报价员出具含税正式报价单。';
+          actions = [
+            { label: '去阶梯报价与降本', fn: "switchClientTab('quote-est')" },
+            { label: '上传竞品样盒图', fn: 'triggerCompetitorUpload()' }
+          ];
+        }
+        appendMessage({ sender: 'ai', time: nowTimeStr(), text: reply, actions });
+      }, 240);
+    }
+
+    /* ============================================================
+       CLIENT CANVAS ACTIONS (CRAFT / TIERS / INQUIRY / ACCEPT)
+       ============================================================ */
+    function toggleFinish(key, forceVal = null) {
+      STATE.config.finishes[key] = forceVal !== null ? forceVal : !STATE.config.finishes[key];
+      renderAll();
+    }
+
+    function selectTier(qty) {
+      STATE.config.qty = qty;
+      renderAll();
+    }
+
+    function toggleImpositionOpt() {
+      STATE.config.imposition5Up = !STATE.config.imposition5Up;
+      const adopted = STATE.config.imposition5Up;
+      renderAll();
+      if (adopted) {
+        pulseSync('已采纳 5 拼降本方案');
+        showToast('已采纳大度 5 拼优化方案，1,000 套预计节省 ¥2,480 (-14.8%)', 'success');
+        appendMessage({
+          sender: 'ai',
+          time: nowTimeStr(),
+          text: '已采纳「大度 5 拼错位开度」降本方案（盒高优化至 62 mm），三档阶梯参考价已同步下调 14.8%，提交正式核价时将自动带入 5 拼用纸参数。'
+        });
+      } else {
+        showToast('已恢复常规 4 拼开度方案', 'cyan');
+      }
+    }
+
+    function submitFormalInquiry() {
+      const p = computeTierPricing(STATE.config.qty, STATE.config.imposition5Up);
+      const nextNum = 421 + STATE.quotes.length - 3;
+      const newId = 'QT-2026-0' + nextNum;
+      const finishesStr = getActiveFinishNames().join(' / ') || '素面无后道';
+      const dimStr = STATE.config.imposition5Up ? '240×180×62 mm' : '240×180×65 mm';
+
+      // Build realistic internal factory cost breakdown from the reference calculation
+      const baseCostTotal = Math.round(p.total / 1.13 / 1.18);
+      const paperCost = Math.round(baseCostTotal * 0.42);
+      const prepressCost = 1480;
+      const pressCost = Math.round(baseCostTotal * 0.22);
+      const finishCost = Math.round(baseCostTotal * 0.25);
+      const packCost = Math.max(480, baseCostTotal - paperCost - prepressCost - pressCost - finishCost);
+
+      const newQuote = {
+        id: newId,
+        customer: STATE.config.customerName,
+        product: STATE.config.productName,
+        spec: `${dimStr} · 350g 墨绿布纹特种纸 · ${finishesStr}`,
+        qty: STATE.config.qty,
+        unitLabel: '套',
+        imposition: STATE.config.imposition5Up
+          ? `5 拼优化（正数 ${p.netSheets} / 含申放 ${p.totalSheets} 张）`
+          : `4 拼正度（正数 ${p.netSheets} / 含申放 ${p.totalSheets} 张）`,
+        status: 'pricing',
+        createdAt: '刚刚 ' + nowTimeStr(),
+        leadTime: STATE.config.qty >= 3000 ? '9 个工作日' : '7 个工作日',
+        validUntil: '2026-04-23',
+        aiBenchmark: STATE.config.imposition5Up
+          ? '偏差 -14.8% · AI 5 拼降本生效'
+          : '偏差 -0.9% · 与历史礼盒单一致',
+        costs: [
+          { item: '用纸成本（含申放）', note: `正数 ${p.netSheets} 张 + 印刷与装订申放 150 张`, amount: paperCost },
+          { item: '印前 CTP 与烫金/刀模版', note: '4 色 + 专色墨绿 + 精工激光刀模', amount: prepressCost },
+          { item: '海德堡胶印上机印工', note: '平张千张进位（最低 3,000 张基数）', amount: pressCost },
+          { item: `后道工艺（${finishesStr}）`, note: '含精装裱坑与 EVA 植绒内托', amount: finishCost },
+          { item: '防潮装箱与物流', note: '双瓦楞加固外箱配送', amount: packCost }
+        ],
+        markupPct: 18,
+        isNew: true
+      };
+
+      STATE.quotes.unshift(newQuote);
+      STATE.selectedQuoteId = newId;
+      STATE.todayInquiries += 1;
+      STATE.activities.unshift({
+        time: '刚刚 ' + nowTimeStr(),
+        text: `客户端新提交正式核价单 ${newId}（${newQuote.product} · ${newQuote.qty.toLocaleString()} 套）`
+      });
+
+      switchClientTab('formal-quotes');
+      pulseSync(`新询价单 ${newId} 已推送后台`);
+      renderAll();
+
+      showToast(`已生成正式核价单 ${newId} 并实时推送至中华印刷报价台`, 'cyan', {
+        label: '前往后台核价',
+        onClick: () => {
+          STATE.selectedQuoteId = newId;
+          setRoleVisual('pricer');
+          switchPortal('admin');
+          switchAdminModule('costing');
+        }
+      });
+    }
+
+    function clientAcceptQuote(quoteId) {
+      const q = STATE.quotes.find(x => x.id === quoteId);
+      if (!q || q.status !== 'published') return;
+      q.status = 'accepted';
+
+      const newOrderId = 'PO-2026-' + (1083 + STATE.orders.length);
+      const isTea = q.product.includes('山岚茶集');
+      const newOrder = {
+        id: newOrderId,
+        customer: q.customer,
+        product: q.product,
+        qtyText: `${q.qty.toLocaleString()} ${q.unitLabel}`,
+        spec: q.spec,
+        img: isTea ? '../assets/tea-box-hero.jpg' : '../assets/voucher-stickers.jpg',
+        stage: 0,
+        dueDate: '2026-04-24',
+        deltaE: '0.8',
+        logs: [
+          { time: '刚刚 ' + nowTimeStr(), text: `客户在线签收正式报价单 ${q.id}，系统已自动排入印前数码打样队列` }
+        ]
+      };
+
+      STATE.orders.unshift(newOrder);
+      STATE.selectedTrackingOrderId = newOrderId;
+      STATE.activities.unshift({
+        time: '刚刚 ' + nowTimeStr(),
+        text: `客户已签收 ${q.id} 并转入生产工单 ${newOrderId}（${q.product}）`
+      });
+
+      switchClientTab('tracking');
+      pulseSync(`已转产工单 ${newOrderId}`);
+      renderAll();
+
+      showToast(`下单成功！工单 ${newOrderId} 已进入「印前打样」，后台看板已同步`, 'success', {
+        label: '后台推进生产',
+        onClick: () => {
+          setRoleVisual('admin');
+          switchPortal('admin');
+          switchAdminModule('production');
+        }
+      });
+    }
+
+    /* ============================================================
+       ADMIN WORKBENCH ACTIONS (COSTING / SALES / PRODUCTION / CRM)
+       ============================================================ */
+    function setQuoteFilter(filter) {
+      STATE.quoteFilter = filter;
+      document.querySelectorAll('[data-qfilter]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.qfilter === filter);
+      });
+      renderAdminCosting();
+    }
+
+    function selectQuoteRow(id) {
+      STATE.selectedQuoteId = id;
+      const q = STATE.quotes.find(x => x.id === id);
+      if (q) q.isNew = false;
+      renderAdminCosting();
+    }
+
+    function pricerConfirmCost(quoteId) {
+      const q = STATE.quotes.find(x => x.id === quoteId);
+      if (!q) return;
+      q.status = 'sales';
+      q.isNew = false;
+      STATE.activities.unshift({
+        time: '刚刚 ' + nowTimeStr(),
+        text: `报价员已确认 ${q.id} 内部成本，流转至营业员审批发布`
+      });
+      setRoleVisual('sales');
+      pulseSync(`${q.id} 已流转营业审批`);
+      renderAll();
+      showToast(`报价员已确认 ${q.id} 成本明细，请营业员复核加价率并发布`, 'gold');
+    }
+
+    function updateMarkup(quoteId, val) {
+      const q = STATE.quotes.find(x => x.id === quoteId);
+      if (!q) return;
+      const num = Math.max(5, Math.min(45, Number(val) || 18));
+      q.markupPct = num;
+      // Update live numbers without re-building the range element while dragging
+      const fin = calcQuoteFinancials(q);
+      const elSlider = document.getElementById('markupSlider');
+      const elInput = document.getElementById('markupInput');
+      if (elSlider && Number(elSlider.value) !== num) elSlider.value = num;
+      if (elInput && Number(elInput.value) !== num) elInput.value = num;
+      const elPre = document.getElementById('calcPreTax');
+      const elFormal = document.getElementById('calcFormalTotal');
+      const elUnit = document.getElementById('calcUnitPrice');
+      const elMargin = document.getElementById('calcMarginBadge');
+      if (elPre) elPre.textContent = '¥' + fin.preTax.toLocaleString();
+      if (elFormal) elFormal.textContent = '¥' + fin.formalTotal.toLocaleString();
+      if (elUnit) elUnit.textContent = '¥' + fin.unitPrice.toFixed(2) + '/' + q.unitLabel;
+
+      const marginRuleOn = STATE.aiRules.find(r => r.id === 'rule-margin')?.enabled;
+      if (elMargin) {
+        if (marginRuleOn && fin.grossMarginPct < 15) {
+          elMargin.className = 'chip chip-danger tabular';
+          elMargin.textContent = `毛利率 ${fin.grossMarginPct}% · 低于 15% 红线预警`;
+        } else {
+          elMargin.className = 'chip chip-success tabular';
+          elMargin.textContent = `预估毛利率 ${fin.grossMarginPct}% · 毛利健康`;
+        }
+      }
+    }
+
+    function salesPublishQuote(quoteId) {
+      const q = STATE.quotes.find(x => x.id === quoteId);
+      if (!q) return;
+      q.status = 'published';
+      q.isNew = false;
+      STATE.clientUnread += 1;
+      const fin = calcQuoteFinancials(q);
+      STATE.activities.unshift({
+        time: '刚刚 ' + nowTimeStr(),
+        text: `营业员发布正式报价单 ${q.id}（含税 ¥${fin.formalTotal.toLocaleString()}），客户端已实时可见`
+      });
+      pulseSync(`正式报价单 ${q.id} 已发布至客户端`);
+      renderAll();
+      showToast(`正式报价单 ${q.id} 已发布（含税 ¥${fin.formalTotal.toLocaleString()}），内部成本已对客隔离`, 'success', {
+        label: '切回客户端查收',
+        onClick: () => {
+          setRoleVisual('client');
+          switchPortal('client');
+          switchClientTab('formal-quotes');
+        }
+      });
+    }
+
+    function advanceOrderStage(orderId) {
+      const o = STATE.orders.find(x => x.id === orderId);
+      if (!o || o.stage >= STAGES.length - 1) return;
+      o.stage += 1;
+      const stageName = STAGES[o.stage];
+      const tel = STAGE_TELEMETRY[o.stage];
+      o.logs.unshift({
+        time: '刚刚 ' + nowTimeStr(),
+        text: `工单已推进至「${stageName}」· ${tel.machine}（${tel.speed}）`
+      });
+      STATE.selectedTrackingOrderId = o.id;
+      STATE.clientUnread += 1;
+      STATE.activities.unshift({
+        time: '刚刚 ' + nowTimeStr(),
+        text: `生产工单 ${o.id} 推进至「${stageName}」，已同步刷新客户端追踪视图`
+      });
+      pulseSync(`${o.id} 已推进至${stageName}`);
+      renderAll();
+      showToast(`工单 ${o.id} 已推进至「${stageName}」，客户端进度条已实时同步`, 'cyan', {
+        label: '查看客户端追踪',
+        onClick: () => {
+          setRoleVisual('client');
+          switchPortal('client');
+          switchClientTab('tracking');
+        }
+      });
+    }
+
+    function markCustomerFollow(idx) {
+      STATE.customers[idx].followed = true;
+      renderCrm();
+      showToast(`已登记「${STATE.customers[idx].name}」今日销售跟进记录`, 'success');
+    }
+
+    function syncErpNow() {
+      document.getElementById('erpSyncTime').textContent = '最近同步：刚刚 ' + nowTimeStr();
+      pulseSync('ERP 纸张与工艺价目已同步');
+      showToast('已从中华印刷 ERP 拉取最新原纸吨价与工艺系数', 'cyan');
+    }
+
+    function toggleAiRule(ruleId) {
+      const rule = STATE.aiRules.find(r => r.id === ruleId);
+      if (!rule) return;
+      rule.enabled = !rule.enabled;
+      renderKnowledge();
+      renderAdminCosting();
+      showToast(`规则「${rule.title}」已${rule.enabled ? '启用' : '停用'}`, rule.enabled ? 'success' : 'gold');
+    }
+
+    /* ============================================================
+       RENDER FUNCTIONS
+       ============================================================ */
+    function renderChat() {
+      const el = document.getElementById('chatStream');
+      el.innerHTML = STATE.messages.map(m => {
+        const isUser = m.sender === 'user';
+        let inner = '';
+        if (m.img) {
+          inner += `<img src="${m.img}" alt="上传竞品样盒参考图" class="msg-img-thumb" />`;
+        }
+        inner += `<div>${m.text}</div>`;
+        if (m.visionCard) {
+          inner += `
+            <div class="vision-card">
+              <div class="vision-card-head">
+                <span>AI 视觉工艺拆解卡片</span>
+                <span class="chip chip-gold">置信度 97%</span>
+              </div>
+              <div class="vision-grid">
+                <div class="vision-item"><div class="vision-k">识别盒型</div><div class="vision-v">${m.visionCard.structure}</div></div>
+                <div class="vision-item"><div class="vision-k">推荐材质</div><div class="vision-v">${m.visionCard.paper}</div></div>
+                <div class="vision-item"><div class="vision-k">烫金工艺</div><div class="vision-v">${m.visionCard.foil}</div></div>
+                <div class="vision-item"><div class="vision-k">压纹与覆膜</div><div class="vision-v">${m.visionCard.emboss}</div></div>
+              </div>
+            </div>
+          `;
+        }
+        if (m.actions && m.actions.length) {
+          inner += `<div class="msg-actions">` + m.actions.map(a =>
+            `<button class="btn btn-surface btn-sm" onclick="${a.fn}">${a.label}</button>`
+          ).join('') + `</div>`;
+        }
+        return `
+          <div class="msg ${isUser ? 'user' : 'ai'}">
+            <div class="msg-meta">
+              <span>${isUser ? '山岚茶集 · 采购' : 'PrintAI 印前顾问'}</span>
+              <span class="tabular">${m.time}</span>
+            </div>
+            <div class="msg-bubble">${inner}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderClientCraft() {
+      const f = STATE.config.finishes;
+      const p = computeTierPricing(STATE.config.qty, STATE.config.imposition5Up);
+      const craftDelta = getCraftDeltaPerUnit();
+
+      // Update header & stage chips
+      const dimText = STATE.config.imposition5Up ? '240×180×62 mm' : '240×180×65 mm';
+      document.getElementById('headerDimChip').textContent = dimText;
+      document.getElementById('dielineHeightText').textContent = STATE.config.imposition5Up ? 'H 62' : 'H 65';
+      document.getElementById('dielineSpecSummary').textContent = `成品 ${dimText} · 展开 542×376 mm · 模切公差 ±0.3 mm`;
+      const impChip = document.getElementById('stageImpositionChip');
+      impChip.textContent = STATE.config.imposition5Up ? '已采纳 5 拼降本开度' : '当前 4 拼开度';
+      impChip.className = STATE.config.imposition5Up ? 'chip chip-success' : 'chip chip-gold';
+
+      // Visual FX layers
+      document.getElementById('fxFoil').classList.toggle('active', f.foil);
+      document.getElementById('fxUv').classList.toggle('active', f.uv);
+      document.getElementById('fxEmboss').classList.toggle('active', f.emboss);
+      document.getElementById('fxMatte').classList.toggle('active', f.matte);
+
+      // Subtle filter shift when matte is off (glossy look)
+      const img = document.getElementById('heroBoxImg');
+      img.style.filter = f.matte
+        ? (f.uv ? 'contrast(1.06) brightness(1.03)' : 'contrast(1.01) saturate(0.96)')
+        : 'contrast(1.1) saturate(1.12) brightness(1.05)';
+
+      // Stage floating active badges
+      const activeNames = FINISH_CATALOG.filter(item => f[item.key]);
+      document.getElementById('stageActiveBadges').innerHTML =
+        `<span class="stage-badge">D50 标准看色</span>` +
+        activeNames.map(item => `<span class="stage-badge ${item.accent}">${item.name}</span>`).join('');
+
+      document.getElementById('stageQtyLabel').textContent = STATE.config.qty.toLocaleString();
+      document.getElementById('stageCraftDelta').textContent = `+¥${craftDelta.toFixed(2)}/套`;
+      document.getElementById('stageUnitPrice').textContent = `¥${p.unit.toFixed(2)}`;
+
+      // Render 4 interactive finish toggle cards
+      document.getElementById('finishGrid').innerHTML = FINISH_CATALOG.map(item => {
+        const isOn = f[item.key];
+        const cls = `finish-card ${isOn ? 'on' : ''} ${item.accent === 'cyan' ? 'cyan-accent' : ''}`;
+        return `
+          <div class="${cls}" onclick="toggleFinish('${item.key}')">
+            <div class="finish-head">
+              <span class="finish-name">${item.name}</span>
+              <span class="switch ${item.accent === 'gold' ? 'gold' : ''} ${isOn ? 'on' : ''}" role="switch" aria-checked="${isOn}"></span>
+            </div>
+            <div class="finish-desc">${item.desc}</div>
+            <div class="finish-delta tabular" style="color: ${isOn ? (item.accent === 'cyan' ? '#67E8F9' : 'var(--gold)') : 'var(--text-muted)'};">
+              ${isOn ? '已启用' : '未启用'} · +¥${item.delta.toFixed(2)}/套
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderClientTiers() {
+      const tiers = [500, 1000, 3000];
+      const use5 = STATE.config.imposition5Up;
+
+      document.getElementById('tierGrid').innerHTML = tiers.map(qty => {
+        const p = computeTierPricing(qty, use5);
+        const isSel = STATE.config.qty === qty;
+        return `
+          <div class="tier-card ${isSel ? 'selected' : ''}" onclick="selectTier(${qty})">
+            <div class="tier-head">
+              <span class="tier-qty tabular">${qty.toLocaleString()} 套</span>
+              ${qty === 1000 ? '<span class="chip chip-cyan">推荐主力档</span>' : qty === 3000 ? '<span class="chip chip-gold">单套最优</span>' : '<span class="chip chip-neutral">小批试产</span>'}
+            </div>
+            <div>
+              <div class="tier-unit tabular">¥${p.unit.toFixed(2)}<small>/套</small></div>
+              <div class="tier-range tabular">
+                ${use5 ? `<span class="tier-old-price">¥${p.rawUnit.toFixed(2)}</span>` : ''}
+                参考区间 ¥${p.low.toLocaleString()} – ¥${p.high.toLocaleString()}
+              </div>
+            </div>
+            <div class="tier-meta">
+              <div style="display:flex; justify-content:space-between;">
+                <span>开度与用纸</span>
+                <span class="tabular">${p.up} 拼 · 含申放 ${p.totalSheets} 张</span>
+              </div>
+              <div style="display:flex; justify-content:space-between;">
+                <span>预计交期</span>
+                <span>${qty >= 3000 ? '9 个工作日' : '7 个工作日'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Update Imposition Card
+      const p1000 = computeTierPricing(1000, true);
+      const impCard = document.getElementById('impositionCard');
+      const adoptBtn = document.getElementById('adoptOptBtn');
+      const saveBadge = document.getElementById('savingBadgeChip');
+      impCard.classList.toggle('adopted', use5);
+      if (use5) {
+        adoptBtn.className = 'btn btn-success';
+        adoptBtn.textContent = `已采纳 5 拼优化 · 省 ¥${p1000.saving.toLocaleString()} (-14.8%)`;
+        saveBadge.className = 'chip chip-success tabular';
+        saveBadge.textContent = `已生效 · 1,000 套省 ¥${p1000.saving.toLocaleString()}`;
+      } else {
+        adoptBtn.className = 'btn btn-gold';
+        adoptBtn.textContent = `一键采纳方案 · 省 ¥${p1000.saving.toLocaleString()} (-14.8%)`;
+        saveBadge.className = 'chip chip-gold tabular';
+        saveBadge.textContent = `预计省 ¥${p1000.saving.toLocaleString()} (-14.8%)`;
+      }
+
+      // Submit bar summary
+      const cur = computeTierPricing(STATE.config.qty, use5);
+      const finishesStr = getActiveFinishNames().join(' / ') || '素面无后道';
+      document.getElementById('submitSummarySpec').textContent =
+        `已选：${STATE.config.qty.toLocaleString()} 套 · ${use5 ? '5 拼优化' : '4 拼常规'} · 350g 墨绿布纹特种纸 · ${finishesStr}`;
+      document.getElementById('submitRefRange').textContent = `¥${cur.low.toLocaleString()} – ¥${cur.high.toLocaleString()}`;
+    }
+
+    function getStatusChip(status, isClientView = false) {
+      const map = {
+        pricing: { text: isClientView ? '报价员核价中' : '待核价', cls: 'chip-warning' },
+        sales: { text: isClientView ? '营业复核中' : '待营业确认', cls: 'chip-gold' },
+        published: { text: '已发布正式报价', cls: 'chip-cyan' },
+        accepted: { text: '已确认下单排产', cls: 'chip-success' }
+      };
+      const m = map[status] || { text: status, cls: 'chip-neutral' };
+      return `<span class="chip ${m.cls}">${m.text}</span>`;
+    }
+
+    function renderClientQuotes() {
+      const publishedCount = STATE.quotes.filter(q => q.status === 'published').length;
+      const badge = document.getElementById('clientQuotesBadge');
+      badge.textContent = publishedCount;
+      badge.style.display = publishedCount > 0 ? 'inline-flex' : 'none';
+
+      // Strictly hide internal cost/markup from client!
+      document.getElementById('clientQuoteList').innerHTML = STATE.quotes.map(q => {
+        const fin = calcQuoteFinancials(q);
+        const isPublished = q.status === 'published';
+        const isAccepted = q.status === 'accepted';
+        const isPending = q.status === 'pricing' || q.status === 'sales';
+
+        return `
+          <div class="client-quote-card ${isPublished ? 'published' : ''}">
+            <div class="cq-head">
+              <div>
+                <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
+                  <span class="tabular" style="font-size:13px; color:var(--text-secondary);">${q.id}</span>
+                  <span style="font-size:15px; font-weight:600;">${q.product}</span>
+                  ${getStatusChip(q.status, true)}
+                </div>
+                <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">${q.spec}</div>
+              </div>
+              <div style="text-align:right;">
+                ${isPending
+                  ? `<div style="font-size:13px; color:var(--warning);">正式含税价核定中</div><div style="font-size:12px; color:var(--text-muted);">提交时间 ${q.createdAt}</div>`
+                  : `<div style="font-size:12px; color:var(--text-secondary);">含税正式总价（13% 专票）</div><div class="tabular" style="font-size:22px; font-weight:700; color:${isPublished ? '#67E8F9' : 'var(--success)'};">¥${fin.formalTotal.toLocaleString()}</div>`
+                }
+              </div>
+            </div>
+
+            <div class="cq-grid">
+              <div><div class="spec-k">定制数量</div><div class="spec-v tabular">${q.qty.toLocaleString()} ${q.unitLabel}</div></div>
+              <div><div class="spec-k">换算含税单价</div><div class="spec-v tabular">${isPending ? '核价后公布' : '¥' + fin.unitPrice.toFixed(2) + ' / ' + q.unitLabel}</div></div>
+              <div><div class="spec-k">承诺交期</div><div class="spec-v">${q.leadTime}</div></div>
+              <div><div class="spec-k">报价有效期</div><div class="spec-v tabular">${q.validUntil}</div></div>
+            </div>
+
+            <div class="cq-footer">
+              <div style="font-size:12px; color:var(--text-muted);">
+                ${isPending ? '流程：已提交 → 报价员核成本 → 营业员审核发布' : '包含印前制版、标准包装与常规配送，支持对公专票'}
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                ${isPending ? `
+                  <button class="btn btn-surface btn-sm" onclick="jumpAdminToQuote('${q.id}')">切换至管理后台审批此单</button>
+                ` : ''}
+                ${isPublished ? `
+                  <button class="btn btn-ghost btn-sm" onclick="showToast('已生成 ${q.id} 正式报价单 PDF（原型演示）', 'cyan')">下载报价单</button>
+                  <button class="btn btn-primary btn-sm" onclick="clientAcceptQuote('${q.id}')">确认下单并排产</button>
+                ` : ''}
+                ${isAccepted ? `
+                  <button class="btn btn-surface btn-sm" onclick="switchClientTab('tracking')">查看生产进度</button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function jumpAdminToQuote(quoteId) {
+      STATE.selectedQuoteId = quoteId;
+      const q = STATE.quotes.find(x => x.id === quoteId);
+      setRoleVisual(q && q.status === 'sales' ? 'sales' : 'pricer');
+      switchPortal('admin');
+      switchAdminModule('costing');
+    }
+
+    function renderClientTracking() {
+      const pillsEl = document.getElementById('clientOrderPills');
+      pillsEl.innerHTML = STATE.orders.map(o => `
+        <button class="order-pill ${o.id === STATE.selectedTrackingOrderId ? 'active' : ''}" onclick="selectTrackingOrder('${o.id}')">
+          <span class="tabular" style="font-weight:600;">${o.id}</span>
+          <span>${o.product.split('·')[0].trim()}</span>
+          <span class="chip chip-cyan" style="padding:1px 7px;">${STAGES[o.stage]}</span>
+        </button>
+      `).join('');
+
+      const order = STATE.orders.find(o => o.id === STATE.selectedTrackingOrderId) || STATE.orders[0];
+      const tel = STAGE_TELEMETRY[order.stage];
+
+      const railHtml = STAGES.map((name, idx) => {
+        const cls = idx < order.stage ? 'done' : idx === order.stage ? 'current' : '';
+        const icon = idx < order.stage
+          ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>`
+          : `<span class="tabular" style="font-size:12px; font-weight:600;">${idx + 1}</span>`;
+        const statusTxt = idx < order.stage ? '已完成' : idx === order.stage ? '进行中' : '待排程';
+        return `
+          <div class="stage-step ${cls}">
+            <div class="stage-node">${icon}</div>
+            <div class="stage-label">${name}</div>
+            <div class="stage-time">${statusTxt}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('clientTrackingContent').innerHTML = `
+        <div class="rail-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div>
+              <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
+                <span style="font-size:16px; font-weight:700;">${order.product}</span>
+                <span class="chip chip-cyan">${STAGES[order.stage]}</span>
+              </div>
+              <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">工单号 <span class="tabular">${order.id}</span> · 印量 ${order.qtyText} · 预计交付 <span class="tabular">${order.dueDate}</span></div>
+            </div>
+            <button class="btn btn-surface btn-sm" onclick="setRoleVisual('admin'); switchPortal('admin'); switchAdminModule('production');">前往后台推进工序</button>
+          </div>
+          <div class="stage-rail">${railHtml}</div>
+        </div>
+
+        <div class="track-split">
+          <div class="telemetry-box">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <h3 style="font-size:15px; font-weight:600;">机台实况与质检遥测</h3>
+              <span class="chip chip-success">实时回传</span>
+            </div>
+            <div class="telemetry-hero">
+              <img src="${order.img}" alt="${order.product}" class="telemetry-thumb" />
+              <div>
+                <div style="font-size:14px; font-weight:600;">${tel.machine}</div>
+                <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">${order.spec}</div>
+              </div>
+            </div>
+            <div class="telemetry-metrics">
+              <div class="t-metric">
+                <div class="spec-k">当前运行工况</div>
+                <div class="spec-v" style="margin-top:3px; color:#67E8F9;">${tel.speed}</div>
+              </div>
+              <div class="t-metric">
+                <div class="spec-k">色彩校准色差</div>
+                <div class="spec-v tabular" style="margin-top:3px; color:var(--success);">ΔE = ${order.deltaE}（达标）</div>
+              </div>
+              <div class="t-metric">
+                <div class="spec-k">当班工艺责任人</div>
+                <div class="spec-v" style="margin-top:3px;">${tel.operator}</div>
+              </div>
+              <div class="t-metric">
+                <div class="spec-k">预计交付节点</div>
+                <div class="spec-v tabular" style="margin-top:3px;">${order.dueDate}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="telemetry-box">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <h3 style="font-size:15px; font-weight:600;">生产流转与物流轨迹</h3>
+              <span class="chip chip-neutral tabular">${order.logs.length} 条记录</span>
+            </div>
+            <div class="timeline-list">
+              ${order.logs.map((log, i) => `
+                <div class="timeline-item ${i === 0 ? 'latest' : ''}">
+                  <span class="tl-dot"></span>
+                  <div>
+                    <div class="tabular" style="font-size:12px; color:var(--text-muted);">${log.time}</div>
+                    <div style="font-size:13px; color:${i === 0 ? 'var(--text)' : 'var(--text-secondary)'}; margin-top:2px;">${log.text}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectTrackingOrder(id) {
+      STATE.selectedTrackingOrderId = id;
+      renderClientTracking();
+    }
+
+    function renderAdminDashboard() {
+      const pending = STATE.quotes.filter(q => q.status === 'pricing' || q.status === 'sales');
+      const lowMargin = pending.filter(q => calcQuoteFinancials(q).grossMarginPct < 15).length;
+
+      document.getElementById('kpiTodayInquiries').textContent = STATE.todayInquiries;
+      document.getElementById('kpiPendingCount').textContent = pending.length;
+      document.getElementById('kpiLowMarginCount').textContent = lowMargin > 0 ? `${lowMargin} 单毛利预警` : '毛利均健康';
+      document.getElementById('kpiActiveOrders').textContent = `${STATE.orders.length} 单`;
+
+      // Adjust today's SVG bar height dynamically
+      const barH = Math.min(154, 120 + (STATE.todayInquiries - 28) * 10);
+      const todayRect = document.getElementById('todayBarRect');
+      if (todayRect) {
+        todayRect.setAttribute('y', String(184 - barH));
+        todayRect.setAttribute('height', String(barH));
+      }
+
+      document.getElementById('adminActivityFeed').innerHTML = STATE.activities.slice(0, 6).map((act, i) => `
+        <div class="timeline-item ${i === 0 ? 'latest' : ''}">
+          <span class="tl-dot"></span>
+          <div>
+            <div class="tabular" style="font-size:12px; color:var(--text-muted);">${act.time}</div>
+            <div style="font-size:13px; color:${i === 0 ? 'var(--text)' : 'var(--text-secondary)'}; margin-top:2px;">${act.text}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminCosting() {
+      const filtered = STATE.quoteFilter === 'all'
+        ? STATE.quotes
+        : STATE.quotes.filter(q => q.status === STATE.quoteFilter);
+
+      if (!filtered.some(q => q.id === STATE.selectedQuoteId) && filtered.length) {
+        STATE.selectedQuoteId = filtered[0].id;
+      }
+
+      document.getElementById('adminQuoteTableBody').innerHTML = filtered.map(q => {
+        const fin = calcQuoteFinancials(q);
+        const isSel = q.id === STATE.selectedQuoteId;
+        const marginRuleOn = STATE.aiRules.find(r => r.id === 'rule-margin')?.enabled;
+        const warnMargin = marginRuleOn && fin.grossMarginPct < 15;
+        return `
+          <tr class="selectable ${isSel ? 'active' : ''}" onclick="selectQuoteRow('${q.id}')">
+            <td>
+              <div style="display:flex; align-items:center; gap:7px;">
+                ${q.isNew ? '<span style="width:7px;height:7px;border-radius:99px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);"></span>' : ''}
+                <span class="tabular" style="font-weight:600;">${q.id}</span>
+                ${warnMargin ? '<span class="chip chip-danger" style="padding:1px 6px;">毛利低</span>' : ''}
+              </div>
+              <div style="font-size:13px; color:var(--text); margin-top:2px;">${q.product}</div>
+              <div style="font-size:12px; color:var(--text-muted);">${q.customer} · ${q.createdAt}</div>
+            </td>
+            <td>
+              <div class="tabular" style="font-weight:500;">${q.qty.toLocaleString()} ${q.unitLabel}</div>
+              <div style="font-size:12px; color:var(--text-secondary);">${q.imposition}</div>
+            </td>
+            <td>
+              <div class="tabular" style="font-weight:600;">¥${fin.internalCost.toLocaleString()}</div>
+              <div class="tabular" style="font-size:12px; color:${warnMargin ? '#FDA4AF' : 'var(--text-secondary)'};">毛利 ${fin.grossMarginPct}%</div>
+            </td>
+            <td>${getStatusChip(q.status, false)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const q = STATE.quotes.find(x => x.id === STATE.selectedQuoteId) || filtered[0];
+      const panel = document.getElementById('smartCostingPanel');
+      if (!q) {
+        panel.innerHTML = `<div style="color:var(--text-secondary); padding:24px; text-align:center;">当前筛选状态下暂无询价单</div>`;
+        return;
+      }
+
+      const fin = calcQuoteFinancials(q);
+      const marginRuleOn = STATE.aiRules.find(r => r.id === 'rule-margin')?.enabled;
+      const isLowMargin = marginRuleOn && fin.grossMarginPct < 15;
+
+      panel.innerHTML = `
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="tabular" style="font-size:15px; font-weight:700;">${q.id}</span>
+              ${getStatusChip(q.status, false)}
+            </div>
+            <div style="font-size:14px; font-weight:600; margin-top:4px;">${q.customer} · ${q.product}</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${q.spec}</div>
+          </div>
+          <span class="chip chip-cyan">${q.aiBenchmark}</span>
+        </div>
+
+        <div class="table-wrap" style="background: var(--surface-2);">
+          <table class="cost-table">
+            <thead>
+              <tr>
+                <th>成本分项（仅内部可见）</th>
+                <th>拼版与计费说明</th>
+                <th style="text-align:right;">金额</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${q.costs.map(c => `
+                <tr>
+                  <td style="font-weight:500;">${c.item}</td>
+                  <td style="font-size:12px; color:var(--text-secondary);">${c.note}</td>
+                  <td class="tabular" style="text-align:right; font-weight:600;">¥${c.amount.toLocaleString()}</td>
+                </tr>
+              `).join('')}
+              <tr style="background: rgba(255,255,255,0.03);">
+                <td colspan="2" style="font-weight:600;">内部核定总成本合计（${q.imposition}）</td>
+                <td class="tabular" style="text-align:right; font-weight:700; color:var(--gold);">¥${fin.internalCost.toLocaleString()}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="markup-box">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:13px; font-weight:600;">营业审批与加价率测算（税率 13%）</span>
+            <span id="calcMarginBadge" class="chip ${isLowMargin ? 'chip-danger' : 'chip-success'} tabular">
+              ${isLowMargin ? `毛利率 ${fin.grossMarginPct}% · 低于 15% 红线预警` : `预估毛利率 ${fin.grossMarginPct}% · 毛利健康`}
+            </span>
+          </div>
+
+          <div class="slider-row">
+            <span style="font-size:12px; color:var(--text-secondary); white-space:nowrap;">加价率</span>
+            <input type="range" id="markupSlider" min="8" max="35" step="1" value="${q.markupPct}"
+              ${q.status === 'accepted' ? 'disabled' : ''}
+              oninput="updateMarkup('${q.id}', this.value)" />
+            <div style="display:flex; align-items:center; gap:4px;">
+              <input type="number" id="markupInput" class="num-input" min="5" max="45" value="${q.markupPct}"
+                ${q.status === 'accepted' ? 'disabled' : ''}
+                oninput="updateMarkup('${q.id}', this.value)" />
+              <span style="font-size:12px; color:var(--text-secondary);">%</span>
+            </div>
+          </div>
+
+          <div class="quote-calc-summary">
+            <div class="calc-cell">
+              <div class="spec-k">未税出厂报价</div>
+              <div class="tabular" style="font-size:15px; font-weight:700; margin-top:2px;" id="calcPreTax">¥${fin.preTax.toLocaleString()}</div>
+            </div>
+            <div class="calc-cell">
+              <div class="spec-k">含税对客总价</div>
+              <div class="tabular" style="font-size:16px; font-weight:700; color:#67E8F9; margin-top:2px;" id="calcFormalTotal">¥${fin.formalTotal.toLocaleString()}</div>
+            </div>
+            <div class="calc-cell">
+              <div class="spec-k">折合含税单价</div>
+              <div class="tabular" style="font-size:15px; font-weight:700; margin-top:2px;" id="calcUnitPrice">¥${fin.unitPrice.toFixed(2)}/${q.unitLabel}</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <span style="font-size:12px; color:var(--text-muted);">
+            发布后仅向客户展示含税总价、单价、交期与规格
+          </span>
+          <div style="display:flex; gap:8px;">
+            ${q.status === 'pricing' ? `
+              <button class="btn btn-gold" onclick="pricerConfirmCost('${q.id}')">确认成本流转营业</button>
+            ` : ''}
+            ${q.status === 'sales' ? `
+              <button class="btn btn-primary" onclick="salesPublishQuote('${q.id}')">发布正式报价单</button>
+            ` : ''}
+            ${q.status === 'published' ? `
+              <button class="btn btn-surface" onclick="salesPublishQuote('${q.id}')">更新并重发报价单</button>
+            ` : ''}
+            ${q.status === 'accepted' ? `
+              <button class="btn btn-surface" onclick="switchAdminModule('production')">查看排产工单</button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminProduction() {
+      document.getElementById('adminProdGrid').innerHTML = STATE.orders.map(o => {
+        const tel = STAGE_TELEMETRY[o.stage];
+        const isFinal = o.stage >= STAGES.length - 1;
+        return `
+          <div class="prod-card">
+            <div class="prod-top">
+              <img src="${o.img}" alt="${o.product}" class="prod-img" />
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  <span class="tabular" style="font-size:12px; color:var(--text-secondary);">${o.id}</span>
+                  <span class="chip ${isFinal ? 'chip-success' : 'chip-cyan'}">${STAGES[o.stage]}</span>
+                </div>
+                <div style="font-size:15px; font-weight:600; margin-top:4px;">${o.product}</div>
+                <div style="font-size:12px; color:var(--text-secondary); margin-top:3px;">${o.customer} · ${o.qtyText} · 交期 <span class="tabular">${o.dueDate}</span></div>
+              </div>
+            </div>
+
+            <div class="mini-steps">
+              ${STAGES.map((st, idx) => `
+                <div class="mini-step ${idx < o.stage ? 'done' : idx === o.stage ? 'current' : ''}">
+                  <div class="mini-bar"></div>
+                  <div class="mini-label">${st}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div style="padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); font-size:12px; color:var(--text-secondary);">
+              <div style="color:var(--text); font-weight:500;">${tel.machine}</div>
+              <div style="margin-top:2px;">${tel.speed} · ${tel.operator}</div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <span style="font-size:12px; color:var(--text-muted);">推进后实时同步至客户端追踪页</span>
+              <button class="btn ${isFinal ? 'btn-surface' : 'btn-primary'} btn-sm" ${isFinal ? 'disabled' : ''} onclick="advanceOrderStage('${o.id}')">
+                ${isFinal ? '已发出交付' : '推进下一工序'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCrm() {
+      document.getElementById('crmTableBody').innerHTML = STATE.customers.map((c, idx) => `
+        <tr>
+          <td>
+            <div style="font-weight:600;">${c.name}</div>
+            <div style="font-size:12px; color:var(--text-muted);">${c.industry}</div>
+          </td>
+          <td>${c.contact}</td>
+          <td class="tabular" style="font-weight:600;">¥${c.total.toLocaleString()}</td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${c.cats.map(cat => `<span class="chip chip-neutral">${cat}</span>`).join('')}
+            </div>
+          </td>
+          <td>
+            <div class="score-bar-wrap">
+              <div class="score-track"><div class="score-fill" style="width:${c.score}%;"></div></div>
+              <span class="tabular" style="font-weight:600; color:${c.score >= 90 ? 'var(--success)' : '#67E8F9'};">${c.score} 分</span>
+            </div>
+          </td>
+          <td>
+            <button class="btn ${c.followed ? 'btn-ghost' : 'btn-surface'} btn-sm" onclick="markCustomerFollow(${idx})">
+              ${c.followed ? '今日已跟进' : '记录跟进'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderKnowledge() {
+      document.getElementById('materialsTableBody').innerHTML = STATE.materials.map(m => `
+        <tr>
+          <td style="font-weight:600;">${m.name}</td>
+          <td class="tabular" style="color:var(--text-secondary);">${m.spec}</td>
+          <td class="tabular" style="font-weight:600;">${m.price}</td>
+          <td><span class="chip chip-${m.trendType} tabular">${m.trend}</span></td>
+          <td><span class="chip chip-success">${m.erp}</span></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('aiRulesList').innerHTML = STATE.aiRules.map(r => `
+        <div class="rule-card">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:15px; font-weight:600;">${r.title}</span>
+              <span class="chip chip-cyan">${r.tag}</span>
+              <span class="chip ${r.enabled ? 'chip-success' : 'chip-neutral'}">${r.enabled ? '已生效' : '已停用'}</span>
+            </div>
+            <p style="font-size:13px; color:var(--text-secondary); margin-top:5px;">${r.desc}</p>
+          </div>
+          <button class="switch ${r.enabled ? 'on' : ''}" role="switch" aria-checked="${r.enabled}" aria-label="切换 ${r.title}" onclick="toggleAiRule('${r.id}')"></button>
+        </div>
+      `).join('');
+    }
+
+    function renderGlobalBadges() {
+      const pendingCount = STATE.quotes.filter(q => q.status === 'pricing' || q.status === 'sales').length;
+      const adminBadge = document.getElementById('adminPortalBadge');
+      const sideBadge = document.getElementById('sidebarPendingBadge');
+      adminBadge.textContent = pendingCount;
+      adminBadge.style.display = pendingCount > 0 ? 'inline-flex' : 'none';
+      sideBadge.textContent = pendingCount;
+      sideBadge.style.display = pendingCount > 0 ? 'inline-flex' : 'none';
+
+      document.getElementById('sidebarProdBadge').textContent = STATE.orders.length;
+
+      const cBadge = document.getElementById('clientPortalBadge');
+      cBadge.textContent = STATE.clientUnread;
+      cBadge.style.display = STATE.clientUnread > 0 ? 'inline-flex' : 'none';
+    }
+
+    function renderAll() {
+      renderGlobalBadges();
+      renderChat();
+      renderClientCraft();
+      renderClientTiers();
+      renderClientQuotes();
+      renderClientTracking();
+      renderAdminDashboard();
+      renderAdminCosting();
+      renderAdminProduction();
+      renderCrm();
+      renderKnowledge();
+    }
+
+    // Boot
+    renderAll();
+  </script>
+</body>
+</html>

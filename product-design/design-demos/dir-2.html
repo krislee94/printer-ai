@@ -1,0 +1,4149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>中华印刷 · PrintAI — 暗房看色工作台 (Atelier Darkroom)</title>
+<style>
+/* =========================================================
+   Atelier Darkroom · HeroUI Dark First Design Tokens
+   D50 Standard-Light Viewing Studio + Seal Vermilion + Foil Gold
+   ========================================================= */
+:root {
+  --bg-canvas: #0C0B0E;
+  --bg-surface: #16151A;
+  --bg-surface-2: #1B1921;
+  --bg-overlay: rgba(32, 30, 38, 0.78);
+  --bg-overlay-solid: #201E26;
+  --bg-well: #111015;
+
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.20);
+  --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --text-primary: #F5F4F8;
+  --text-secondary: #B9B6C4;
+  --text-muted: #8E8A9B;
+
+  /* Seal Vermilion & Burnished Foil Gold */
+  --vermilion: #E11D48;
+  --vermilion-hover: #F43F5E;
+  --vermilion-soft: rgba(225, 29, 72, 0.15);
+  --vermilion-border: rgba(225, 29, 72, 0.42);
+
+  --gold: #D4A853;
+  --gold-bright: #E8C374;
+  --gold-soft: rgba(212, 168, 83, 0.14);
+  --gold-border: rgba(212, 168, 83, 0.38);
+
+  --success: #17C964;
+  --success-soft: rgba(23, 201, 100, 0.14);
+  --warning: #F5A524;
+  --warning-soft: rgba(245, 165, 36, 0.15);
+  --info: #38BDF8;
+  --info-soft: rgba(56, 189, 248, 0.14);
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-pill: 9999px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", system-ui, sans-serif;
+  --font-serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --header-h: 58px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.serif {
+  font-family: var(--font-serif);
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+
+/* =========================================================
+   Top Floating Glass Header (58px)
+   ========================================================= */
+.topbar {
+  height: var(--header-h);
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: rgba(16, 15, 20, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+  z-index: 40;
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 240px;
+}
+
+.seal-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #E11D48 0%, #9F1239 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16) inset, 0 4px 14px rgba(225, 29, 72, 0.34);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+}
+.brand-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--border-default);
+}
+.brand-sub {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gold);
+  letter-spacing: 0.03em;
+}
+.demo-pill {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+/* Segmented Mode Switcher */
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--inner-glow);
+}
+.mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 15px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.mode-btn:hover {
+  color: var(--text-primary);
+}
+.mode-btn.active {
+  background: var(--bg-overlay-solid);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--border-default), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+.mode-btn.active svg {
+  color: var(--vermilion);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Role Switcher */
+.role-group {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+}
+.role-btn {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: all 0.18s ease;
+}
+.role-btn:hover {
+  color: var(--text-secondary);
+}
+.role-btn.active {
+  background: rgba(212, 168, 83, 0.16);
+  color: var(--gold-bright);
+  box-shadow: 0 0 0 1px var(--gold-border);
+}
+
+/* Cross-Portal Notification Pill */
+.notif-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+  max-width: 240px;
+}
+.notif-pill:hover {
+  border-color: var(--border-default);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+.notif-pill.has-alert {
+  background: var(--vermilion-soft);
+  border-color: var(--vermilion-border);
+  color: #FFE4EA;
+}
+.notif-pill.has-gold {
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+  color: #FBE9C0;
+}
+.notif-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  flex-shrink: 0;
+}
+.notif-pill.has-alert .notif-dot {
+  background: var(--vermilion);
+  box-shadow: 0 0 10px var(--vermilion);
+  animation: pulseDot 1.8s infinite;
+}
+.notif-pill.has-gold .notif-dot {
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+  animation: pulseDot 1.8s infinite;
+}
+.notif-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.72; }
+}
+
+/* =========================================================
+   Main Workspace Views
+   ========================================================= */
+.view-shell {
+  height: calc(100vh - var(--header-h));
+  display: none;
+}
+.view-shell.active {
+  display: block;
+}
+
+/* =========================================================
+   CLIENT VIEW: 3-Column Darkroom Studio (26% / 50% / 24%)
+   ========================================================= */
+.client-studio {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(300px, 26%) minmax(500px, 50%) minmax(290px, 24%);
+  background: var(--bg-canvas);
+}
+
+/* Shared HeroUI Panel Styling */
+.studio-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* --- Left Column: AI Print Director Drawer --- */
+.col-ai {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.panel-head {
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panel-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  background: rgba(23, 201, 100, 0.12);
+  color: #6EE7A0;
+  border: 1px solid rgba(23, 201, 100, 0.25);
+}
+.status-chip i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  display: inline-block;
+}
+
+.intent-bar {
+  padding: 10px 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(12, 11, 14, 0.35);
+}
+.intent-pill {
+  padding: 6px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border-subtle);
+  transition: all 0.18s ease;
+  text-align: center;
+}
+.intent-pill:hover {
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+.intent-pill.active {
+  background: var(--vermilion-soft);
+  color: #FFE4EA;
+  border-color: var(--vermilion-border);
+}
+
+.chat-stream {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.msg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 96%;
+}
+.msg.user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+.msg.ai {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.msg-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.msg-bubble {
+  padding: 10px 13px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.msg.user .msg-bubble {
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.22), rgba(225, 29, 72, 0.11));
+  border: 1px solid rgba(225, 29, 72, 0.32);
+  color: var(--text-primary);
+  border-bottom-right-radius: 4px;
+}
+.msg.ai .msg-bubble {
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--inner-glow);
+  color: var(--text-primary);
+  border-bottom-left-radius: 4px;
+}
+
+.ref-img-card {
+  margin-top: 8px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  background: var(--bg-well);
+}
+.ref-img-card img {
+  display: block;
+  width: 100%;
+  height: 122px;
+  object-fit: cover;
+}
+.ref-img-caption {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.detect-grid {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.detect-tag {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-bright);
+}
+.detect-apply-btn {
+  margin-top: 10px;
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(212, 168, 83, 0.16);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-bright);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.18s ease;
+}
+.detect-apply-btn:hover {
+  background: rgba(212, 168, 83, 0.26);
+}
+
+.chat-composer {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(12, 11, 14, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upload-ref-btn {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(212, 168, 83, 0.1);
+  border: 1px dashed var(--gold-border);
+  color: var(--gold-bright);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: all 0.2s ease;
+}
+.upload-ref-btn:hover {
+  background: rgba(212, 168, 83, 0.18);
+  border-style: solid;
+}
+
+.composer-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--bg-well);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 6px 6px 6px 12px;
+  transition: border-color 0.2s ease;
+}
+.composer-row:focus-within {
+  border-color: var(--vermilion-border);
+}
+.composer-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--text-primary);
+  min-width: 0;
+}
+.composer-input::placeholder {
+  color: var(--text-muted);
+}
+.send-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--vermilion);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background 0.18s ease, transform 0.12s ease;
+}
+.send-btn:hover {
+  background: var(--vermilion-hover);
+}
+.send-btn:active {
+  transform: scale(0.95);
+}
+
+/* --- Center Stage (50%): The Hero Darkroom --- */
+.col-stage {
+  position: relative;
+  background:
+    radial-gradient(ellipse 72% 52% at 50% 24%, rgba(255, 246, 232, 0.065) 0%, rgba(12, 11, 14, 0) 68%),
+    radial-gradient(circle at 50% 85%, rgba(212, 168, 83, 0.04) 0%, transparent 55%),
+    #0C0B0E;
+  overflow: hidden;
+}
+
+.stage-top-bar {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.stage-top-bar > * {
+  pointer-events: auto;
+}
+
+.stage-pills {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-overlay);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), var(--inner-glow);
+}
+.stage-pill {
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+.stage-pill:hover {
+  color: var(--text-primary);
+}
+.stage-pill.active {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.stage-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vermilion);
+  display: none;
+}
+.stage-pill.has-badge .stage-pill-dot {
+  display: inline-block;
+}
+
+.d50-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(22, 21, 26, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.d50-bulb {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #FFF2D6;
+  box-shadow: 0 0 10px rgba(255, 242, 214, 0.85);
+}
+
+/* Stage Pane Switching */
+.stage-pane {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+}
+.stage-pane.active {
+  display: flex;
+}
+
+/* --- Stage Pane 1: Darkroom Hero Inspection --- */
+.darkroom-canvas {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 74px 28px 168px;
+}
+
+.showcase-header {
+  position: absolute;
+  top: 72px;
+  left: 24px;
+  z-index: 10;
+}
+.showcase-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-primary);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
+}
+.showcase-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-frame {
+  position: relative;
+  width: min(92%, 620px);
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 32px 80px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  background: #141416;
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+}
+
+.hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: filter 0.4s ease, transform 0.45s ease;
+}
+
+/* Dynamic surface craft visual feedback layers */
+.hero-frame.craft-matte .hero-img {
+  filter: contrast(0.98) saturate(0.96) brightness(0.99);
+}
+.hero-frame:not(.craft-matte) .hero-img {
+  filter: contrast(1.08) saturate(1.08) brightness(1.04);
+}
+.hero-frame.craft-emboss .hero-img {
+  filter: contrast(1.09) saturate(1.0);
+}
+
+.sheen-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+/* Foil Gold warm sheen */
+.sheen-foil {
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 38% 26% at 44% 43%, rgba(232, 195, 116, 0.28) 0%, transparent 72%),
+    linear-gradient(122deg, transparent 30%, rgba(212, 168, 83, 0.20) 48%, rgba(255, 241, 200, 0.30) 50%, rgba(212, 168, 83, 0.14) 53%, transparent 68%);
+  mix-blend-mode: screen;
+  background-size: 100% 100%, 220% 220%;
+}
+.hero-frame.craft-foil .sheen-foil {
+  opacity: 1;
+  animation: foilSweep 6.5s ease-in-out infinite;
+}
+@keyframes foilSweep {
+  0%, 100% { background-position: 0 0, 0% 0%; }
+  50% { background-position: 0 0, 100% 100%; }
+}
+
+/* Spot UV high-gloss lacquer band */
+.sheen-uv {
+  opacity: 0;
+  background: linear-gradient(115deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0.03) 34%,
+    rgba(255, 255, 255, 0.24) 41%,
+    rgba(190, 232, 255, 0.18) 44%,
+    transparent 52%,
+    transparent 100%);
+  mix-blend-mode: screen;
+  background-size: 200% 200%;
+}
+.hero-frame.craft-uv .sheen-uv {
+  opacity: 1;
+  animation: uvGlide 5s ease-in-out infinite;
+}
+@keyframes uvGlide {
+  0%, 100% { background-position: 10% 0%; }
+  50% { background-position: 85% 100%; }
+}
+
+/* Emboss raking directional light */
+.sheen-emboss {
+  opacity: 0;
+  background:
+    linear-gradient(28deg, rgba(0, 0, 0, 0.26) 0%, transparent 40%, rgba(255, 248, 235, 0.11) 76%, transparent 100%);
+  mix-blend-mode: overlay;
+}
+.hero-frame.craft-emboss .sheen-emboss {
+  opacity: 1;
+}
+
+/* Active craft floating callout pills inside image frame */
+.frame-callout-strip {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  z-index: 6;
+}
+.frame-chip {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  background: rgba(12, 11, 14, 0.74);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.frame-chip.gold {
+  border-color: var(--gold-border);
+  color: var(--gold-bright);
+}
+
+/* Calibration corner crosshair ticks */
+.cal-tick {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgba(255, 255, 255, 0.16);
+  border-style: solid;
+  pointer-events: none;
+}
+.cal-tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+.cal-tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
+.cal-bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
+.cal-br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
+
+/* Bottom Floating Glass Control Dock */
+.control-dock {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 16px;
+  z-index: 20;
+  padding: 12px 16px;
+  border-radius: var(--radius-xl);
+  background: var(--bg-overlay);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), var(--inner-glow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dock-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  min-width: 58px;
+}
+
+.craft-toggles {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.craft-btn {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(12, 11, 14, 0.56);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  transition: all 0.18s ease;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.craft-btn:hover {
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+.craft-btn.active {
+  background: rgba(212, 168, 83, 0.14);
+  border-color: var(--gold-border);
+  color: var(--text-primary);
+}
+.craft-btn.active.vermilion-accent {
+  background: var(--vermilion-soft);
+  border-color: var(--vermilion-border);
+}
+.craft-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.craft-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  transition: all 0.18s ease;
+}
+.craft-btn.active .craft-dot {
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+}
+.craft-btn.active.vermilion-accent .craft-dot {
+  background: var(--vermilion);
+  box-shadow: 0 0 8px var(--vermilion);
+}
+.craft-delta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.craft-btn.active .craft-delta {
+  color: var(--gold-bright);
+}
+
+.qty-tiers {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: rgba(12, 11, 14, 0.65);
+  border: 1px solid var(--border-subtle);
+}
+.tier-btn {
+  padding: 6px 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+.tier-btn:hover {
+  color: var(--text-primary);
+}
+.tier-btn.active {
+  background: var(--bg-overlay-solid);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--vermilion-border), 0 4px 12px rgba(225, 29, 72, 0.22);
+}
+.tier-qty {
+  font-weight: 600;
+}
+.tier-unit {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.tier-btn.active .tier-unit {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+/* --- Stage Pane 2: 2D Dieline CAD Blueprint --- */
+.dieline-stage {
+  flex: 1;
+  padding: 76px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+.dieline-card {
+  flex: 1;
+  min-height: 440px;
+  border-radius: var(--radius-xl);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    #121116;
+  background-size: 28px 28px;
+  border: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dieline-toolbar {
+  padding: 12px 16px;
+  background: rgba(22, 21, 26, 0.9);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dieline-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+.legend-line {
+  width: 18px;
+  height: 2px;
+  display: inline-block;
+}
+.dieline-svg-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.dieline-meta-bar {
+  padding: 12px 18px;
+  background: rgba(22, 21, 26, 0.85);
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.dl-stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.dl-stat-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
+/* --- Stage Pane 3: Client Formal Quote View --- */
+.quote-stage {
+  flex: 1;
+  padding: 76px 24px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.quote-paper {
+  border-radius: var(--radius-xl);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--inner-glow), 0 20px 50px rgba(0, 0, 0, 0.45);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.quote-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.quote-total-box {
+  text-align: right;
+}
+.quote-total-num {
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  line-height: 1.15;
+}
+.quote-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.quote-spec-cell {
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+}
+.quote-spec-k {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.quote-spec-v {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-top: 3px;
+}
+
+.flow-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.flow-step {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.flow-step.done {
+  border-color: rgba(23, 201, 100, 0.35);
+  background: rgba(23, 201, 100, 0.08);
+  color: #8CF0B5;
+}
+.flow-step.current {
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--gold-bright);
+}
+
+/* --- Stage Pane 4: Client 6-Stage Production Tracker --- */
+.track-stage {
+  flex: 1;
+  padding: 76px 24px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.order-selector-strip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.order-tab {
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--text-secondary);
+  transition: all 0.18s ease;
+}
+.order-tab.active {
+  background: var(--vermilion-soft);
+  border-color: var(--vermilion-border);
+  color: #FFE4EA;
+}
+
+.tracker-card {
+  border-radius: var(--radius-xl);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.stage-track-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  position: relative;
+}
+.stage-node {
+  padding: 12px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: all 0.25s ease;
+}
+.stage-node.done {
+  border-color: rgba(23, 201, 100, 0.34);
+  background: rgba(23, 201, 100, 0.07);
+}
+.stage-node.current {
+  border-color: var(--vermilion-border);
+  background: linear-gradient(160deg, rgba(225, 29, 72, 0.16), rgba(22, 21, 26, 0.9));
+  box-shadow: 0 0 24px rgba(225, 29, 72, 0.18);
+}
+.stage-node-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+}
+.stage-node.done .stage-node-icon {
+  background: rgba(23, 201, 100, 0.2);
+  color: var(--success);
+}
+.stage-node.current .stage-node-icon {
+  background: var(--vermilion);
+  color: #fff;
+}
+.stage-node-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.stage-node-state {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.stage-node.current .stage-node-state {
+  color: #FDA4AF;
+}
+.stage-node.done .stage-node-state {
+  color: #6EE7A0;
+}
+
+/* --- Right Column (24%): Live Specification & Cost-Saver Inspector --- */
+.col-inspector {
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-subtle);
+}
+
+.inspector-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.insp-card {
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--inner-glow);
+}
+.insp-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.spec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.spec-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+.spec-k {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.spec-v {
+  color: var(--text-primary);
+  font-weight: 500;
+  text-align: right;
+}
+
+.price-range-hero {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+.price-range-unit {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+.price-sub-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* AI Cost-Saver Imposition Card */
+.saver-card {
+  background: linear-gradient(155deg, rgba(212, 168, 83, 0.12) 0%, rgba(27, 25, 33, 0.98) 60%);
+  border: 1px solid var(--gold-border);
+  transition: all 0.25s ease;
+}
+.saver-card.adopted {
+  background: linear-gradient(155deg, rgba(23, 201, 100, 0.13) 0%, rgba(27, 25, 33, 0.98) 65%);
+  border-color: rgba(23, 201, 100, 0.45);
+}
+.saver-badge {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-soft);
+  color: var(--gold-bright);
+  border: 1px solid var(--gold-border);
+}
+.saver-card.adopted .saver-badge {
+  background: var(--success-soft);
+  color: #6EE7A0;
+  border-color: rgba(23, 201, 100, 0.35);
+}
+.mini-imposition {
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(12, 11, 14, 0.65);
+  border: 1px solid var(--border-subtle);
+}
+.saver-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #D4A853, #B88B36);
+  color: #15120C;
+  font-size: 13px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.saver-btn:hover {
+  filter: brightness(1.08);
+}
+.saver-card.adopted .saver-btn {
+  background: rgba(23, 201, 100, 0.16);
+  color: #6EE7A0;
+  border: 1px solid rgba(23, 201, 100, 0.4);
+}
+
+.inspector-footer {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(12, 11, 14, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-primary {
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #E11D48 0%, #BE123C 100%);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(225, 29, 72, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, #F43F5E 0%, #E11D48 100%);
+  transform: translateY(-1px);
+}
+.btn-primary:active {
+  transform: translateY(0);
+}
+.btn-secondary {
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-overlay-solid);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.btn-secondary:hover {
+  border-color: var(--border-strong);
+  background: #282530;
+}
+.btn-gold {
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-bright);
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.btn-gold:hover {
+  background: rgba(212, 168, 83, 0.24);
+}
+.btn-success {
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #17C964 0%, #12A150 100%);
+  color: #07190E;
+  font-size: 14px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.btn-success:hover {
+  filter: brightness(1.08);
+}
+
+/* =========================================================
+   ADMIN VIEW: Studio Command + Horizontal Top Navigation
+   ========================================================= */
+.admin-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+}
+
+.admin-subnav {
+  padding: 10px 22px;
+  background: rgba(22, 21, 26, 0.9);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.admin-nav-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-tab {
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: all 0.18s ease;
+}
+.admin-tab:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+}
+.admin-tab.active {
+  background: var(--bg-overlay-solid);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+  box-shadow: var(--inner-glow);
+}
+.admin-tab.active svg {
+  color: var(--gold);
+}
+.nav-count {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  background: var(--vermilion-soft);
+  color: #FDA4AF;
+  border: 1px solid var(--vermilion-border);
+}
+.nav-count.neutral {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+.admin-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 22px 28px;
+  min-height: 0;
+}
+.admin-module {
+  display: none;
+  height: 100%;
+}
+.admin-module.active {
+  display: block;
+}
+
+/* KPI Strip */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.kpi-card {
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--inner-glow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.2s ease;
+}
+.kpi-card:hover {
+  border-color: var(--border-default);
+}
+.kpi-card.clickable {
+  cursor: pointer;
+}
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.kpi-val {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+.kpi-foot {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.delta-up { color: #6EE7A0; }
+.delta-warn { color: #FCD34D; }
+.delta-danger { color: #FDA4AF; }
+
+/* Insights Bento */
+.bento-2 {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.surface-card {
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--inner-glow);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.card-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Machine Load Bars */
+.load-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.load-row-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.load-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-well);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+.load-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--gold), #F0CF85);
+}
+.load-fill.hot {
+  background: linear-gradient(90deg, #E11D48, #FB7185);
+}
+.load-fill.ok {
+  background: linear-gradient(90deg, #17C964, #4ADE80);
+}
+
+.paper-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.paper-alert-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* --- Admin Module 2: Smart Costing Ledger + Docked Drawer --- */
+.costing-layout {
+  display: grid;
+  grid-template-columns: minmax(520px, 1fr) 440px;
+  gap: 18px;
+  align-items: start;
+}
+
+.filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.filter-chip {
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  transition: all 0.16s ease;
+}
+.filter-chip:hover {
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+.filter-chip.active {
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+  color: var(--gold-bright);
+}
+
+.hero-table-wrap {
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+.hero-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.hero-table th {
+  text-align: left;
+  padding: 12px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: rgba(12, 11, 14, 0.48);
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+.hero-table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+.hero-table tbody tr {
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+.hero-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+.hero-table tbody tr.selected {
+  background: rgba(225, 29, 72, 0.09);
+}
+.hero-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Status Chips */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chip-pricing { background: var(--vermilion-soft); color: #FDA4AF; border: 1px solid var(--vermilion-border); }
+.chip-sales { background: var(--warning-soft); color: #FCD34D; border: 1px solid rgba(245, 165, 36, 0.4); }
+.chip-published { background: var(--info-soft); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.35); }
+.chip-accepted { background: var(--success-soft); color: #6EE7A0; border: 1px solid rgba(23, 201, 100, 0.35); }
+.chip-new { background: var(--vermilion); color: #fff; font-size: 12px; padding: 1px 7px; margin-left: 6px; }
+
+/* Right Docked AI Costing Drawer */
+.costing-drawer {
+  border-radius: var(--radius-xl);
+  background: var(--bg-overlay-solid);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), var(--inner-glow);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cost-table {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+}
+.cost-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.cost-row.total {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-default);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.benchmark-box {
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  font-size: 13px;
+  color: #BAE6FD;
+}
+
+.margin-alert {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.margin-alert.healthy {
+  background: rgba(23, 201, 100, 0.1);
+  border: 1px solid rgba(23, 201, 100, 0.3);
+  color: #86EFAC;
+}
+.margin-alert.low {
+  background: rgba(225, 29, 72, 0.15);
+  border: 1px solid var(--vermilion-border);
+  color: #FECDD3;
+}
+
+.markup-panel {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.range-slider {
+  width: 100%;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+/* --- Admin Module 3: Production Pipeline Kanban --- */
+.kanban-board {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(205px, 1fr));
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.kanban-col {
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 520px;
+}
+.kanban-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13px;
+  font-weight: 600;
+}
+.order-card {
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-default);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.order-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+.order-card.highlight {
+  border-color: var(--vermilion-border);
+  box-shadow: 0 0 0 1px rgba(225, 29, 72, 0.25);
+}
+.order-thumb {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  display: block;
+}
+.order-card-body {
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.order-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+.order-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.advance-btn {
+  margin-top: 6px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--vermilion-soft);
+  border: 1px solid var(--vermilion-border);
+  color: #FFE4EA;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.18s ease;
+}
+.advance-btn:hover {
+  background: var(--vermilion);
+  color: #fff;
+}
+.done-pill {
+  margin-top: 6px;
+  text-align: center;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--success-soft);
+  color: #6EE7A0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* --- Admin Module 4: CRM --- */
+.crm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.crm-card {
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--inner-glow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.crm-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.gauge-wrap {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+}
+.gauge-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+.crm-reminder {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-well);
+  border-left: 3px solid var(--gold);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* --- Admin Module 5: Materials & AI Knowledge Base --- */
+.kb-split {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 18px;
+}
+.rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rule-item {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.switch {
+  width: 44px;
+  height: 24px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.2s ease;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+.switch.on {
+  background: var(--vermilion);
+}
+.switch.on::after {
+  transform: translateX(20px);
+}
+
+/* Toast Notification */
+.toast-container {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  min-width: 280px;
+  max-width: 390px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(32, 30, 38, 0.94);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-primary);
+  animation: toastIn 0.25s ease;
+}
+.toast.success { border-color: rgba(23, 201, 100, 0.42); }
+.toast.gold { border-color: var(--gold-border); }
+.toast.vermilion { border-color: var(--vermilion-border); }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive safeguard */
+@media (max-width: 1220px) {
+  .client-studio {
+    grid-template-columns: 280px 1fr 270px;
+  }
+  .costing-layout {
+    grid-template-columns: 1fr 390px;
+  }
+}
+@media (max-width: 980px) {
+  html, body { overflow: auto; }
+  .view-shell { height: auto; min-height: calc(100vh - var(--header-h)); }
+  .client-studio { grid-template-columns: 1fr; }
+  .col-stage { min-height: 620px; }
+  .kpi-grid, .paper-grid, .bento-2, .costing-layout, .crm-grid, .kb-split {
+    grid-template-columns: 1fr;
+  }
+  .brand-lockup { min-width: auto; }
+  .role-group { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     TOP FLOATING GLASS HEADER (58px)
+     ========================================================= -->
+<header class="topbar">
+  <div class="brand-lockup">
+    <div class="seal-mark" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="4" width="16" height="16" rx="2.5"></rect>
+        <path d="M9 8v8M15 8v8M9 12h6"></path>
+      </svg>
+    </div>
+    <div class="brand-title">
+      <span class="brand-name">中华印刷</span>
+      <span class="brand-sep"></span>
+      <span class="brand-sub">PrintAI</span>
+      <span class="demo-pill">原型演示数据</span>
+    </div>
+  </div>
+
+  <nav class="mode-switch" aria-label="双端视角切换">
+    <button class="mode-btn active" id="modeClientBtn" onclick="switchMode('client')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="14" rx="2"></rect>
+        <path d="M8 20h8M12 18v2"></path>
+      </svg>
+      客户端 · 暗房工作台
+    </button>
+    <button class="mode-btn" id="modeAdminBtn" onclick="switchMode('admin')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19h16M4 15l4-4 4 3 8-8"></path>
+      </svg>
+      管理后台 · 印厂中枢
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="role-group" role="group" aria-label="模拟岗位切换">
+      <button class="role-btn active" data-role="client" onclick="setRole('client')">客户</button>
+      <button class="role-btn" data-role="pricer" onclick="setRole('pricer')">报价员</button>
+      <button class="role-btn" data-role="sales" onclick="setRole('sales')">营业员</button>
+      <button class="role-btn" data-role="admin" onclick="setRole('admin')">管理员</button>
+    </div>
+
+    <button class="notif-pill" id="notifPill" onclick="handleNotifClick()" title="点击查看跨端最新动态">
+      <span class="notif-dot"></span>
+      <span class="notif-text" id="notifText">双端同步就绪 · 暗房在线</span>
+    </button>
+  </div>
+</header>
+
+<!-- =========================================================
+     CLIENT VIEW: 3-COLUMN DARKROOM STUDIO
+     ========================================================= -->
+<main class="view-shell active" id="clientView">
+  <div class="client-studio">
+
+    <!-- LEFT COLUMN (26%): AI Print Director Drawer -->
+    <aside class="studio-col col-ai">
+      <div class="panel-head">
+        <div class="panel-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E11D48" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+          </svg>
+          AI 印艺总监
+        </div>
+        <span class="status-chip"><i></i>D50 校色就绪</span>
+      </div>
+
+      <div class="intent-bar" id="intentBar">
+        <button class="intent-pill active" data-intent="design" onclick="selectIntent('design')">设计</button>
+        <button class="intent-pill" data-intent="image" onclick="selectIntent('image')">以图询价</button>
+        <button class="intent-pill" data-intent="quote" onclick="selectIntent('quote')">报价</button>
+        <button class="intent-pill" data-intent="consult" onclick="selectIntent('consult')">咨询</button>
+      </div>
+
+      <div class="chat-stream" id="chatStream"></div>
+
+      <div class="chat-composer">
+        <button class="upload-ref-btn" onclick="triggerCompetitorUpload()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+            <circle cx="9" cy="10" r="1.5"></circle>
+            <path d="M21 16l-5-5-4 4-2-2-5 5"></path>
+          </svg>
+          上传竞品照片识工艺
+        </button>
+        <form class="composer-row" onsubmit="handleChatSubmit(event)">
+          <input class="composer-input" id="chatInput" type="text" placeholder="描述盒型、工艺或询问降本方案..." autocomplete="off" />
+          <button class="send-btn" type="submit" aria-label="发送消息">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 2L11 13"></path>
+              <path d="M22 2l-7 20-4-9-9-4 20-7z"></path>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE (50%): The Hero Darkroom Stage -->
+    <section class="studio-col col-stage">
+      <!-- Top Floating View Switcher -->
+      <div class="stage-top-bar">
+        <div class="stage-pills" role="tablist">
+          <button class="stage-pill active" data-stage="darkroom" onclick="switchStage('darkroom')">
+            暗房实样
+          </button>
+          <button class="stage-pill" data-stage="dieline" onclick="switchStage('dieline')">
+            2D 刀版图
+          </button>
+          <button class="stage-pill" id="pillQuote" data-stage="quote" onclick="switchStage('quote')">
+            正式报价单 <span class="stage-pill-dot"></span>
+          </button>
+          <button class="stage-pill" id="pillTrack" data-stage="track" onclick="switchStage('track')">
+            生产进度 <span class="stage-pill-dot"></span>
+          </button>
+        </div>
+
+        <div class="d50-badge mono">
+          <span class="d50-bulb"></span>
+          D50 · 5000K · ΔE &lt; 1.2
+        </div>
+      </div>
+
+      <!-- STAGE PANE 1: Darkroom Real Sample -->
+      <div class="stage-pane active" id="pane-darkroom">
+        <div class="darkroom-canvas">
+          <div class="showcase-header">
+            <h1 class="showcase-title">山岚茶集 · 云雾高山茶礼盒</h1>
+            <div class="showcase-sub">
+              <span>抽屉式双罐精品礼盒</span>
+              <span class="mono">240 × 180 × 65 mm</span>
+              <span>350g 森林绿细纹特种纸</span>
+            </div>
+          </div>
+
+          <div class="hero-frame craft-foil craft-emboss craft-matte" id="heroFrame">
+            <img class="hero-img" src="../assets/tea-box-hero.jpg" alt="山岚茶集云雾高山茶暗房实样礼盒" />
+            <div class="sheen-layer sheen-foil"></div>
+            <div class="sheen-layer sheen-uv"></div>
+            <div class="sheen-layer sheen-emboss"></div>
+            <div class="cal-tick cal-tl"></div>
+            <div class="cal-tick cal-tr"></div>
+            <div class="cal-tick cal-bl"></div>
+            <div class="cal-tick cal-br"></div>
+            <div class="frame-callout-strip" id="frameCallouts"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Floating Glass Control Dock -->
+        <div class="control-dock">
+          <div class="dock-row">
+            <span class="dock-label">表面工艺</span>
+            <div class="craft-toggles" id="craftToggles">
+              <button class="craft-btn active" data-craft="foil" onclick="toggleCraft('foil')">
+                <span class="craft-left"><span class="craft-dot"></span>烫哑金</span>
+                <span class="craft-delta mono">+¥1.60</span>
+              </button>
+              <button class="craft-btn vermilion-accent" data-craft="uv" onclick="toggleCraft('uv')">
+                <span class="craft-left"><span class="craft-dot"></span>局部UV</span>
+                <span class="craft-delta mono">+¥0.95</span>
+              </button>
+              <button class="craft-btn active" data-craft="emboss" onclick="toggleCraft('emboss')">
+                <span class="craft-left"><span class="craft-dot"></span>击凸压纹</span>
+                <span class="craft-delta mono">+¥1.10</span>
+              </button>
+              <button class="craft-btn active" data-craft="matte" onclick="toggleCraft('matte')">
+                <span class="craft-left"><span class="craft-dot"></span>覆哑膜</span>
+                <span class="craft-delta mono">+¥0.65</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="dock-row">
+            <span class="dock-label">阶梯印量</span>
+            <div class="qty-tiers" id="qtyTiers">
+              <button class="tier-btn" data-qty="500" onclick="selectQty(500)">
+                <span class="tier-qty mono">500 套</span>
+                <span class="tier-unit mono" id="tierPrice500">¥18.80/套</span>
+              </button>
+              <button class="tier-btn active" data-qty="1000" onclick="selectQty(1000)">
+                <span class="tier-qty mono">1,000 套</span>
+                <span class="tier-unit mono" id="tierPrice1000">¥15.50/套</span>
+              </button>
+              <button class="tier-btn" data-qty="3000" onclick="selectQty(3000)">
+                <span class="tier-qty mono">3,000 套</span>
+                <span class="tier-unit mono" id="tierPrice3000">¥11.90/套</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE PANE 2: 2D Technical Dieline SVG -->
+      <div class="stage-pane" id="pane-dieline">
+        <div class="dieline-stage">
+          <div class="dieline-card">
+            <div class="dieline-toolbar">
+              <div style="font-weight:600; font-size:14px;">2D 刀版展开图 · 抽屉外封套 + 内托结构</div>
+              <div class="dieline-legend">
+                <label class="legend-item" onclick="toggleDielineLayer('cut')">
+                  <span class="legend-line" style="background:#E11D48"></span> 模切线
+                </label>
+                <label class="legend-item" onclick="toggleDielineLayer('crease')">
+                  <span class="legend-line" style="border-top:2px dashed #38BDF8; background:none;"></span> 压痕折线
+                </label>
+                <label class="legend-item" onclick="toggleDielineLayer('foil')">
+                  <span class="legend-line" style="background:#D4A853"></span> 烫哑金定位
+                </label>
+                <span class="mono" style="color:var(--gold-bright);" id="dielineImpositionTag">当前拼版：4 拼</span>
+              </div>
+            </div>
+
+            <div class="dieline-svg-wrap">
+              <svg viewBox="0 0 760 410" width="100%" height="100%" style="max-height:390px;">
+                <defs>
+                  <pattern id="foilHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(212,168,83,0.35)" stroke-width="1.5"/>
+                  </pattern>
+                </defs>
+
+                <!-- Bleed outer frame -->
+                <rect x="64" y="48" width="632" height="304" rx="2" fill="none" stroke="rgba(255,255,255,0.16)" stroke-dasharray="3 4" stroke-width="1"/>
+                <text x="68" y="40" fill="#8E8A9B" font-size="12" font-family="monospace">出血线 3.0mm · 展平尺寸 498 × 372 mm</text>
+
+                <!-- Sleeve Main Panels (Left Side, Top Face, Right Side, Bottom Face, Glue Flap) -->
+                <!-- Glue Flap -->
+                <g id="dlCutLayer" stroke="#E11D48" stroke-width="1.75" fill="rgba(225,29,72,0.03)">
+                  <polygon points="74,95 104,80 104,320 74,305" />
+                  <!-- Main rectangular sleeve outline -->
+                  <rect x="104" y="80" width="520" height="240" />
+                  <!-- Thumb notch on right edge -->
+                  <path d="M624,182 A18,18 0 0,0 624,218" fill="#121116" stroke="#E11D48" stroke-width="1.75"/>
+                  <!-- Side inner tray preview outline on far right -->
+                  <rect x="644" y="106" width="44" height="188" rx="2" fill="rgba(255,255,255,0.02)"/>
+                </g>
+
+                <!-- Crease / Fold lines -->
+                <g id="dlCreaseLayer" stroke="#38BDF8" stroke-width="1.35" stroke-dasharray="6 4">
+                  <line x1="104" y1="80" x2="104" y2="320" />
+                  <line x1="168" y1="80" x2="168" y2="320" />
+                  <line x1="364" y1="80" x2="364" y2="320" />
+                  <line x1="428" y1="80" x2="428" y2="320" />
+                  <line x1="624" y1="80" x2="624" y2="320" />
+                  <!-- Top/bottom dust fold guidance -->
+                  <line x1="168" y1="112" x2="364" y2="112" opacity="0.45"/>
+                  <line x1="168" y1="288" x2="364" y2="288" opacity="0.45"/>
+                </g>
+
+                <!-- Foil Stamping & Emboss registration zone -->
+                <g id="dlFoilLayer">
+                  <rect x="206" y="156" width="120" height="86" rx="4" fill="url(#foilHatch)" stroke="#D4A853" stroke-width="1.5"/>
+                  <path d="M224,212 Q248,176 268,198 T310,206" fill="none" stroke="#E8C374" stroke-width="2.2" stroke-linecap="round"/>
+                  <line x1="168" y1="274" x2="364" y2="274" stroke="#D4A853" stroke-width="1.8"/>
+                  <text x="266" y="255" text-anchor="middle" fill="#E8C374" font-size="12">烫哑金主标 78×42mm + 击凸线纹</text>
+                </g>
+
+                <!-- Panel Labels -->
+                <g fill="#B9B6C4" font-size="12" text-anchor="middle">
+                  <text x="136" y="204">左侧壁</text>
+                  <text x="266" y="138" fill="#F5F4F8" font-weight="600">盒面主视觉区 (240×180)</text>
+                  <text x="396" y="204">右侧壁</text>
+                  <text x="526" y="204">底面 (240×180)</text>
+                  <text x="89" y="204" font-size="12">糊口</text>
+                  <text x="666" y="204" font-size="12">内托</text>
+                </g>
+
+                <!-- Dimension lines -->
+                <g stroke="#8E8A9B" stroke-width="1" fill="#B9B6C4" font-family="monospace" font-size="12">
+                  <!-- Width 65mm -->
+                  <line x1="104" y1="342" x2="168" y2="342"/>
+                  <text x="136" y="357" text-anchor="middle" id="dlHeightDim">65 mm</text>
+                  <!-- Width 180mm -->
+                  <line x1="168" y1="342" x2="364" y2="342"/>
+                  <text x="266" y="357" text-anchor="middle">180 mm</text>
+                  <!-- Width 65mm -->
+                  <line x1="364" y1="342" x2="428" y2="342"/>
+                  <text x="396" y="357" text-anchor="middle" id="dlHeightDim2">65 mm</text>
+                  <!-- Width 180mm -->
+                  <line x1="428" y1="342" x2="624" y2="342"/>
+                  <text x="526" y="357" text-anchor="middle">180 mm</text>
+                  <!-- Vertical 240mm -->
+                  <line x1="48" y1="80" x2="48" y2="320"/>
+                  <text x="38" y="204" text-anchor="middle" transform="rotate(-90 38 204)">240 mm</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="dieline-meta-bar">
+              <div>
+                <div class="dl-stat-label">成品外径</div>
+                <div class="dl-stat-val mono" id="dlBoxSize">240 × 180 × 65 mm</div>
+              </div>
+              <div>
+                <div class="dl-stat-label">推荐开纸规格</div>
+                <div class="dl-stat-val mono">889 × 1194 mm 大度</div>
+              </div>
+              <div>
+                <div class="dl-stat-label">纸张利用率</div>
+                <div class="dl-stat-val mono" id="dlUtilVal" style="color:var(--gold-bright);">74.2% (4 拼)</div>
+              </div>
+              <div>
+                <div class="dl-stat-label">模切精度公差</div>
+                <div class="dl-stat-val mono">±0.25 mm · 激光刀模</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE PANE 3: Formal Published Quote Sheet (Internal Costs Strictly Hidden) -->
+      <div class="stage-pane" id="pane-quote">
+        <div class="quote-stage" id="clientQuoteContainer"></div>
+      </div>
+
+      <!-- STAGE PANE 4: 6-Stage Production & Logistics Tracker -->
+      <div class="stage-pane" id="pane-track">
+        <div class="track-stage" id="clientTrackContainer"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN (24%): Live Specification & Cost-Saver Inspector -->
+    <aside class="studio-col col-inspector">
+      <div class="panel-head">
+        <div class="panel-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4A853" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+          实时规格与降本估算
+        </div>
+      </div>
+
+      <div class="inspector-body">
+        <!-- Spec Summary -->
+        <div class="insp-card">
+          <div class="insp-card-title">
+            <span>当前打样规格</span>
+            <span class="mono" style="color:var(--gold-bright);" id="inspImpositionBadge">4 拼开度</span>
+          </div>
+          <div class="spec-list">
+            <div class="spec-row">
+              <span class="spec-k">成品尺寸</span>
+              <span class="spec-v mono" id="inspDims">240×180×65 mm</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-k">材质用纸</span>
+              <span class="spec-v">350g 森林绿特种纸</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-k">印色方案</span>
+              <span class="spec-v">四色 + 1 专色</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-k">已选工艺</span>
+              <span class="spec-v" id="inspCrafts">烫哑金、击凸、覆哑膜</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-k">印量档位</span>
+              <span class="spec-v mono" id="inspQty">1,000 套</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time AI Reference Price -->
+        <div class="insp-card">
+          <div class="insp-card-title">
+            <span>AI 阶梯参考价</span>
+            <span style="color:var(--text-muted); font-size:12px;">含税 13%</span>
+          </div>
+          <div class="price-range-hero tnum" id="inspUnitRange">
+            ¥14.20–¥16.80<span class="price-range-unit">/套</span>
+          </div>
+          <div class="price-sub-row">
+            <span>预估总价区间</span>
+            <span class="mono" style="color:var(--text-primary); font-weight:600;" id="inspTotalRange">¥14,200–¥16,800</span>
+          </div>
+          <div class="price-sub-row" style="border-top:none; padding-top:4px; margin-top:2px;">
+            <span>预计交期</span>
+            <span class="mono" id="inspLeadTime">9–11 个工作日</span>
+          </div>
+        </div>
+
+        <!-- AI Imposition Cost-Saver Card -->
+        <div class="insp-card saver-card" id="saverCard">
+          <div class="insp-card-title" style="margin-bottom:6px;">
+            <span style="color:var(--gold-bright);">AI 拼版降本建议</span>
+            <span class="saver-badge" id="saverBadge">省 14.8%</span>
+          </div>
+          <div style="font-size:13px; color:var(--text-secondary); line-height:1.5;" id="saverDesc">
+            盒高微调 2mm（65→63mm）即可从大度 4 拼升至 5 拼，正数大张减少 20%，不损视觉比例。
+          </div>
+
+          <!-- Mini Imposition SVG -->
+          <div class="mini-imposition" id="miniImpositionWrap"></div>
+
+          <button class="saver-btn" id="saverBtn" onclick="toggleOptimization()">
+            采纳降本 · 省 ¥2,480
+          </button>
+        </div>
+      </div>
+
+      <div class="inspector-footer">
+        <button class="btn-primary" id="submitInquiryBtn" onclick="submitFormalInquiry()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <line x1="9" y1="15" x2="15" y2="15"></line>
+          </svg>
+          提交正式核价
+        </button>
+        <div style="font-size:12px; color:var(--text-muted); text-align:center;">
+          提交后直达报价员 AI 核价台账 · 实时回传正式报价单
+        </div>
+      </div>
+    </aside>
+
+  </div>
+</main>
+
+<!-- =========================================================
+     ADMIN VIEW: STUDIO COMMAND + HORIZONTAL TOP NAV
+     ========================================================= -->
+<section class="view-shell" id="adminView">
+  <div class="admin-shell">
+    <!-- Horizontal HeroUI Module Navigation -->
+    <div class="admin-subnav">
+      <div class="admin-nav-pills" id="adminNavPills">
+        <button class="admin-tab active" data-mod="insights" onclick="switchAdminMod('insights')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+          经营洞察
+        </button>
+        <button class="admin-tab" data-mod="costing" onclick="switchAdminMod('costing')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h4"/></svg>
+          智能核价台账
+          <span class="nav-count mono" id="pendingQuoteCount">2</span>
+        </button>
+        <button class="admin-tab" data-mod="production" onclick="switchAdminMod('production')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="6" height="16" rx="1.5"/><rect x="15" y="4" width="6" height="16" rx="1.5"/><rect x="9" y="8" width="6" height="8" rx="1.5"/></svg>
+          生产全链路
+          <span class="nav-count neutral mono" id="activeOrderCount">4</span>
+        </button>
+        <button class="admin-tab" data-mod="crm" onclick="switchAdminMod('crm')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          客户 CRM
+        </button>
+        <button class="admin-tab" data-mod="kb" onclick="switchAdminMod('kb')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          资料与 AI 知识库
+        </button>
+      </div>
+
+      <div style="font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:10px;">
+        <span>当前岗位：<strong id="adminRoleLabel" style="color:var(--gold-bright);">管理员</strong></span>
+        <span style="opacity:0.4;">|</span>
+        <span class="mono">海德堡车间在线 · 4 台机台运行中</span>
+      </div>
+    </div>
+
+    <div class="admin-body">
+      <!-- MODULE 1: Insights -->
+      <div class="admin-module active" id="mod-insights">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span>今日新增询价</span>
+              <span class="delta-up mono">+18.4%</span>
+            </div>
+            <div class="kpi-val mono" id="kpiTodayInquiries">28 单</div>
+            <div class="kpi-foot">AI 识图与自助估算占比 76%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span>AI 自助核价转化率</span>
+              <span class="delta-up mono">+6.2%</span>
+            </div>
+            <div class="kpi-val mono">64.2%</div>
+            <div class="kpi-foot">较人工首轮沟通缩短 4.2 小时</div>
+          </div>
+          <div class="kpi-card clickable" onclick="switchAdminMod('costing')">
+            <div class="kpi-top">
+              <span>待核价 / 待营业审批</span>
+              <span class="delta-danger">需处理</span>
+            </div>
+            <div class="kpi-val mono" style="color:#FDA4AF;" id="kpiPendingTotal">2 单</div>
+            <div class="kpi-foot">点击直达智能核价台账处理</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span>本月预计交付产值</span>
+              <span class="delta-up mono">毛利 22.4%</span>
+            </div>
+            <div class="kpi-val mono">¥1,482,600</div>
+            <div class="kpi-foot">包装礼盒与定制券占 68%</div>
+          </div>
+        </div>
+
+        <div class="bento-2">
+          <div class="surface-card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">近 14 日询价量与 AI 成交转化趋势</div>
+                <div class="card-sub">每日总询价单数对比 AI 拼版建议促成下单数</div>
+              </div>
+              <div style="display:flex; gap:14px; font-size:12px; color:var(--text-secondary);">
+                <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:3px;background:#D4A853;display:inline-block;"></i>总询价</span>
+                <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:3px;background:#E11D48;display:inline-block;"></i>AI 促成转单</span>
+              </div>
+            </div>
+            <svg viewBox="0 0 640 215" width="100%" height="215">
+              <defs>
+                <linearGradient id="goldArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(212,168,83,0.28)"/>
+                  <stop offset="100%" stop-color="rgba(212,168,83,0)"/>
+                </linearGradient>
+                <linearGradient id="redArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(225,29,72,0.26)"/>
+                  <stop offset="100%" stop-color="rgba(225,29,72,0)"/>
+                </linearGradient>
+              </defs>
+              <!-- Grid lines -->
+              <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+                <line x1="36" y1="30" x2="620" y2="30"/>
+                <line x1="36" y1="80" x2="620" y2="80"/>
+                <line x1="36" y1="130" x2="620" y2="130"/>
+                <line x1="36" y1="180" x2="620" y2="180"/>
+              </g>
+              <g fill="#8E8A9B" font-family="monospace" font-size="12">
+                <text x="6" y="34">35</text>
+                <text x="6" y="84">25</text>
+                <text x="6" y="134">15</text>
+                <text x="12" y="184">5</text>
+              </g>
+              <!-- Gold total inquiry curve -->
+              <path d="M44,126 C90,118 124,96 170,104 C216,112 250,74 296,82 C342,90 386,62 436,68 C486,74 532,46 610,42 L610,180 L44,180 Z" fill="url(#goldArea)"/>
+              <path d="M44,126 C90,118 124,96 170,104 C216,112 250,74 296,82 C342,90 386,62 436,68 C486,74 532,46 610,42" fill="none" stroke="#D4A853" stroke-width="2.4"/>
+              <!-- Vermilion converted curve -->
+              <path d="M44,158 C90,152 124,136 170,140 C216,144 250,116 296,120 C342,124 386,102 436,106 C486,110 532,88 610,78 L610,180 L44,180 Z" fill="url(#redArea)"/>
+              <path d="M44,158 C90,152 124,136 170,140 C216,144 250,116 296,120 C342,124 386,102 436,106 C486,110 532,88 610,78" fill="none" stroke="#E11D48" stroke-width="2.4"/>
+              <!-- Highlight points -->
+              <circle cx="610" cy="42" r="4.5" fill="#D4A853" stroke="#0C0B0E" stroke-width="2"/>
+              <circle cx="610" cy="78" r="4.5" fill="#E11D48" stroke="#0C0B0E" stroke-width="2"/>
+              <g fill="#8E8A9B" font-family="monospace" font-size="12" text-anchor="middle">
+                <text x="52" y="202">12/02</text>
+                <text x="170" y="202">12/05</text>
+                <text x="296" y="202">12/08</text>
+                <text x="436" y="202">12/11</text>
+                <text x="600" y="202">今日</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="surface-card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">重点机台负荷监控</div>
+                <div class="card-sub">实时排产占用率 · 预警线 90%</div>
+              </div>
+              <span class="chip chip-sales">烫金机高负荷</span>
+            </div>
+            <div class="load-list">
+              <div>
+                <div class="load-row-top">
+                  <span>海德堡 CD102 五色+连线上光</span>
+                  <span class="mono" style="color:var(--gold-bright);">88%</span>
+                </div>
+                <div class="load-track"><div class="load-fill" style="width:88%"></div></div>
+              </div>
+              <div>
+                <div class="load-row-top">
+                  <span>全自动高速烫金模切机 #2</span>
+                  <span class="mono" style="color:#FDA4AF;">94% · 接近满负荷</span>
+                </div>
+                <div class="load-track"><div class="load-fill hot" style="width:94%"></div></div>
+              </div>
+              <div>
+                <div class="load-row-top">
+                  <span>小森 LS40 四色平张胶印</span>
+                  <span class="mono" style="color:#6EE7A0;">72%</span>
+                </div>
+                <div class="load-track"><div class="load-fill ok" style="width:72%"></div></div>
+              </div>
+              <div>
+                <div class="load-row-top">
+                  <span>卷筒柔版不干胶印刷线</span>
+                  <span class="mono" style="color:#6EE7A0;">61%</span>
+                </div>
+                <div class="load-track"><div class="load-fill ok" style="width:61%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paper Price Fluctuation Strip -->
+        <div class="paper-grid">
+          <div class="paper-alert-card">
+            <div style="display:flex; justify-content:space-between; font-size:13px;">
+              <strong>350g 博汇白卡</strong>
+              <span class="delta-danger mono">+3.2%</span>
+            </div>
+            <div class="mono" style="font-size:18px; font-weight:600;">¥6,840 <span style="font-size:12px; color:var(--text-muted);">/ 吨</span></div>
+            <div style="font-size:12px; color:var(--text-muted);">较上周上调 ¥210 · 建议锁价备库</div>
+          </div>
+          <div class="paper-alert-card">
+            <div style="display:flex; justify-content:space-between; font-size:13px;">
+              <strong>350g 森林绿细纹特种纸</strong>
+              <span class="mono" style="color:var(--text-secondary);">持平</span>
+            </div>
+            <div class="mono" style="font-size:18px; font-weight:600;">¥14.60 <span style="font-size:12px; color:var(--text-muted);">/ 全开张</span></div>
+            <div style="font-size:12px; color:var(--text-muted);">现有常备库存 4,200 张 · 充足</div>
+          </div>
+          <div class="paper-alert-card">
+            <div style="display:flex; justify-content:space-between; font-size:13px;">
+              <strong>进口哑金电化铝箔</strong>
+              <span class="delta-warn mono">+4.5%</span>
+            </div>
+            <div class="mono" style="font-size:18px; font-weight:600;">¥42.50 <span style="font-size:12px; color:var(--text-muted);">/ 卷</span></div>
+            <div style="font-size:12px; color:var(--text-muted);">节前礼盒旺季需求拉升</div>
+          </div>
+          <div class="paper-alert-card">
+            <div style="display:flex; justify-content:space-between; font-size:13px;">
+              <strong>250g 环保再生艺术纸</strong>
+              <span class="delta-up mono">-1.8%</span>
+            </div>
+            <div class="mono" style="font-size:18px; font-weight:600;">¥8.90 <span style="font-size:12px; color:var(--text-muted);">/ 全开张</span></div>
+            <div style="font-size:12px; color:var(--text-muted);">适合书店兑换券与文创卡</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODULE 2: Smart Costing Ledger + Docked AI Drawer -->
+      <div class="admin-module" id="mod-costing">
+        <div class="filter-strip" id="quoteFilterStrip"></div>
+        <div class="costing-layout">
+          <div class="hero-table-wrap">
+            <table class="hero-table">
+              <thead>
+                <tr>
+                  <th>单号 / 印品名称</th>
+                  <th>客户</th>
+                  <th>数量与拼版</th>
+                  <th>内部成本</th>
+                  <th>对客报价</th>
+                  <th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="quoteTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="costing-drawer" id="costingDrawer"></div>
+        </div>
+      </div>
+
+      <!-- MODULE 3: Production Full-Chain Kanban -->
+      <div class="admin-module" id="mod-production">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+          <div>
+            <div style="font-size:16px; font-weight:600;">订单与生产全链路看板</div>
+            <div style="font-size:13px; color:var(--text-muted);">点击工单上的「推进下一工序」，客户端「生产进度」将实时同步刷新</div>
+          </div>
+          <button class="btn-secondary" onclick="switchMode('client'); switchStage('track');">
+            切回客户端查看同步效果
+          </button>
+        </div>
+        <div class="kanban-board" id="kanbanBoard"></div>
+      </div>
+
+      <!-- MODULE 4: Customer CRM -->
+      <div class="admin-module" id="mod-crm">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+          <div>
+            <div style="font-size:16px; font-weight:600;">企业客户档案与 AI 意向洞察</div>
+            <div style="font-size:13px; color:var(--text-muted);">结合历史客单、近期识图频次与拼版采纳度自动评估成交概率</div>
+          </div>
+        </div>
+        <div class="crm-grid" id="crmGrid"></div>
+      </div>
+
+      <!-- MODULE 5: Materials & AI Knowledge Base -->
+      <div class="admin-module" id="mod-kb">
+        <div class="kb-split">
+          <div class="surface-card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">纸张材料与工艺价目表</div>
+                <div class="card-sub">与中华印刷 ERP 实时同步 · 最近同步 <span class="mono" id="erpSyncTime">11:42:08</span></div>
+              </div>
+              <button class="btn-gold" onclick="syncERP()">
+                同步 ERP 牌价
+              </button>
+            </div>
+            <div class="hero-table-wrap">
+              <table class="hero-table">
+                <thead>
+                  <tr>
+                    <th>材料 / 工艺</th>
+                    <th>规格 / 开度</th>
+                    <th>内部核算价</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody id="materialTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">AI 印刷知识库与降本规则</div>
+                <div class="card-sub">即时生效于客户端 AI 印艺总监与核价审单抽屉</div>
+              </div>
+            </div>
+            <div class="rule-list" id="aiRuleList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* =========================================================
+   Central Reactive State (Cross-Portal Single Source of Truth)
+   ========================================================= */
+const STAGES = ['印前打样', 'CTP 制版', '海德堡胶印', '烫金覆膜后道', '全检包装', '物流发货'];
+
+const CRAFT_CATALOG = {
+  foil:   { name: '烫哑金',   unitAdd: 1.60, label: '烫哑金 78×42mm' },
+  uv:     { name: '局部UV',   unitAdd: 0.95, label: '局部UV 高光' },
+  emboss: { name: '击凸压纹', unitAdd: 1.10, label: '多阶击凸压纹' },
+  matte:  { name: '覆哑膜',   unitAdd: 0.65, label: '触感哑膜' }
+};
+
+const state = {
+  mode: 'client',       // 'client' | 'admin'
+  role: 'client',       // 'client' | 'pricer' | 'sales' | 'admin'
+  stageTab: 'darkroom', // 'darkroom' | 'dieline' | 'quote' | 'track'
+  adminMod: 'insights', // 'insights' | 'costing' | 'production' | 'crm' | 'kb'
+  intent: 'design',
+
+  // Client configurator state for 山岚茶集礼盒
+  crafts: { foil: true, uv: false, emboss: true, matte: true },
+  qty: 1000,
+  optimized: false, // false = 4拼, true = 5拼 (-14.8%)
+  dielineLayers: { cut: true, crease: true, foil: true },
+
+  // Cross-portal notification state
+  notif: {
+    text: '双端同步就绪 · 暗房在线',
+    style: '', // '' | 'has-alert' | 'has-gold'
+    targetMode: 'admin',
+    targetSub: 'costing'
+  },
+
+  // Active client inquiry ID once submitted
+  clientQuoteId: null,
+  selectedTrackOrderId: 'PO-2026-0410',
+
+  // Admin Quote Ledger
+  quoteFilter: 'all',
+  selectedQuoteId: 'QT-2026-0886',
+  quotes: [
+    {
+      id: 'QT-2026-0889',
+      product: '云上书店 · 年度典藏兑换券',
+      client: '云上书店文化发展有限公司',
+      category: 'coupon',
+      qty: 10000,
+      unit: '张',
+      spec: '180×90mm · 250g 艺术纸 · 双面四色 + 烫哑金',
+      imposition: 5,
+      netSheets: 2000,
+      grossSheets: 2500,
+      costs: { paper: 2850, prepress: 480, print: 1120, finish: 1460, labor: 320, shipping: 210 },
+      markup: 20,
+      status: 'published',
+      benchmarkDiff: '-4.2%',
+      isNew: false,
+      createdAt: '今天 09:40'
+    },
+    {
+      id: 'QT-2026-0888',
+      product: '青禾植萃 · 有机茶油不干胶标签',
+      client: '青禾自然植萃品牌',
+      category: 'sticker',
+      qty: 20000,
+      unit: '枚',
+      spec: '65×45mm 异形模切 · 哑面合成纸 · 卷筒柔版 + 烫金',
+      imposition: 8,
+      netSheets: 2500,
+      grossSheets: 2900,
+      costs: { paper: 1920, prepress: 640, print: 1580, finish: 980, labor: 260, shipping: 180 },
+      markup: 22,
+      status: 'accepted',
+      benchmarkDiff: '-1.8%',
+      isNew: false,
+      createdAt: '昨天 16:15'
+    },
+    {
+      id: 'QT-2026-0887',
+      product: '星程文创 · 科技蓝徽章礼卡套装',
+      client: '星程原创文创工作室',
+      category: 'badge',
+      qty: 2000,
+      unit: '套',
+      spec: '160×120mm 折页封套 · 350g 白卡 · 局部UV + 专色蓝',
+      imposition: 4,
+      netSheets: 500,
+      grossSheets: 780,
+      costs: { paper: 2640, prepress: 560, print: 1380, finish: 1890, labor: 820, shipping: 310 },
+      markup: 18,
+      status: 'sales',
+      benchmarkDiff: '+1.2%',
+      isNew: false,
+      createdAt: '昨天 14:22'
+    },
+    {
+      id: 'QT-2026-0886',
+      product: '山岚茶集 · 春茶伴手礼盒（首批小样）',
+      client: '山岚茶集科技有限公司',
+      category: 'box',
+      qty: 500,
+      unit: '套',
+      spec: '240×180×65mm · 350g 森林绿特种纸 · 烫哑金 + 覆哑膜',
+      imposition: 4,
+      netSheets: 125,
+      grossSheets: 295,
+      costs: { paper: 2480, prepress: 680, print: 1250, finish: 1920, labor: 860, shipping: 260 },
+      markup: 18,
+      status: 'pricing',
+      benchmarkDiff: '-2.6%',
+      isNew: false,
+      createdAt: '昨天 11:05'
+    }
+  ],
+
+  // Production Orders (Synced Live between Admin Kanban and Client Tracker)
+  orders: [
+    {
+      id: 'PO-2026-0410',
+      product: '山岚茶集 · 云雾春茶礼盒样单',
+      client: '山岚茶集科技有限公司',
+      qtyText: '500 套',
+      spec: '240×180×65mm · 350g特种纸 · 烫哑金/击凸',
+      machine: '海德堡 CD102 五色机',
+      stageIndex: 3, // 0..5
+      img: '../assets/tea-box-hero.jpg',
+      due: '12月19日',
+      trackingNo: '',
+      highlight: false,
+      logs: [
+        '12-13 10:20 · 印前数码打样 D50 校色签字确认',
+        '12-14 08:45 · CTP 激光制版完成（CMYK + 专色5467C）',
+        '12-14 15:10 · 海德堡 CD102 胶印下机，色差 ΔE=0.88',
+        '12-15 09:30 · 已转入全自动烫金模切机 #2 进行烫哑金'
+      ]
+    },
+    {
+      id: 'PO-2026-0411',
+      product: '云上书店 · 年度典藏兑换券',
+      client: '云上书店文化发展有限公司',
+      qtyText: '10,000 张',
+      spec: '180×90mm · 250g艺术纸 · 5拼优化版',
+      machine: '小森 LS40 四色机',
+      stageIndex: 4,
+      img: '../assets/voucher-stickers.jpg',
+      due: '12月17日',
+      trackingNo: '',
+      highlight: false,
+      logs: [
+        '12-12 14:00 · 5拼拼版审校通过，节省用纸 500 大张',
+        '12-14 18:20 · 后道烫金与压纹完工，进入人工全检包装'
+      ]
+    },
+    {
+      id: 'PO-2026-0412',
+      product: '青禾植萃 · 有机茶油不干胶标签',
+      client: '青禾自然植萃品牌',
+      qtyText: '20,000 枚',
+      spec: '异形模切卷标 · 哑面合成纸 · 卷筒柔版',
+      machine: '柔版卷筒不干胶线',
+      stageIndex: 2,
+      img: '../assets/voucher-stickers.jpg',
+      due: '12月20日',
+      trackingNo: '',
+      highlight: false,
+      logs: [
+        '12-14 11:00 · 卷筒柔版树脂版制版验收完成',
+        '12-15 08:50 · 柔版机上机印刷中，已印 12,400 枚'
+      ]
+    },
+    {
+      id: 'PO-2026-0413',
+      product: '星程文创 · 科技蓝徽章礼卡套装',
+      client: '星程原创文创工作室',
+      qtyText: '2,000 套',
+      spec: '350g白卡折页 · 专色科技蓝 + 局部UV',
+      machine: '海德堡 CD102 五色机',
+      stageIndex: 1,
+      img: '../assets/competitor-box-ref.jpg',
+      due: '12月22日',
+      trackingNo: '',
+      highlight: false,
+      logs: [
+        '12-14 16:40 · 客户确认专色蓝打样卡，进入 CTP 制版'
+      ]
+    }
+  ],
+
+  // CRM Customers
+  customers: [
+    {
+      name: '山岚茶集科技有限公司',
+      contact: '林致远 · 品牌包装负责人',
+      score: 94,
+      ltv: '¥286,400',
+      orders: 7,
+      pref: '精品茶礼盒 · 特种纸烫哑金/击凸',
+      reminder: '客户正在暗房工作台对比 1,000 套 5 拼降本方案，建议核价发布后 30 分钟内跟进寄送纸样。'
+    },
+    {
+      name: '云上书店文化发展有限公司',
+      contact: '陈书瑶 · 文创采购总监',
+      score: 88,
+      ltv: '¥164,800',
+      orders: 11,
+      pref: '年度兑换券 · 藏书票 · 艺术纸手提袋',
+      reminder: '典藏兑换券即将进入物流发货，可同步推荐春节礼袋联单享拼版优惠。'
+    },
+    {
+      name: '青禾自然植萃品牌',
+      contact: '周明轩 · 供应链经理',
+      score: 82,
+      ltv: '¥112,500',
+      orders: 9,
+      pref: '卷筒不干胶标签 · 环保牛卡彩盒',
+      reminder: '高频复购客户，预计下周补单 30,000 枚茶油新口味标签。'
+    },
+    {
+      name: '星程原创文创工作室',
+      contact: '沈星河 · 主理人',
+      score: 76,
+      ltv: '¥94,200',
+      orders: 5,
+      pref: '文创徽章套装 · 专色局部UV礼卡',
+      reminder: 'QT-2026-0887 等待营业员确认加价率并发布报价。'
+    }
+  ],
+
+  // Materials & AI Rules
+  materials: [
+    { name: '350g 森林绿细纹特种纸', spec: '889×1194mm 大度', price: '¥14.60 / 张', status: '库存充足' },
+    { name: '350g 博汇单面涂布白卡', spec: '889×1194mm 大度', price: '¥6,840 / 吨', status: '价格上浮 +3.2%' },
+    { name: '250g 环保再生棉纹艺术纸', spec: '787×1092mm 正度', price: '¥8.90 / 张', status: '库存充足' },
+    { name: '平张胶印（四色+1专色）', spec: '千张进位 · 最低3,000张', price: '¥420 / 印次起', status: 'ERP 已同步' },
+    { name: '电化铝烫哑金（含铜版）', spec: '面积 ≤ 40cm²', price: '¥1.60 / 套', status: 'ERP 已同步' },
+    { name: '多阶雕刻击凸压纹', spec: '含腐蚀凹凸版', price: '¥1.10 / 套', status: 'ERP 已同步' }
+  ],
+  aiRules: [
+    { id: 'r1', title: '优先推荐 5 拼开度降本优化', desc: '当盒型展平尺寸接近全开纸边际时，自动提示微调盒高升级 5 拼并展示省钱额', enabled: true },
+    { id: 'r2', title: '毛利率低于 15% 强制标红预警', desc: '营业员调价导致毛利低于红线时，核价抽屉自动拦截提示并给出建议底价', enabled: true },
+    { id: 'r3', title: '自动比对近 90 天历史相似单成本', desc: '核价台账中自动拉取同盒型、同克重历史工单做单位成本基准校验', enabled: true },
+    { id: 'r4', title: '对客报价单强制隔离内部成本字段', desc: '客户端仅可见总价、单价、税率与交期，严格隐藏用纸进价、加价率与内部印号', enabled: true },
+    { id: 'r5', title: '竞品照片上传自动输出工艺拆解卡', desc: '识别盒型结构、表面纹理与烫金区域，并支持一键套用至暗房画布', enabled: true }
+  ],
+
+  // Chat messages
+  messages: [
+    {
+      sender: 'user',
+      time: '11:28',
+      text: '我们需要定制一批「山岚茶集 · 云雾高山茶」双罐抽屉礼盒，尺寸 240×180×65mm，首单 1,000 套，想要森林绿特种纸配哑金线条和山峦击凸质感。'
+    },
+    {
+      sender: 'ai',
+      time: '11:28',
+      text: '已为您在右侧 D50 暗房加载「山岚茶集」实样渲染，默认匹配 350g 森林绿细纹特种纸 + 烫哑金 + 击凸压纹 + 覆哑膜。您可以在下方悬浮控制坞实时开关工艺，或直接切换 500 / 1,000 / 3,000 套阶梯印量。'
+    },
+    {
+      sender: 'ai',
+      time: '11:29',
+      text: '同时检测到降本机会：将盒高由 65mm 微调至 63mm，大度全开纸可由 4 拼升为 5 拼，1,000 套可直省 ¥2,480（单套降本 14.8%），可在右侧卡片一键采纳。'
+    }
+  ]
+};
+
+/* =========================================================
+   Pricing Calculation Engine (Consistent Across Client & Admin)
+   ========================================================= */
+function calcClientPricing(qty = state.qty, crafts = state.crafts, optimized = state.optimized) {
+  // Base box + paper + print unit price by quantity tier
+  const baseByQty = { 500: 15.40, 1000: 12.15, 3000: 8.85 };
+  let unit = baseByQty[qty] || 12.15;
+
+  Object.keys(CRAFT_CATALOG).forEach(k => {
+    if (crafts[k]) {
+      const qtyFactor = qty === 500 ? 1.15 : qty === 3000 ? 0.82 : 1.0;
+      unit += CRAFT_CATALOG[k].unitAdd * qtyFactor;
+    }
+  });
+
+  const rawUnit = unit;
+  // 5-up imposition optimization saves 14.8%
+  const optDiscount = 0.148;
+  const savingTotal = Math.round(rawUnit * qty * optDiscount / 10) * 10;
+  // Align classic showcase figure for 1000 sets default crafts to ¥2,480
+  const exactSaving = (qty === 1000 && crafts.foil && !crafts.uv && crafts.emboss && crafts.matte) ? 2480 : savingTotal;
+
+  if (optimized) {
+    unit = unit - (exactSaving / qty);
+  }
+
+  const lowUnit = +(unit * 0.92).toFixed(2);
+  const highUnit = +(unit * 1.08).toFixed(2);
+  const midUnit = +unit.toFixed(2);
+
+  return {
+    lowUnit,
+    highUnit,
+    midUnit,
+    lowTotal: Math.round(lowUnit * qty),
+    highTotal: Math.round(highUnit * qty),
+    savingTotal: exactSaving
+  };
+}
+
+function buildInternalCostsFromConfig() {
+  const qty = state.qty;
+  const imp = state.optimized ? 5 : 4;
+  const netSheets = Math.ceil(qty / imp);
+  const printWaste = 120;
+  const bindWaste = 65;
+  const grossSheets = netSheets + printWaste + bindWaste;
+
+  const paper = Math.round(grossSheets * 14.6);
+  const prepress = 720 + (state.crafts.foil ? 260 : 0) + (state.crafts.emboss ? 320 : 0);
+  const print = qty >= 3000 ? 2280 : qty >= 1000 ? 1480 : 1220;
+  let finishPerUnit = 0;
+  if (state.crafts.foil) finishPerUnit += 1.15;
+  if (state.crafts.uv) finishPerUnit += 0.72;
+  if (state.crafts.emboss) finishPerUnit += 0.85;
+  if (state.crafts.matte) finishPerUnit += 0.45;
+  const finish = Math.round(qty * finishPerUnit + 450);
+  const labor = Math.round(qty * 1.35 + 320);
+  const shipping = qty >= 3000 ? 780 : qty >= 1000 ? 420 : 280;
+
+  return {
+    imposition: imp,
+    netSheets,
+    grossSheets,
+    costs: { paper, prepress, print, finish, labor, shipping }
+  };
+}
+
+function getQuoteFinancials(q) {
+  const c = q.costs;
+  const internalTotal = c.paper + c.prepress + c.print + c.finish + c.labor + c.shipping;
+  const preTaxSell = internalTotal * (1 + q.markup / 100);
+  const tax = preTaxSell * 0.13;
+  const sellTotal = Math.round(preTaxSell + tax);
+  const unitPrice = +(sellTotal / q.qty).toFixed(2);
+  // Gross margin % = (preTaxSell - internalTotal) / preTaxSell
+  const marginPct = +(((preTaxSell - internalTotal) / preTaxSell) * 100).toFixed(1);
+  return { internalTotal, preTaxSell, tax, sellTotal, unitPrice, marginPct };
+}
+
+function fmtMoney(n) {
+  return '¥' + Number(n).toLocaleString('zh-CN');
+}
+
+/* =========================================================
+   Mode, Role & Navigation Switching
+   ========================================================= */
+function switchMode(mode) {
+  state.mode = mode;
+  document.getElementById('clientView').classList.toggle('active', mode === 'client');
+  document.getElementById('adminView').classList.toggle('active', mode === 'admin');
+  document.getElementById('modeClientBtn').classList.toggle('active', mode === 'client');
+  document.getElementById('modeAdminBtn').classList.toggle('active', mode === 'admin');
+
+  if (mode === 'admin' && state.role === 'client') {
+    setRole('admin', true);
+  }
+  if (mode === 'admin') {
+    renderAdminAll();
+  } else {
+    renderClientAll();
+  }
+}
+
+function setRole(role, silent = false) {
+  state.role = role;
+  document.querySelectorAll('.role-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.role === role);
+  });
+  const roleNames = { client: '客户', pricer: '报价员', sales: '营业员', admin: '管理员' };
+  document.getElementById('adminRoleLabel').textContent = roleNames[role];
+
+  if (!silent) {
+    if (role === 'client' && state.mode !== 'client') {
+      switchMode('client');
+    } else if (role !== 'client' && state.mode !== 'admin') {
+      switchMode('admin');
+      if (role === 'pricer' || role === 'sales') {
+        switchAdminMod('costing');
+      }
+    } else if (state.mode === 'admin') {
+      renderCostingDrawer();
+    }
+    showToast(`已切换模拟岗位为「${roleNames[role]}」`, 'gold');
+  }
+}
+
+function switchStage(tab) {
+  state.stageTab = tab;
+  document.querySelectorAll('.stage-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.stage === tab);
+  });
+  ['darkroom', 'dieline', 'quote', 'track'].forEach(id => {
+    document.getElementById('pane-' + id).classList.toggle('active', id === tab);
+  });
+  if (tab === 'quote') {
+    document.getElementById('pillQuote').classList.remove('has-badge');
+    renderClientQuote();
+  }
+  if (tab === 'track') {
+    document.getElementById('pillTrack').classList.remove('has-badge');
+    renderClientTrack();
+  }
+}
+
+function switchAdminMod(mod) {
+  state.adminMod = mod;
+  document.querySelectorAll('.admin-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.mod === mod);
+  });
+  ['insights', 'costing', 'production', 'crm', 'kb'].forEach(id => {
+    document.getElementById('mod-' + id).classList.toggle('active', id === mod);
+  });
+  renderAdminAll();
+}
+
+function updateNotif(text, style, targetMode, targetSub) {
+  state.notif = { text, style, targetMode, targetSub };
+  const pill = document.getElementById('notifPill');
+  pill.className = 'notif-pill ' + (style || '');
+  document.getElementById('notifText').textContent = text;
+}
+
+function handleNotifClick() {
+  const { targetMode, targetSub } = state.notif;
+  if (targetMode === 'admin') {
+    switchMode('admin');
+    if (targetSub) switchAdminMod(targetSub);
+  } else {
+    switchMode('client');
+    if (targetSub) switchStage(targetSub);
+  }
+}
+
+/* =========================================================
+   CLIENT INTERACTIONS: Crafts, Quantity, Imposition, Chat
+   ========================================================= */
+function toggleCraft(key) {
+  state.crafts[key] = !state.crafts[key];
+  renderDarkroomCrafts();
+  renderInspector();
+}
+
+function selectQty(qty) {
+  state.qty = qty;
+  renderDarkroomCrafts();
+  renderInspector();
+}
+
+function toggleOptimization() {
+  state.optimized = !state.optimized;
+  renderDarkroomCrafts();
+  renderInspector();
+  if (state.optimized) {
+    const p = calcClientPricing();
+    showToast(`已采纳 5 拼开度降本方案，预计节省 ${fmtMoney(p.savingTotal)}`, 'success');
+  } else {
+    showToast('已恢复标准 4 拼开度方案', 'gold');
+  }
+}
+
+function toggleDielineLayer(layer) {
+  state.dielineLayers[layer] = !state.dielineLayers[layer];
+  const map = { cut: 'dlCutLayer', crease: 'dlCreaseLayer', foil: 'dlFoilLayer' };
+  const el = document.getElementById(map[layer]);
+  if (el) el.style.opacity = state.dielineLayers[layer] ? '1' : '0.12';
+}
+
+function selectIntent(intent) {
+  state.intent = intent;
+  document.querySelectorAll('.intent-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.intent === intent);
+  });
+  if (intent === 'image') {
+    triggerCompetitorUpload();
+  } else if (intent === 'quote') {
+    const p = calcClientPricing();
+    pushMessage('ai', `当前「山岚茶集礼盒」${state.qty.toLocaleString()} 套 AI 参考单价为 ¥${p.lowUnit}–¥${p.highUnit}/套。如需锁价与排产，点击右侧「提交正式核价」即可由中华印刷报价员人工精算。`);
+  } else if (intent === 'consult') {
+    pushMessage('ai', '关于深色特种纸印刷建议：350g 森林绿特种纸纤维较深，不建议大面积满版光油，推荐「覆触感哑膜 + 烫哑金 + 局部击凸」，既保留纸张肌理又能让金线在 D50 灯光下更锐利。');
+  }
+}
+
+let uploadedRefOnce = false;
+function triggerCompetitorUpload() {
+  const now = getNowTime();
+  state.messages.push({
+    sender: 'user',
+    time: now,
+    text: '这是我拍的竞品样盒，帮我识别一下结构与表面工艺，看看中华印刷做同级质感大概什么价。',
+    image: '../assets/competitor-box-ref.jpg',
+    imageLabel: '竞品实拍样盒 · competitor-box-ref.jpg'
+  });
+  renderChat();
+
+  setTimeout(() => {
+    state.messages.push({
+      sender: 'ai',
+      time: getNowTime(),
+      text: '已完成竞品样盒 AI 视觉工艺拆解：识别为深色布纹特种纸硬盒，主标采用金属感铜/哑金烫印并带细微凹压层次。建议在暗房实样上同步开启「烫哑金 + 击凸压纹 + 局部UV」对标同级触感。',
+      tags: ['350g 细纹深色特种纸', '局部烫哑金 38×26mm', '多阶击凸压纹', '推荐连线覆哑膜'],
+      applyAction: true
+    });
+    uploadedRefOnce = true;
+    renderChat();
+    showToast('AI 已识别竞品样盒 4 项核心工艺，可一键套用', 'gold');
+  }, 260);
+}
+
+function applyDetectedCrafts() {
+  state.crafts = { foil: true, uv: true, emboss: true, matte: true };
+  renderDarkroomCrafts();
+  renderInspector();
+  switchStage('darkroom');
+  showToast('已将竞品识别工艺套用至 D50 暗房画布（含局部UV高光）', 'success');
+}
+
+function handleChatSubmit(e) {
+  e.preventDefault();
+  const input = document.getElementById('chatInput');
+  const val = input.value.trim();
+  if (!val) return;
+  input.value = '';
+  pushMessage('user', val);
+
+  setTimeout(() => {
+    let reply = '';
+    if (val.includes('3000') || val.includes('三千')) {
+      selectQty(3000);
+      const p = calcClientPricing();
+      reply = `已为您将印量切换至 3,000 套，AI 参考单价大幅降至 ¥${p.lowUnit}–¥${p.highUnit}/套，平摊制版与烫金版费后性价比最高。`;
+    } else if (val.includes('500') || val.includes('五百')) {
+      selectQty(500);
+      const p = calcClientPricing();
+      reply = `已切换至 500 套起订档，参考单价 ¥${p.lowUnit}–¥${p.highUnit}/套，适合首发试销或 VIP 限量伴手礼。`;
+    } else if (val.toLowerCase().includes('uv')) {
+      state.crafts.uv = true;
+      renderDarkroomCrafts();
+      renderInspector();
+      reply = '已在暗房实样为您开启「局部UV」高光工艺，您可以看到盒面山峦线纹的反光质感增强，单套参考价微增 ¥0.95。';
+    } else if (val.includes('省') || val.includes('降本') || val.includes('拼版') || val.includes('便宜')) {
+      if (!state.optimized) toggleOptimization();
+      reply = '已为您启用 AI 5 拼开度降本优化，盒高微调 2mm 后纸张利用率从 74.2% 提升至 91.4%，整单直省 14.8%。';
+    } else if (val.includes('交期') || val.includes('几天')) {
+      reply = '标准排产周期为 9–11 个工作日（含 2 天印前打样确认）。确认下单后可在「生产进度」实时追踪海德堡机台与烫金工序。';
+    } else {
+      const p = calcClientPricing();
+      reply = `收到您的需求。按当前规格（${state.qty.toLocaleString()} 套，${state.optimized ? '5拼优化' : '4拼标准'}），AI 估算区间为 ${fmtMoney(p.lowTotal)}–${fmtMoney(p.highTotal)}。您可以点击右侧「提交正式核价」获取报价员精算正式单。`;
+    }
+    pushMessage('ai', reply);
+  }, 240);
+}
+
+function pushMessage(sender, text) {
+  state.messages.push({ sender, time: getNowTime(), text });
+  renderChat();
+}
+
+function getNowTime() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+/* =========================================================
+   CROSS-PORTAL FLOW 1: Client Submits Formal Inquiry -> Admin
+   ========================================================= */
+function submitFormalInquiry() {
+  const activeCrafts = Object.keys(CRAFT_CATALOG)
+    .filter(k => state.crafts[k])
+    .map(k => CRAFT_CATALOG[k].name)
+    .join(' + ') || '基础四色印刷';
+
+  const internal = buildInternalCostsFromConfig();
+  const h = state.optimized ? 63 : 65;
+  const quoteId = 'QT-2026-0891';
+
+  const newQuote = {
+    id: quoteId,
+    product: '山岚茶集 · 云雾高山茶礼盒',
+    client: '山岚茶集科技有限公司',
+    category: 'box',
+    qty: state.qty,
+    unit: '套',
+    spec: `240×180×${h}mm · 350g 森林绿特种纸 · ${activeCrafts}`,
+    imposition: internal.imposition,
+    netSheets: internal.netSheets,
+    grossSheets: internal.grossSheets,
+    costs: internal.costs,
+    markup: 18,
+    status: 'pricing',
+    benchmarkDiff: state.optimized ? '-6.4%' : '-1.9%',
+    isNew: true,
+    createdAt: '刚刚 ' + getNowTime()
+  };
+
+  // Replace if already submitted in this session, else prepend
+  const idx = state.quotes.findIndex(q => q.id === quoteId);
+  if (idx >= 0) {
+    state.quotes[idx] = newQuote;
+  } else {
+    state.quotes.unshift(newQuote);
+  }
+
+  state.clientQuoteId = quoteId;
+  state.selectedQuoteId = quoteId;
+  state.quoteFilter = 'all';
+
+  // Update KPI & badges
+  document.getElementById('pillQuote').classList.add('has-badge');
+  updateNotif(`新询价 ${quoteId} 待报价员核价`, 'has-alert', 'admin', 'costing');
+
+  pushMessage('ai', `已成功生成正式询价单 ${quoteId}（${state.qty.toLocaleString()} 套 · ${internal.imposition} 拼方案），已同步推送至中华印刷「管理后台 · 智能核价台账」。`);
+
+  switchStage('quote');
+  renderAdminBadges();
+  showToast(`询价单 ${quoteId} 已直达管理后台，可切换后台体验 AI 核价审批`, 'vermilion');
+}
+
+/* =========================================================
+   CROSS-PORTAL FLOW 2: Admin Pricer & Sales Approve -> Client
+   ========================================================= */
+function selectAdminQuote(id) {
+  state.selectedQuoteId = id;
+  renderCostingTable();
+  renderCostingDrawer();
+}
+
+function setQuoteFilter(f) {
+  state.quoteFilter = f;
+  renderCostingTable();
+}
+
+function confirmPricerCost(id) {
+  const q = state.quotes.find(item => item.id === id);
+  if (!q) return;
+  q.status = 'sales';
+  q.isNew = false;
+  if (state.role === 'pricer') {
+    setRole('sales', true);
+  }
+  renderAdminAll();
+  if (id === state.clientQuoteId) {
+    renderClientQuote();
+    updateNotif(`${id} 成本已核 · 待营业员发布`, 'has-gold', 'admin', 'costing');
+  }
+  showToast(`${id} 成本核算已确认，已流转至营业员加价审批`, 'gold');
+}
+
+function updateQuoteMarkup(id, val) {
+  const q = state.quotes.find(item => item.id === id);
+  if (!q) return;
+  q.markup = Number(val);
+  renderCostingTable();
+  renderCostingDrawer();
+}
+
+function publishOfficialQuote(id) {
+  const q = state.quotes.find(item => item.id === id);
+  if (!q) return;
+  const fin = getQuoteFinancials(q);
+  const marginRule = state.aiRules.find(r => r.id === 'r2')?.enabled;
+  if (marginRule && fin.marginPct < 15) {
+    showToast(`毛利率 ${fin.marginPct}% 低于 15% 红线，建议调高加价率后再发布（演示允许继续）`, 'vermilion');
+  }
+
+  q.status = 'published';
+  q.isNew = false;
+  renderAdminAll();
+
+  if (id === state.clientQuoteId) {
+    document.getElementById('pillQuote').classList.add('has-badge');
+    updateNotif(`正式报价 ${id} 已发布 · 点击去客户端确认`, 'has-gold', 'client', 'quote');
+  }
+  showToast(`正式报价单 ${id}（含税 ${fmtMoney(fin.sellTotal)}）已发布至客户端`, 'success');
+}
+
+/* =========================================================
+   CROSS-PORTAL FLOW 3: Client Accepts Quote -> Production Order
+   ========================================================= */
+function acceptClientQuote(id) {
+  const q = state.quotes.find(item => item.id === id);
+  if (!q) return;
+  q.status = 'accepted';
+
+  const orderId = 'PO-2026-0415';
+  const exists = state.orders.find(o => o.id === orderId);
+  if (!exists) {
+    state.orders.unshift({
+      id: orderId,
+      product: q.product,
+      client: q.client,
+      qtyText: `${q.qty.toLocaleString()} ${q.unit}`,
+      spec: q.spec,
+      machine: '海德堡 CD102 五色+连线上光',
+      stageIndex: 0,
+      img: '../assets/tea-box-hero.jpg',
+      due: '12月26日',
+      trackingNo: '',
+      highlight: true,
+      logs: [
+        `${getNowTime()} · 客户已在线签收正式报价单 ${q.id}，系统自动排入印前打样队列`
+      ]
+    });
+  }
+
+  state.selectedTrackOrderId = orderId;
+  document.getElementById('pillTrack').classList.add('has-badge');
+  updateNotif(`新工单 ${orderId} 已排产 · 前往后台推进工序`, 'has-alert', 'admin', 'production');
+
+  renderAdminBadges();
+  renderClientQuote();
+  switchStage('track');
+  pushMessage('ai', `恭喜！您已在线确认下单，生产工单 ${orderId} 已启动印前打样。管理后台每次推进工序，此处进度条均会实时同步。`);
+  showToast(`已生成生产工单 ${orderId}，可在管理后台「生产全链路」推进工序`, 'success');
+}
+
+/* =========================================================
+   CROSS-PORTAL FLOW 4: Admin Advances Production -> Client Sync
+   ========================================================= */
+function advanceOrderStage(orderId) {
+  const order = state.orders.find(o => o.id === orderId);
+  if (!order || order.stageIndex >= STAGES.length - 1) return;
+
+  order.stageIndex += 1;
+  const stageName = STAGES[order.stageIndex];
+  const noteMap = [
+    '印前数码打样 D50 标准光源审校通过',
+    'CTP 激光制版出版完成，网点检验合格',
+    '海德堡 CD102 上机开印，首件色差 ΔE=0.92',
+    '全自动烫哑金与击凸压纹后道加工完成',
+    '质检班组全检抽测合格，完成防潮礼箱封装',
+    '已交付顺丰重货专车揽收，运单号 SF1682094510'
+  ];
+  if (order.stageIndex === 5) {
+    order.trackingNo = 'SF1682094510';
+  }
+  order.logs.push(`${getNowTime()} · 进入「${stageName}」— ${noteMap[order.stageIndex]}`);
+
+  state.selectedTrackOrderId = orderId;
+  document.getElementById('pillTrack').classList.add('has-badge');
+  updateNotif(`${order.product.split('·')[0].trim()} 已推进至「${stageName}」`, 'has-gold', 'client', 'track');
+
+  renderKanban();
+  renderClientTrack();
+  showToast(`${orderId} 已推进至「${stageName}」，客户端进度条已同步更新`, 'success');
+}
+
+/* =========================================================
+   RENDERING FUNCTIONS: CLIENT VIEW
+   ========================================================= */
+function renderChat() {
+  const wrap = document.getElementById('chatStream');
+  wrap.innerHTML = state.messages.map(m => {
+    const imgHtml = m.image ? `
+      <div class="ref-img-card">
+        <img src="${m.image}" alt="竞品参考盒" />
+        <div class="ref-img-caption">
+          <span>${m.imageLabel}</span>
+          <span style="color:var(--gold-bright);">已识图</span>
+        </div>
+      </div>` : '';
+
+    const tagsHtml = m.tags ? `
+      <div class="detect-grid">
+        ${m.tags.map(t => `<span class="detect-tag">${t}</span>`).join('')}
+      </div>` : '';
+
+    const applyHtml = m.applyAction ? `
+      <button class="detect-apply-btn" onclick="applyDetectedCrafts()">
+        一键套用识别工艺至暗房画布
+      </button>` : '';
+
+    return `
+      <div class="msg ${m.sender}">
+        <div class="msg-meta">
+          <span>${m.sender === 'user' ? '山岚茶集 · 品牌采购' : 'PrintAI 印艺总监'}</span>
+          <span class="mono">${m.time}</span>
+        </div>
+        <div class="msg-bubble">
+          <div>${m.text}</div>
+          ${imgHtml}
+          ${tagsHtml}
+          ${applyHtml}
+        </div>
+      </div>`;
+  }).join('');
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function renderDarkroomCrafts() {
+  const frame = document.getElementById('heroFrame');
+  frame.classList.toggle('craft-foil', state.crafts.foil);
+  frame.classList.toggle('craft-uv', state.crafts.uv);
+  frame.classList.toggle('craft-emboss', state.crafts.emboss);
+  frame.classList.toggle('craft-matte', state.crafts.matte);
+
+  // Floating craft callouts inside darkroom stage
+  const callouts = [];
+  if (state.crafts.foil) callouts.push('<span class="frame-chip gold">烫哑金光效开启</span>');
+  if (state.crafts.uv) callouts.push('<span class="frame-chip">局部UV 高光激活</span>');
+  if (state.crafts.emboss) callouts.push('<span class="frame-chip">多阶击凸压纹</span>');
+  if (state.crafts.matte) callouts.push('<span class="frame-chip">触感哑膜漫反射</span>');
+  else callouts.push('<span class="frame-chip">原纸亮面对比</span>');
+  document.getElementById('frameCallouts').innerHTML = callouts.join('');
+
+  // Dock craft buttons
+  document.querySelectorAll('#craftToggles .craft-btn').forEach(btn => {
+    btn.classList.toggle('active', !!state.crafts[btn.dataset.craft]);
+  });
+
+  // Dock qty tier buttons & live per-unit prices
+  [500, 1000, 3000].forEach(q => {
+    const p = calcClientPricing(q, state.crafts, state.optimized);
+    const el = document.getElementById('tierPrice' + q);
+    if (el) el.textContent = `¥${p.midUnit.toFixed(2)}/套`;
+  });
+  document.querySelectorAll('#qtyTiers .tier-btn').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.qty) === state.qty);
+  });
+
+  // Update 2D dieline labels too
+  const h = state.optimized ? 63 : 65;
+  document.getElementById('dlBoxSize').textContent = `240 × 180 × ${h} mm`;
+  document.getElementById('dlHeightDim').textContent = `${h} mm`;
+  document.getElementById('dlHeightDim2').textContent = `${h} mm`;
+  document.getElementById('dielineImpositionTag').textContent = state.optimized ? '当前拼版：5 拼（已降本）' : '当前拼版：4 拼';
+  document.getElementById('dlUtilVal').textContent = state.optimized ? '91.4% (5 拼优化)' : '74.2% (4 拼)';
+}
+
+function renderInspector() {
+  const p = calcClientPricing();
+  const h = state.optimized ? 63 : 65;
+  const activeCraftNames = Object.keys(CRAFT_CATALOG)
+    .filter(k => state.crafts[k])
+    .map(k => CRAFT_CATALOG[k].name);
+
+  document.getElementById('inspDims').textContent = `240×180×${h} mm`;
+  document.getElementById('inspCrafts').textContent = activeCraftNames.length ? activeCraftNames.join('、') : '无特殊后道';
+  document.getElementById('inspQty').textContent = `${state.qty.toLocaleString()} 套`;
+  document.getElementById('inspImpositionBadge').textContent = state.optimized ? '5 拼 · 已优化' : '4 拼开度';
+  document.getElementById('inspImpositionBadge').style.color = state.optimized ? '#6EE7A0' : 'var(--gold-bright)';
+
+  document.getElementById('inspUnitRange').innerHTML = `¥${p.lowUnit.toFixed(2)}–¥${p.highUnit.toFixed(2)}<span class="price-range-unit">/套</span>`;
+  document.getElementById('inspTotalRange').textContent = `${fmtMoney(p.lowTotal)}–${fmtMoney(p.highTotal)}`;
+  document.getElementById('inspLeadTime').textContent = state.qty >= 3000 ? '11–13 个工作日' : '9–11 个工作日';
+
+  // Saver Card & Mini Imposition SVG
+  const saverCard = document.getElementById('saverCard');
+  saverCard.classList.toggle('adopted', state.optimized);
+  document.getElementById('saverBadge').textContent = state.optimized ? '已生效 · 5 拼' : '省 14.8%';
+  document.getElementById('saverBtn').textContent = state.optimized
+    ? `已采纳 5 拼降本（已省 ${fmtMoney(p.savingTotal)}）`
+    : `采纳降本 · 省 ${fmtMoney(p.savingTotal)}`;
+
+  const miniSvg = state.optimized
+    ? `<svg viewBox="0 0 240 62" width="100%" height="58">
+        <rect x="2" y="2" width="236" height="58" rx="4" fill="#18161E" stroke="rgba(23,201,100,0.45)" stroke-width="1"/>
+        <rect x="8" y="8" width="42" height="46" rx="2" fill="rgba(23,201,100,0.22)" stroke="#17C964" stroke-width="1"/>
+        <rect x="54" y="8" width="42" height="46" rx="2" fill="rgba(23,201,100,0.22)" stroke="#17C964" stroke-width="1"/>
+        <rect x="100" y="8" width="42" height="46" rx="2" fill="rgba(23,201,100,0.22)" stroke="#17C964" stroke-width="1"/>
+        <rect x="146" y="8" width="42" height="46" rx="2" fill="rgba(23,201,100,0.22)" stroke="#17C964" stroke-width="1"/>
+        <rect x="192" y="8" width="40" height="46" rx="2" fill="rgba(23,201,100,0.22)" stroke="#17C964" stroke-width="1"/>
+        <rect x="28" y="20" width="184" height="22" rx="11" fill="rgba(12,11,14,0.88)" stroke="rgba(23,201,100,0.4)" stroke-width="1"/>
+        <text x="120" y="35" text-anchor="middle" fill="#D1FAE5" font-size="11.5" font-family="monospace">5 拼紧排 · 纸张利用率 91.4%</text>
+      </svg>`
+    : `<svg viewBox="0 0 240 62" width="100%" height="58">
+        <rect x="2" y="2" width="236" height="58" rx="4" fill="#18161E" stroke="rgba(212,168,83,0.35)" stroke-width="1"/>
+        <rect x="8" y="8" width="43" height="46" rx="2" fill="rgba(212,168,83,0.18)" stroke="#D4A853" stroke-width="1"/>
+        <rect x="55" y="8" width="43" height="46" rx="2" fill="rgba(212,168,83,0.18)" stroke="#D4A853" stroke-width="1"/>
+        <rect x="102" y="8" width="43" height="46" rx="2" fill="rgba(212,168,83,0.18)" stroke="#D4A853" stroke-width="1"/>
+        <rect x="149" y="8" width="43" height="46" rx="2" fill="rgba(212,168,83,0.18)" stroke="#D4A853" stroke-width="1"/>
+        <rect x="196" y="8" width="36" height="46" rx="2" fill="rgba(225,29,72,0.18)" stroke="#E11D48" stroke-dasharray="3 2" stroke-width="1"/>
+        <text x="214" y="35" text-anchor="middle" fill="#FDA4AF" font-size="11.5">余料</text>
+        <rect x="24" y="20" width="152" height="22" rx="11" fill="rgba(12,11,14,0.88)" stroke="rgba(212,168,83,0.45)" stroke-width="1"/>
+        <text x="100" y="35" text-anchor="middle" fill="#FBE9C0" font-size="11.5" font-family="monospace">4 拼 · 利用率 74.2%</text>
+      </svg>`;
+  document.getElementById('miniImpositionWrap').innerHTML = miniSvg;
+}
+
+function renderClientQuote() {
+  const container = document.getElementById('clientQuoteContainer');
+  const q = state.clientQuoteId ? state.quotes.find(i => i.id === state.clientQuoteId) : null;
+
+  if (!q) {
+    const sample = state.quotes.find(i => i.id === 'QT-2026-0889');
+    const sFin = getQuoteFinancials(sample);
+    container.innerHTML = `
+      <div class="quote-paper">
+        <div class="quote-header-row">
+          <div>
+            <div style="font-size:18px; font-weight:600;">尚未提交本次「山岚茶集礼盒」正式核价</div>
+            <div style="color:var(--text-secondary); margin-top:4px;">请在暗房选定工艺与印量后，点击右侧「提交正式核价」，中华印刷报价员核准后将在此生成具法律效力的正式报价单。</div>
+          </div>
+          <button class="btn-primary" onclick="submitFormalInquiry()">立即提交正式核价</button>
+        </div>
+        <div style="font-size:13px; color:var(--text-muted);">历史已生效正式报价单示例（严格隐藏内部成本）</div>
+        <div class="quote-spec-grid">
+          <div class="quote-spec-cell"><div class="quote-spec-k">报价单号</div><div class="quote-spec-v mono">${sample.id}</div></div>
+          <div class="quote-spec-cell"><div class="quote-spec-k">印品项目</div><div class="quote-spec-v">${sample.product}</div></div>
+          <div class="quote-spec-cell"><div class="quote-spec-k">含税正式总价</div><div class="quote-spec-v mono" style="color:var(--gold-bright);">${fmtMoney(sFin.sellTotal)}</div></div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const fin = getQuoteFinancials(q);
+  const stepState = {
+    pricing:   [1, 2, 0, 0],
+    sales:     [1, 1, 2, 0],
+    published: [1, 1, 1, 2],
+    accepted:  [1, 1, 1, 1]
+  }[q.status] || [1, 2, 0, 0];
+
+  const stepClass = s => s === 1 ? 'done' : s === 2 ? 'current' : '';
+  const isPublished = q.status === 'published' || q.status === 'accepted';
+
+  container.innerHTML = `
+    <div class="quote-paper">
+      <div class="quote-header-row">
+        <div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="serif" style="font-size:22px; font-weight:700;">中华印刷 · 正式报价单</span>
+            ${renderStatusChip(q.status)}
+          </div>
+          <div style="margin-top:6px; font-size:13px; color:var(--text-secondary);">
+            报价单号 <span class="mono" style="color:var(--text-primary);">${q.id}</span> · 客户：${q.client}
+          </div>
+        </div>
+        <div class="quote-total-box">
+          <div style="font-size:12px; color:var(--text-muted);">${isPublished ? '含税正式总价（13% 增值税）' : '报价员精算中'}</div>
+          <div class="quote-total-num tnum">${isPublished ? fmtMoney(fin.sellTotal) : '核价中'}</div>
+          ${isPublished ? `<div class="mono" style="font-size:13px; color:var(--text-secondary); margin-top:2px;">折合单价 ¥${fin.unitPrice.toFixed(2)} / ${q.unit}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="flow-stepper">
+        <div class="flow-step ${stepClass(stepState[0])}">客户提交询价</div>
+        <div class="flow-step ${stepClass(stepState[1])}">报价员核成本</div>
+        <div class="flow-step ${stepClass(stepState[2])}">营业员审批发布</div>
+        <div class="flow-step ${stepClass(stepState[3])}">客户确认下单</div>
+      </div>
+
+      <div class="quote-spec-grid">
+        <div class="quote-spec-cell"><div class="quote-spec-k">印品名称</div><div class="quote-spec-v">${q.product}</div></div>
+        <div class="quote-spec-cell"><div class="quote-spec-k">订购数量</div><div class="quote-spec-v mono">${q.qty.toLocaleString()} ${q.unit}</div></div>
+        <div class="quote-spec-cell"><div class="quote-spec-k">拼版方案</div><div class="quote-spec-v">${q.imposition} 拼开度</div></div>
+        <div class="quote-spec-cell" style="grid-column: span 2;"><div class="quote-spec-k">规格与工艺明细</div><div class="quote-spec-v">${q.spec}</div></div>
+        <div class="quote-spec-cell"><div class="quote-spec-k">承诺交期 / 有效期</div><div class="quote-spec-v">9 个工作日 · 15 天有效</div></div>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:6px; border-top:1px solid var(--border-subtle);">
+        <div style="font-size:12px; color:var(--text-muted);">
+          本报价单已含制版、专色打样、防潮包装与同城专车配送，严格遵循对客透明报价规范。
+        </div>
+        <div style="display:flex; gap:10px;">
+          ${!isPublished ? `
+            <button class="btn-gold" onclick="switchMode('admin'); switchAdminMod('costing'); selectAdminQuote('${q.id}');">
+              前往管理后台处理此单
+            </button>` : ''}
+          ${q.status === 'published' ? `
+            <button class="btn-secondary" onclick="switchStage('darkroom')">返回改量或改工艺</button>
+            <button class="btn-success" onclick="acceptClientQuote('${q.id}')">确认下单并排产</button>` : ''}
+          ${q.status === 'accepted' ? `
+            <button class="btn-primary" onclick="switchStage('track')">查看实时生产进度</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderClientTrack() {
+  const container = document.getElementById('clientTrackContainer');
+  const order = state.orders.find(o => o.id === state.selectedTrackOrderId) || state.orders[0];
+
+  const tabsHtml = state.orders.map(o => `
+    <button class="order-tab ${o.id === order.id ? 'active' : ''}" onclick="state.selectedTrackOrderId='${o.id}'; renderClientTrack();">
+      ${o.id} · ${o.product.split('·')[0].trim()}
+    </button>`).join('');
+
+  const nodesHtml = STAGES.map((st, idx) => {
+    const cls = idx < order.stageIndex ? 'done' : idx === order.stageIndex ? 'current' : '';
+    const stateText = idx < order.stageIndex ? '已完成' : idx === order.stageIndex ? '当前工序' : '待排程';
+    const iconSvg = idx < order.stageIndex
+      ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>`
+      : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/></svg>`;
+    return `
+      <div class="stage-node ${cls}">
+        <div class="stage-node-icon">${iconSvg}</div>
+        <div class="stage-node-name">${st}</div>
+        <div class="stage-node-state">${stateText}</div>
+      </div>`;
+  }).join('');
+
+  const logsHtml = order.logs.slice().reverse().map(l => `
+    <div style="padding:8px 12px; border-radius:10px; background:var(--bg-well); border:1px solid var(--border-subtle); font-size:13px; color:var(--text-secondary);">
+      ${l}
+    </div>`).join('');
+
+  container.innerHTML = `
+    <div class="order-selector-strip">${tabsHtml}</div>
+    <div class="tracker-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:14px;">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <img src="${order.img}" alt="${order.product}" style="width:74px; height:56px; border-radius:10px; object-fit:cover; border:1px solid var(--border-default);" />
+          <div>
+            <div class="serif" style="font-size:20px; font-weight:700;">${order.product}</div>
+            <div style="font-size:13px; color:var(--text-secondary); margin-top:2px;">
+              工单 <span class="mono">${order.id}</span> · ${order.qtyText} · 预计交付 <span class="mono" style="color:var(--gold-bright);">${order.due}</span>
+            </div>
+          </div>
+        </div>
+        <button class="btn-secondary" onclick="switchMode('admin'); switchAdminMod('production');">
+          去管理后台推进工序
+        </button>
+      </div>
+
+      <div class="stage-track-grid">${nodesHtml}</div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="quote-spec-cell">
+          <div class="quote-spec-k">当前承印机台与车间状态</div>
+          <div class="quote-spec-v">${order.machine} · ${STAGES[order.stageIndex]}</div>
+        </div>
+        <div class="quote-spec-cell">
+          <div class="quote-spec-k">物流单号与签收状态</div>
+          <div class="quote-spec-v mono">${order.trackingNo ? '顺丰重货 ' + order.trackingNo : '质检封装完成后自动回传运单'}</div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:13px; font-weight:600; color:var(--text-secondary); margin-bottom:8px;">实时车间与物流轨迹</div>
+        <div style="display:flex; flex-direction:column; gap:7px;">${logsHtml}</div>
+      </div>
+    </div>`;
+}
+
+function renderClientAll() {
+  renderChat();
+  renderDarkroomCrafts();
+  renderInspector();
+  if (state.stageTab === 'quote') renderClientQuote();
+  if (state.stageTab === 'track') renderClientTrack();
+}
+
+/* =========================================================
+   RENDERING FUNCTIONS: ADMIN VIEW
+   ========================================================= */
+function renderStatusChip(status) {
+  const map = {
+    pricing:   ['待核价', 'chip-pricing'],
+    sales:     ['待营业确认', 'chip-sales'],
+    published: ['已发布', 'chip-published'],
+    accepted:  ['已转单', 'chip-accepted']
+  };
+  const [label, cls] = map[status] || ['处理中', 'chip-pricing'];
+  return `<span class="chip ${cls}">${label}</span>`;
+}
+
+function renderAdminBadges() {
+  const pending = state.quotes.filter(q => q.status === 'pricing' || q.status === 'sales').length;
+  document.getElementById('pendingQuoteCount').textContent = pending;
+  document.getElementById('kpiPendingTotal').textContent = `${pending} 单`;
+  document.getElementById('activeOrderCount').textContent = state.orders.length;
+  const baseInq = 28 + (state.clientQuoteId ? 1 : 0);
+  document.getElementById('kpiTodayInquiries').textContent = `${baseInq} 单`;
+}
+
+function renderCostingTable() {
+  const counts = {
+    all: state.quotes.length,
+    pricing: state.quotes.filter(q => q.status === 'pricing').length,
+    sales: state.quotes.filter(q => q.status === 'sales').length,
+    published: state.quotes.filter(q => q.status === 'published').length,
+    accepted: state.quotes.filter(q => q.status === 'accepted').length
+  };
+  const labels = [
+    ['all', '全部单据'],
+    ['pricing', '待核价'],
+    ['sales', '待营业确认'],
+    ['published', '已发布'],
+    ['accepted', '已转单']
+  ];
+  document.getElementById('quoteFilterStrip').innerHTML = labels.map(([k, txt]) => `
+    <button class="filter-chip ${state.quoteFilter === k ? 'active' : ''}" onclick="setQuoteFilter('${k}')">
+      ${txt} <span class="mono" style="opacity:0.75; margin-left:4px;">${counts[k]}</span>
+    </button>`).join('');
+
+  const list = state.quoteFilter === 'all'
+    ? state.quotes
+    : state.quotes.filter(q => q.status === state.quoteFilter);
+
+  document.getElementById('quoteTableBody').innerHTML = list.map(q => {
+    const fin = getQuoteFinancials(q);
+    return `
+      <tr class="${q.id === state.selectedQuoteId ? 'selected' : ''}" onclick="selectAdminQuote('${q.id}')">
+        <td>
+          <div style="font-weight:600; color:var(--text-primary);">
+            ${q.product}
+            ${q.isNew ? '<span class="chip chip-new">新单</span>' : ''}
+          </div>
+          <div class="mono" style="font-size:12px; color:var(--text-muted); margin-top:2px;">${q.id} · ${q.createdAt}</div>
+        </td>
+        <td style="font-size:13px; color:var(--text-secondary);">${q.client.replace('科技有限公司','').replace('文化发展有限公司','')}</td>
+        <td class="mono" style="font-size:13px;">${q.qty.toLocaleString()} ${q.unit}<div style="font-size:12px; color:var(--gold-bright);">${q.imposition} 拼</div></td>
+        <td class="mono" style="font-size:13px; color:var(--text-secondary);">${fmtMoney(fin.internalTotal)}</td>
+        <td class="mono" style="font-size:14px; font-weight:600; color:var(--text-primary);">${fmtMoney(fin.sellTotal)}</td>
+        <td>${renderStatusChip(q.status)}</td>
+      </tr>`;
+  }).join('');
+}
+
+function renderCostingDrawer() {
+  const drawer = document.getElementById('costingDrawer');
+  const q = state.quotes.find(i => i.id === state.selectedQuoteId) || state.quotes[0];
+  if (!q) return;
+
+  const fin = getQuoteFinancials(q);
+  const marginRuleOn = state.aiRules.find(r => r.id === 'r2')?.enabled;
+  const lowMargin = fin.marginPct < 15;
+
+  const actionArea = q.status === 'pricing'
+    ? `<button class="btn-gold" style="width:100%;" onclick="confirmPricerCost('${q.id}')">
+         报价员确认成本并提交营业审批
+       </button>`
+    : q.status === 'sales'
+    ? `<div class="markup-panel">
+         <div style="display:flex; justify-content:space-between; align-items:center;">
+           <span style="font-size:13px; font-weight:600;">营业员加价率调节</span>
+           <span class="mono" style="font-size:16px; font-weight:700; color:var(--gold-bright);">${q.markup}%</span>
+         </div>
+         <input class="range-slider" type="range" min="8" max="35" step="1" value="${q.markup}" oninput="updateQuoteMarkup('${q.id}', this.value)" />
+         <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);">
+           <span>含税对客总价：<strong class="mono" style="color:var(--text-primary);">${fmtMoney(fin.sellTotal)}</strong></span>
+           <span>单价：<strong class="mono" style="color:var(--gold-bright);">¥${fin.unitPrice}/${q.unit}</strong></span>
+         </div>
+         <button class="btn-primary" style="width:100%;" onclick="publishOfficialQuote('${q.id}')">
+           发布正式报价
+         </button>
+       </div>`
+    : q.status === 'published'
+    ? `<div style="display:flex; flex-direction:column; gap:8px;">
+         <div class="margin-alert healthy">正式报价已生效（含税 ${fmtMoney(fin.sellTotal)}），等待客户在线签收确认。</div>
+         ${q.id === state.clientQuoteId ? `<button class="btn-secondary" onclick="switchMode('client'); switchStage('quote');">切回客户端查看正式报价单</button>` : ''}
+       </div>`
+    : `<div class="margin-alert healthy">客户已签收下单并转入生产全链路看板。</div>`;
+
+  drawer.innerHTML = `
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+      <div>
+        <div style="font-size:15px; font-weight:600;">${q.product}</div>
+        <div class="mono" style="font-size:12px; color:var(--text-muted); margin-top:2px;">${q.id} · 内部核算抽屉（客户端不可见）</div>
+      </div>
+      ${renderStatusChip(q.status)}
+    </div>
+
+    <div style="font-size:13px; color:var(--text-secondary); line-height:1.5;">
+      ${q.spec}
+    </div>
+
+    <div class="cost-table">
+      <div style="font-size:12px; color:var(--gold-bright); margin-bottom:4px;" class="mono">
+        拼版核算：${q.imposition} 拼 · 正数 ${q.netSheets.toLocaleString()} 张 · 含申放 ${q.grossSheets.toLocaleString()} 大张
+      </div>
+      <div class="cost-row"><span style="color:var(--text-muted);">纸张材料费</span><span class="mono">${fmtMoney(q.costs.paper)}</span></div>
+      <div class="cost-row"><span style="color:var(--text-muted);">印前打样与刀版/烫金版</span><span class="mono">${fmtMoney(q.costs.prepress)}</span></div>
+      <div class="cost-row"><span style="color:var(--text-muted);">平张胶印 / 柔版印工</span><span class="mono">${fmtMoney(q.costs.print)}</span></div>
+      <div class="cost-row"><span style="color:var(--text-muted);">后道工艺（烫金/击凸/覆膜）</span><span class="mono">${fmtMoney(q.costs.finish)}</span></div>
+      <div class="cost-row"><span style="color:var(--text-muted);">手工糊盒与质检包装</span><span class="mono">${fmtMoney(q.costs.labor)}</span></div>
+      <div class="cost-row"><span style="color:var(--text-muted);">同城专车物流</span><span class="mono">${fmtMoney(q.costs.shipping)}</span></div>
+      <div class="cost-row total">
+        <span>内部合计成本</span>
+        <span class="mono" style="color:var(--text-primary);">${fmtMoney(fin.internalTotal)}</span>
+      </div>
+    </div>
+
+    <div class="benchmark-box">
+      AI 历史相似单基准对比：近 90 天同盒型均价对比偏差 <strong class="mono">${q.benchmarkDiff}</strong>，成本结构合理。
+    </div>
+
+    <div class="margin-alert ${lowMargin && marginRuleOn ? 'low' : 'healthy'}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
+        ${lowMargin && marginRuleOn
+          ? '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>'
+          : '<polyline points="20 6 9 17 4 12"/>'}
+      </svg>
+      <span>
+        ${lowMargin && marginRuleOn
+          ? `毛利率预警：当前毛利 ${fin.marginPct}% 低于 15% 红线，建议上调加价率至 18% 以上`
+          : `毛利健康：当前加价 ${q.markup}% · 预估毛利率 ${fin.marginPct}% · 对客含税 ${fmtMoney(fin.sellTotal)}`}
+      </span>
+    </div>
+
+    ${actionArea}
+  `;
+}
+
+function renderKanban() {
+  const board = document.getElementById('kanbanBoard');
+  board.innerHTML = STAGES.map((stageName, idx) => {
+    const colOrders = state.orders.filter(o => o.stageIndex === idx);
+    const cardsHtml = colOrders.length
+      ? colOrders.map(o => `
+        <div class="order-card ${o.highlight ? 'highlight' : ''}">
+          <img class="order-thumb" src="${o.img}" alt="${o.product}" />
+          <div class="order-card-body">
+            <div class="order-title">${o.product}</div>
+            <div class="order-meta mono">${o.id} · ${o.qtyText}</div>
+            <div class="order-meta">${o.machine}</div>
+            <div class="order-meta">交期：<span class="mono" style="color:var(--gold-bright);">${o.due}</span></div>
+            ${idx < STAGES.length - 1
+              ? `<button class="advance-btn" onclick="advanceOrderStage('${o.id}')">推进下一工序</button>`
+              : `<div class="done-pill">已发货签收中</div>`}
+          </div>
+        </div>`).join('')
+      : `<div style="padding:18px 8px; text-align:center; font-size:12px; color:var(--text-muted); border:1px dashed var(--border-subtle); border-radius:12px;">暂无工单</div>`;
+
+    return `
+      <div class="kanban-col">
+        <div class="kanban-col-head">
+          <span>${stageName}</span>
+          <span class="mono" style="color:var(--text-muted);">${colOrders.length}</span>
+        </div>
+        ${cardsHtml}
+      </div>`;
+  }).join('');
+}
+
+function renderCRM() {
+  document.getElementById('crmGrid').innerHTML = state.customers.map(c => {
+    const circ = 2 * Math.PI * 24;
+    const offset = circ * (1 - c.score / 100);
+    return `
+      <div class="crm-card">
+        <div class="crm-top">
+          <div>
+            <div style="font-size:16px; font-weight:600;">${c.name}</div>
+            <div style="font-size:13px; color:var(--text-secondary); margin-top:2px;">${c.contact}</div>
+          </div>
+          <div class="gauge-wrap" title="AI 成交意向评分">
+            <svg width="60" height="60" viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"/>
+              <circle cx="30" cy="30" r="24" fill="none" stroke="${c.score >= 85 ? '#D4A853' : '#38BDF8'}" stroke-width="5"
+                stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round" transform="rotate(-90 30 30)"/>
+            </svg>
+            <div class="gauge-label mono">${c.score}</div>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+          <div class="quote-spec-cell"><div class="quote-spec-k">累计客单</div><div class="quote-spec-v mono">${c.ltv}</div></div>
+          <div class="quote-spec-cell"><div class="quote-spec-k">历史成交</div><div class="quote-spec-v mono">${c.orders} 单</div></div>
+          <div class="quote-spec-cell"><div class="quote-spec-k">AI 意向评级</div><div class="quote-spec-v" style="color:var(--gold-bright);">${c.score >= 85 ? '高意向' : '重点培育'}</div></div>
+        </div>
+        <div style="font-size:13px; color:var(--text-secondary);">偏好印品：${c.pref}</div>
+        <div class="crm-reminder">${c.reminder}</div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn-secondary" onclick="showToast('已向营业员推送「${c.name}」跟进任务', 'gold')">创建跟进提醒</button>
+          <button class="btn-gold" onclick="switchAdminMod('costing')">查看关联询价</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderKB() {
+  document.getElementById('materialTableBody').innerHTML = state.materials.map(m => `
+    <tr>
+      <td style="font-weight:500;">${m.name}</td>
+      <td class="mono" style="font-size:13px; color:var(--text-secondary);">${m.spec}</td>
+      <td class="mono" style="color:var(--gold-bright); font-weight:600;">${m.price}</td>
+      <td><span class="chip ${m.status.includes('+') ? 'chip-sales' : 'chip-accepted'}">${m.status}</span></td>
+    </tr>`).join('');
+
+  document.getElementById('aiRuleList').innerHTML = state.aiRules.map(r => `
+    <div class="rule-item">
+      <div>
+        <div style="font-size:14px; font-weight:600; color:var(--text-primary);">${r.title}</div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">${r.desc}</div>
+      </div>
+      <button class="switch ${r.enabled ? 'on' : ''}" role="switch" aria-checked="${r.enabled}" onclick="toggleAIRule('${r.id}')" aria-label="${r.title}"></button>
+    </div>`).join('');
+}
+
+function toggleAIRule(id) {
+  const r = state.aiRules.find(item => item.id === id);
+  if (!r) return;
+  r.enabled = !r.enabled;
+  renderKB();
+  renderCostingDrawer();
+  showToast(`规则「${r.title}」已${r.enabled ? '启用' : '停用'}`, r.enabled ? 'success' : 'gold');
+}
+
+function syncERP() {
+  const d = new Date();
+  const ts = [d.getHours(), d.getMinutes(), d.getSeconds()].map(v => String(v).padStart(2, '0')).join(':');
+  document.getElementById('erpSyncTime').textContent = ts;
+  showToast('已与中华印刷 ERP 完成纸张牌价及工艺定额同步', 'success');
+}
+
+function renderAdminAll() {
+  renderAdminBadges();
+  renderCostingTable();
+  renderCostingDrawer();
+  renderKanban();
+  renderCRM();
+  renderKB();
+}
+
+/* =========================================================
+   Toast Helper
+   ========================================================= */
+function showToast(msg, type = '') {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = `
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${type === 'success' ? '#17C964' : type === 'vermilion' ? '#E11D48' : '#D4A853'}" stroke-width="2" style="flex-shrink:0; margin-top:2px;">
+      <circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>
+    </svg>
+    <span>${msg}</span>`;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(8px)';
+    el.style.transition = 'all 0.25s ease';
+    setTimeout(() => el.remove(), 260);
+  }, 3600);
+}
+
+/* =========================================================
+   Boot
+   ========================================================= */
+renderClientAll();
+renderAdminAll();
+</script>
+</body>
+</html>

@@ -6,11 +6,11 @@ import { createApi } from './api.mjs';
 
 const home = fileURLToPath(new URL('../', import.meta.url));
 const root = join(home, 'dist');
-const port = Number(process.env.PRINTER_PORT || 5188);
+const port = Number(process.env.PRINTER_PORT || 5288);
 if (!Number.isInteger(port) || port < 1 || port > 65534) throw Error('PRINTER_PORT 需要是 1 至 65534 的整数');
 const customerUrl = 'http://127.0.0.1:' + (port + 1);
 const serveApi = createApi(resolve(process.env.PRINTER_DATA || join(home, '.printer-ai-data')), customerUrl);
-const types = { '.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'text/javascript', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
+const types = { '.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'text/javascript', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.ico':'image/x-icon' };
 
 function handle(req, res, customerOnly) {
   const path = req.url.split('?')[0];
