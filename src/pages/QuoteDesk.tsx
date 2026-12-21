@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { roles, stages, type Inquiry, type Recipe } from '../quotation/model';
 import { useOffice, usePortal, usePost } from '../quotation/session';
 import { costingCSV, downloadCSV } from '../quotation/export';
-import { applyTemplate, refreshRates } from '../quotation/recipe';
+import { applyTemplate, newMaterial, newPaper, refreshRates } from '../quotation/recipe';
 import { attributesText, finishText } from '../quotation/spec';
 import { marginPct } from '../atelier/insights';
 import { approvalHint, offerFor } from '../quotation/workflow';
@@ -20,6 +20,7 @@ import Modal from '../components/Modal';
 import Icon from '../components/Icon';
 import ProductPreview from '../components/ProductPreview';
 import EstimateSheetEditor from '../components/EstimateSheetEditor';
+import { CatalogEdit } from './CatalogPage';
 
 function History({q}: {q: Inquiry}) {
   return <section className="stack">
@@ -66,6 +67,7 @@ function Editor({ q }: {q: Inquiry}) {
   const [selling,setSelling] = useState(false);
   const [start,setStart] = useState<StartRequest>();
   const [preview,setPreview] = useState(false);
+  const [materialEditor,setMaterialEditor] = useState(false);
   const aside = useRef<HTMLElement>(null);
   const details = useRef<HTMLDivElement>(null);
   const r = q.request;
@@ -192,7 +194,8 @@ function Editor({ q }: {q: Inquiry}) {
             <span className="muted">改动仅用于本单</span>
           </div>}
           <EstimateSheetEditor inquiry={q} catalog={db} printNo={printNo} recipe={recipe} result={result}
-            setRecipe={canEdit ? patchRecipe : undefined} setPrintNo={canEdit ? no=>setRecipe(recipe,no) : undefined}/>
+            setRecipe={canEdit ? patchRecipe : undefined} setPrintNo={canEdit ? no=>setRecipe(recipe,no) : undefined}
+            onNewMaterial={canEdit ? () => setMaterialEditor(true) : undefined}/>
           <details className="advanced-recipe-editor">
             <summary>{canEdit ? '高级核价配置' : '核价依据与交付条件'}</summary>
             {canEdit ? <RecipeEditor recipe={recipe} setRecipe={patchRecipe} result={result}/>
@@ -265,7 +268,11 @@ function Editor({ q }: {q: Inquiry}) {
     {start && <CustomerForm start={start} onClose={()=>setStart(undefined)}/>}
     {selling && <SalesReview inquiry={q} close={()=>setSelling(false)}/>}
     {saveTemplate && <TemplateSave spec={spec} recipe={recipe} close={()=>setSaveTemplate(false)}/>}
-    {preview && r.design && <Modal title={r.design.name} onClose={()=>setPreview(false)} wide><ProductPreview design={r.design} expanded/></Modal>}
+    {materialEditor && <CatalogEdit initial={newMaterial()} creating close={()=>setMaterialEditor(false)} onSaved={item => {
+      if ('unit' in item) {
+        setRecipe({ ...recipe, papers: [...recipe.papers, { ...newPaper(item), name: '用纸 ' + (recipe.papers.length + 1) }] });
+      }
+    }}/>}\r\n    {preview && r.design && <Modal title={r.design.name} onClose={()=>setPreview(false)} wide><ProductPreview design={r.design} expanded/></Modal>}
   </div>;
 }
 

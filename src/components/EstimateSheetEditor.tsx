@@ -14,6 +14,7 @@ type Props = {
   result: Estimate;
   setRecipe?: (recipe: Recipe) => void;
   setPrintNo?: (value: string) => void;
+  onNewMaterial?: () => void;
 };
 
 const number = (n: number) => n.toLocaleString('zh-CN', { maximumFractionDigits: 5 });
@@ -170,7 +171,7 @@ const processHeaders = ['工艺', '单价', '数量', '总价'];
 const processWidths = [12, 5.5, 6, 8.5];
 
 export default function EstimateSheetEditor(props: Props) {
-  const { recipe, result, catalog, setRecipe, inquiry } = props;
+  const { recipe, result, catalog, setRecipe, inquiry, onNewMaterial } = props;
   const [paper, plate, print, ...after] = estimateSections(recipe, result);
   const papers = recipe.papers.map((item, index) => ({ item, line: result.papers[index], index }));
   const materials = catalog.materials.filter(m => m.enabled);
@@ -304,6 +305,7 @@ export default function EstimateSheetEditor(props: Props) {
           actions={<>
             {setRecipe && <button type="button" onClick={() => setRecipe({ ...recipe, papers: [...recipe.papers,
               { ...newPaper(materials[0] ?? newMaterial()), name: '用纸 ' + (papers.length + 1) }] })}>＋ 增加用纸</button>}
+            {setRecipe && onNewMaterial && <button type="button" onClick={onNewMaterial}>＋ 新增材料并计入本单</button>}
             <span>纸张来源备注　{source || '—'}</span>
           </>}/>
         <Section info={plate} columns={['CTP制版', '单价', '数量', '总价', '平面设计/排版', '单价', '数量', '总价']}

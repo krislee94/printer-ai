@@ -10,6 +10,7 @@ function render({ q, db }, editable = false) {
   const html = renderToStaticMarkup(createElement(estimateSheet.default, {
     inquiry: q, catalog: db, printNo: q.printNo, recipe: q.recipe, result,
     setRecipe: editable ? () => {} : undefined,
+    onNewMaterial: editable ? () => {} : undefined,
   }));
   return { sections, html, result };
 }
@@ -57,4 +58,10 @@ test('估价单工艺行可直接录入单价、最低收费、开机费和计�
   assert.match(html, /计价系数 · 局部UV/);
   assert.match(html, /工艺成本 = max/);
   assert.match(html, /新增印前工艺成本/);
+});
+
+test('估价单纸张区提供新增材料入口，材料保存后可加入当前用纸明细', () => {
+  const sample = fixture();
+  const { html } = render(sample, true);
+  assert.match(html, /新增材料并计入本单/);
 });

@@ -12,7 +12,9 @@ type Rows = {materials: Material[]; processes: Process[]};
 type SourceMode = 'CSV'|'ERP 文件'|'ERP 模拟';
 type Period = { catalogRevision:number };
 
-function CatalogEdit({ initial, creating, close }: { initial:Material|Process; creating:boolean;close:()=>void }) {
+export function CatalogEdit({ initial, creating, close, onSaved }: {
+  initial:Material|Process; creating:boolean; close:()=>void; onSaved?: (item:Material|Process) => void;
+}) {
   const {db}=useOffice();
   const {post,setError,busy,error}=usePost();
   const [base] = useState(db.catalogRevision);
@@ -25,7 +27,10 @@ function CatalogEdit({ initial, creating, close }: { initial:Material|Process; c
       const original=isMat?db.materials:db.processes;
       if (creating && original.some(x=>x.code===draft.code.toUpperCase())) throw Error('编码已存在，请编辑原条目或修改编码。');
       const rows:Rows='unit' in draft ? {materials:[draft],processes:[]} : {materials:[],processes:[draft]};
-      if (await post({kind:'catalog',source:'手工',catalogRevision:base,...rows},'基础资料已保存')) close();
+      if (await post({kind:'catalog',source:'手工',catalogRevision:base,...rows},'基础资料已保存')) {
+        onSaved?.(draft);
+        close();
+      }
     } catch (e) { setError((e as Error).message); }
   };
   return <Modal title={(creating?'新增':'编辑')+(isMat?'材料':'工艺')} onClose={close} wide>
