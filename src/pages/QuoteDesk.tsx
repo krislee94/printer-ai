@@ -9,7 +9,7 @@ import { marginPct } from '../atelier/insights';
 import { approvalHint, offerFor } from '../quotation/workflow';
 import { estimate } from '../services/pricing';
 import { fmtTime, money } from '../services/utils';
-import { AttachmentLink, ErrorNote, Field, Input, quantityText, Status } from '../components/Fields';
+import { AttachmentLink, ErrorNote, Field, quantityText, Status } from '../components/Fields';
 import RecipeEditor from '../components/RecipeEditor';
 import { Breakdown, Comparison, Summary } from '../components/EstimateSummary';
 import CustomerForm, { type StartRequest } from '../components/CustomerForm';
@@ -169,7 +169,6 @@ function Editor({ q }: {q: Inquiry}) {
         <div className="stack tight">
           <p>{r.description || '未填写初次需求'}</p><p>{r.contact && '联系信息 ' + r.contact}{r.sourceId && '　原询价 ' + r.sourceId}</p>
           <AttachmentLink file={r.file}/>
-          {canEdit ? <Input label="内部印号（选填）" max={60} value={printNo} onChange={no=>setRecipe(recipe,no)}/> : <p>印号　{printNo || '尚未登记'}</p>}
         </div>
       </details>
     </section>
@@ -182,8 +181,8 @@ function Editor({ q }: {q: Inquiry}) {
         <div className="text-tabs view-tabs">
           {['核价明细','多方案试价','版本与记录'].map(t=><button key={t} onClick={()=>setActive(t)} aria-pressed={active===t}>{t}</button>)}
         </div>
-        {active==='核价明细' && (canEdit ? <>
-          <div className="recipe-toolbar">
+        {active==='核价明细' && <>
+          {canEdit && <div className="recipe-toolbar">
             <span>模板</span>
             <select aria-label="更换本单模板" value="" onChange={e => { setTpl(e.target.value);ask('template'); }}>
               <option value="" disabled>{recipe.template}</option>
@@ -191,10 +190,15 @@ function Editor({ q }: {q: Inquiry}) {
             </select>
             <button className="text-link" onClick={()=>ask('rates')}><Icon name="refresh" size={14}/>更新目录价</button>
             <span className="muted">改动仅用于本单</span>
-          </div>
-          <EstimateSheetEditor customer={r.customer} orderNo={q.id} printNo={printNo} spec={spec} recipe={recipe} result={result} setRecipe={patchRecipe}/>
-          <details className="advanced-recipe-editor"><summary>展开高级核价配置</summary><RecipeEditor recipe={recipe} setRecipe={patchRecipe} result={result}/></details>
-        </> : <Breakdown result={result} recipe={recipe}/>)}
+          </div>}
+          <EstimateSheetEditor inquiry={q} catalog={db} printNo={printNo} recipe={recipe} result={result}
+            setRecipe={canEdit ? patchRecipe : undefined} setPrintNo={canEdit ? no=>setRecipe(recipe,no) : undefined}/>
+          <details className="advanced-recipe-editor">
+            <summary>{canEdit ? '高级核价配置' : '核价依据与交付条件'}</summary>
+            {canEdit ? <RecipeEditor recipe={recipe} setRecipe={patchRecipe} result={result}/>
+              : <Breakdown result={result} recipe={recipe}/>}
+          </details>
+        </>}
         {active==='多方案试价' && <Comparison draft={!!draft} key={q.version} q={q} recipe={recipe} onSelect={canEdit && !draft ? next=>setStart({ revise:q, spec:next, fromTrial:true,
           message:'采用对比方案，调整为 ' + quantityText(next) + '，' + next.paper }) : undefined}/>}
         {active==='版本与记录' && <History q={q}/>}
@@ -225,7 +229,7 @@ function Editor({ q }: {q: Inquiry}) {
           {q.stage==='recorded' && <p className="success-note">回复已登记。未发起生产或 ERP 审批。</p>}
           {q.offer && <div className="stack tight">
             <p className="fine-print">{q.offer.id}　{expired?'已过期':'已发布'}</p>
-            {customerUrl && <a className="text-link" href={customerUrl + '/#/inquiries/' + q.id} target="_blank" rel="noreferrer">在客户专用窗口查看</a>}
+            {customerUrl && <a className="text-link" href={customerUrl.replace(/\/$/, '') + '/#/inquiries/' + q.id} target="_blank" rel="noreferrer">在客户专用窗口查看</a>}
           </div>}
         </Summary>
         <button className="summary-shortcut" onClick={()=>details.current?.scrollIntoView({block:'start'})}>

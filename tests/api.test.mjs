@@ -39,14 +39,14 @@ test('估价导出遇到缺价不输出误导性总价，多档对比按不同�
 });
 
 // 使用独立的、临时创建的测试目录与回环端口，不访问演示数据。
-async function service(t, dir, customerOnly) {
-  const handler=api.createApi(dir);
+async function service(t, dir, customerOnly, customerUrl) {
+  const handler=api.createApi(dir, customerUrl);
   const server=createServer((req,res)=>handler(req,res,customerOnly));
   await new Promise((resolve,reject)=>server.on('error',reject).listen(0,'127.0.0.1',resolve));
   t.after(()=>new Promise(resolve=>server.close(resolve)));
   const base='http://127.0.0.1:'+server.address().port+'/api/';
-  return (target,role='customer',body)=>fetch(base+target,{
-    method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Demo-Role':role},body:body?JSON.stringify(body):undefined,
+  return (target,role='customer',body,origin)=>fetch(base+target,{
+    method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Demo-Role':role,...(origin && {Origin:origin})},body:body?JSON.stringify(body):undefined,
   });
 }
 function directory(t) {
@@ -54,6 +54,21 @@ function directory(t) {
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   return dir;
 }
+
+test('HTTPS 子路径代理保留客户链接、同源试算和双入口岗位限制',async t=>{
+  const dir=directory(t);
+  const origin='https://print.example.test', url=origin+'/printer-ai/';
+  const customer=await service(t,dir,true,url), office=await service(t,dir,false,url);
+  const request=fixture().q.request;
+  assert.equal((await (await office('portal')).json()).customerUrl,url);
+  assert.equal((await (await customer('portal')).json()).customerUrl,undefined);
+  assert.equal((await customer('estimate','customer',request,origin)).status,200);
+  assert.equal((await office('estimate','pricer',request,origin)).status,200);
+  assert.equal((await customer('staff','pricer',undefined,origin)).status,403);
+  assert.equal((await office('estimate','pricer',request,'https://different.example.test')).status,403);
+  const local=await service(t,dir,false,'http://127.0.0.1:5289');
+  assert.equal((await local('estimate','pricer',request,origin)).status,403);
+});
 
 test('本机双入口共用询价，客户入口拒绝后台操作，重建服务后稿件和金额保留',async t=>{
   const dir=directory(t);

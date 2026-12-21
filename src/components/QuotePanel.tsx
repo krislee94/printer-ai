@@ -52,7 +52,7 @@ export default function QuotePanel({ q, onRevise }: { q: PublicInquiry; onRevise
     {accepted && <p className="success-note">{q.status === '已登记' ? '营业员已核对登记，后续将单独确认生产安排。' : '已收到您的确认，等待营业员核对。尚未安排生产。'}</p>}
     <div className="actions no-print">
       {canAccept && <button className="btn primary" onClick={() => setAccept(offered.id)}><Icon name="check"/>接受报价</button>}
-      {track && <Link className="btn primary" to={'/?stage=track&order='+track.id}>查看模拟生产进度</Link>}
+      {track && <Link className="btn primary" to={'/workspace?stage=track&order='+encodeURIComponent(track.id)}>查看模拟生产进度</Link>}
       {q.status !== '已登记' && <button className="btn" onClick={onRevise}>{expired ? '申请重新核价' : '改量或议价'}</button>}
       {offered && !expired && <button className="btn ghost" onClick={() => window.print()}><Icon name="print"/>打印报价单</button>}
     </div>

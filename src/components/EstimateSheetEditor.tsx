@@ -1,108 +1,349 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { groups, type Operation, type Process, type Recipe } from '../quotation/model';
-import { newProcess, operation } from '../quotation/recipe';
-import { useOffice } from '../quotation/session';
-import { money } from '../services/utils';
-import type { Estimate } from '../services/pricing';
-import type { PrintSpec } from '../types';
+import { Fragment, type ReactNode } from 'react';
+import { bases, roles, type Catalog, type Group, type Inquiry, type Operation, type PaperLine, type Process, type Recipe } from '../quotation/model';
+import { newMaterial, newPaper, newProcess, operation } from '../quotation/recipe';
+import { dimensions, round, type Estimate } from '../services/pricing';
+import { fmtDate, money } from '../services/utils';
+import { Num, quantityText } from './Fields';
+import '../styles/estimate-sheet.css';
 
-/** 估价单示例中的 A-H 顺序需要保持稳定，核价员会按这张表逐项核对。 */
-const categoryDefinitions = [
-  { key: 'binding-material', title: 'D 装订材料费', group: groups[2] },
-  { key: 'binding', title: 'E 装订加工费', group: groups[3] },
-  { key: 'handwork', title: 'F 手工费', group: groups[4] },
-  { key: 'outsourcing', title: 'G 外发', group: groups[5] },
-  { key: 'transport', title: 'H 运输', group: groups[6] },
-] as const;
-
-type CategoryKey = typeof categoryDefinitions[number]['key'];
 type Props = {
-  customer: string;
-  orderNo: string;
-  printNo?: string;
-  spec: PrintSpec;
+  inquiry: Inquiry;
+  catalog: Catalog;
+  printNo: string;
   recipe: Recipe;
   result: Estimate;
-  setRecipe: (recipe: Recipe) => void;
+  setRecipe?: (recipe: Recipe) => void;
+  setPrintNo?: (value: string) => void;
 };
 
-const amount = (value: number | null | undefined) => money(value ?? 0);
-const quantity = (value: number | null | undefined) => (value ?? 0).toLocaleString('zh-CN');
-const dimension = (value: number | undefined) => value ? value.toLocaleString('zh-CN') : '—';
+const number = (n: number) => n.toLocaleString('zh-CN', { maximumFractionDigits: 5 });
+const positive = (n: number | null) => n !== null && n > 0 && Number.isFinite(n);
+const unitPrice = (n: number) => '¥' + n.toFixed(4);
+const percent = (n: number, base: number) => base > 0 ? (n / base * 100).toFixed(2) + '%' : '—';
+const platePending = (p: PaperLine) => p.plateCount !== 0 && (!positive(p.plateCount) || !positive(p.platePrice));
+const printPending = (p: PaperLine) => p.press !== '不印刷' && (!positive(p.pressPrice) || !positive(p.pressFactor));
+const operationPending = (op: Operation, units: number) =>
+  !positive(op.price) || !positive(op.factor) || !positive(units) || !op.name.trim() || (op.group === '外发' && !op.vendor.trim());
 
-export default function EstimateSheetEditor({ customer, orderNo, printNo, spec, recipe, result, setRecipe }: Props) {
-  const { db } = useOffice();
-  const [customName, setCustomName] = useState('');
-  const [customCategory, setCustomCategory] = useState<CategoryKey>('binding');
-  const [selectedProcess, setSelectedProcess] = useState<Record<CategoryKey, string>>({
-    'binding-material': '', binding: '', handwork: '', outsourcing: '', transport: '',
+// 与台账共用同一组小计。印前、印刷已分别包含用纸产生的版费和印工。
+export function estimateSections(recipe: Recipe, result: Estimate) {
+  const { costs } = result;
+  const pending = new Set(recipe.operations.filter((op, i) => operationPending(op, result.operations[i].units)).map(op => op.group));
+  return [
+    { code: 'A', title: '纸张', amount: costs.纸张, pending: recipe.papers.some(p => !positive(p.material.price)) },
+    { code: 'B', title: '印前', amount: costs.印前, pending: pending.has('印前') || recipe.papers.some(platePending) },
+    { code: 'C', title: '印刷', amount: costs.印刷, pending: pending.has('印刷') || recipe.papers.some(printPending) },
+    { code: 'D', group: '装订材料', title: '装订材料费', amount: round(costs.部件 + costs.装订材料), pending: pending.has('装订材料') || recipe.parts.some(p => !positive(p.price)) },
+    { code: 'E', group: '装订加工', title: '装订加工费', amount: costs.装订加工, pending: pending.has('装订加工') },
+    { code: 'F', group: '手工', title: '手工费', amount: costs.手工, pending: pending.has('手工') },
+    { code: 'G', group: '外发', title: '外发', amount: costs.外发, pending: pending.has('外发') },
+    { code: 'H', group: '运输', title: '运输', amount: costs.运输, pending: pending.has('运输') },
+  ] as const;
+}
+
+type SectionInfo = ReturnType<typeof estimateSections>[number];
+const totalLabels = { A: '纸价', B: '制版费用', C: '印刷费用', D: '装订材料费', E: '装订加工费', F: '手工费', G: '外发费', H: '运输费' };
+const Pending = () => <span className="estimate-pending">待核价</span>;
+
+function Section({ info, columns, widths, rows, actions }: {
+  info: SectionInfo; columns: string[]; widths: number[]; rows: ReactNode[]; actions: ReactNode;
+}) {
+  const { code, title, amount, pending } = info;
+  return <table className="estimate-sheet-table" aria-label={'(' + code + ') ' + title}>
+    <colgroup><col className="estimate-code"/>{widths.map((width, i) => <col key={i} style={{width: width + '%'}}/>)}</colgroup>
+    <thead><tr><th>({code})</th>{columns.map((name, i) => <th key={i} scope="col">{name}</th>)}</tr></thead>
+    <tbody>{rows.map((row, i) => <tr key={i}>
+      {i === 0 && <th className="estimate-title" scope="rowgroup" rowSpan={rows.length}>{title}</th>}
+      {row}
+    </tr>)}</tbody>
+    <tfoot><tr>
+      <td colSpan={columns.length - 1}><div className="estimate-section-actions">{actions}</div></td>
+      <th colSpan={2}>{totalLabels[code]}合计　{pending ? <Pending/> : money(amount)}</th>
+    </tr></tfoot>
+  </table>;
+}
+
+function Blank({ count = 4 }: { count?: number }) {
+  return <>{Array.from({ length: count }, (_, i) => <td key={i}/>)}</>;
+}
+
+function SheetHeader({ inquiry, recipe, printNo, setPrintNo }: Props) {
+  const { request, offer } = inquiry;
+  const [length, width, height] = /直径|[φϕ⌀ø]/i.test(request.spec.size ?? '') ? [] : dimensions(request.spec.size);
+  const review = inquiry.events.find(e => e.version === inquiry.version && e.action === '核价确认');
+  const binding = recipe.operations.filter(op => op.group === '装订加工' && /装订|骑马钉|胶装|锁线|线装|骑订/.test(op.name));
+  return <>
+    <div className="estimate-sheet-head">
+      <span>{inquiry.id} · V{inquiry.version}</span>
+      <h2>报价表</h2>
+      <span>报价日期　{offer ? fmtDate(offer.publishedAt) : '未发布'}</span>
+    </div>
+    <table className="estimate-meta" aria-label="订单信息"><tbody>
+      <tr>
+        <th colSpan={2}>印单号</th><td colSpan={2}>{setPrintNo
+          ? <input aria-label="内部印号（选填）" value={printNo} maxLength={60} placeholder="待登记" onChange={e => setPrintNo(e.target.value)}/>
+          : printNo || '待登记'}</td>
+        <th colSpan={2}>订单规格</th>
+        <td colSpan={6} title={request.spec.size}>{length && width
+          ? <>长(L) <b>{length}</b>　宽(W) <b>{width}</b>　高(H) <b>{height ?? '—'}</b> mm</>
+          : request.spec.size}</td>
+        <th colSpan={2}>计价员</th><td colSpan={2}>{review ? roles[review.role] : '待核价'}</td>
+      </tr>
+      <tr>
+        <th colSpan={2}>订单名称</th><td colSpan={2}>{request.name}</td>
+        <th colSpan={2}>订单数量</th><td colSpan={2}><b>{quantityText(request.spec)}</b></td>
+        <th colSpan={2}>装订方式</th><td colSpan={2}>{binding.map(op => op.name).join('、') || '—'}</td>
+        <th colSpan={2}>客户名称</th><td colSpan={2}>{request.customer}</td>
+      </tr>
+      <tr><th colSpan={2}>订单PP数/联数</th>
+        <td colSpan={14}>{recipe.papers.map(p => p.name + ' · ' + p.pp + ' 联').join('　　　') || '—'}</td>
+      </tr>
+    </tbody></table>
+  </>;
+}
+
+function OperationCells({ item, line, choices, edit, remove }: {
+  item: Operation; line: Estimate['operations'][number]; choices: Process[];
+  edit?: (patch: Partial<Operation>) => void; remove: () => void;
+}) {
+  const { code, name, basis, price, count, vendor, group } = item;
+  const manual = basis === '手填数量' || basis === '每批';
+  const extra = [
+    item.factor !== 1 ? '系数 ' + item.factor : '',
+    item.setup ? '开机 ' + item.setup : '',
+    item.minimum ? '保底 ' + item.minimum : '',
+  ].filter(Boolean).join(' · ');
+  return <>
+    <td colSpan={group === '印刷' ? 5 : 1}>
+      {edit ? <>
+        <div className="estimate-op-name">
+          {code ? <select aria-label={'选择品质或工艺 · ' + name} title={name} value={code} onChange={e => {
+            const next = choices.find(p => p.code === e.target.value);
+            edit(next ?? { ...newProcess(), group, basis: '手填数量' });
+          }}>
+            <option value={code}>{name}</option>
+            {choices.filter(p => p.code !== code).map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
+            <option value="">自定义工艺</option>
+          </select> : <input value={name} aria-label="自定义工艺名称" maxLength={50} placeholder="品质 / 工艺" onChange={e => edit({ name: e.target.value })}/>}
+          <button type="button" className="estimate-remove" aria-label={'移除' + (name || '未命名工艺')} onClick={remove}>×</button>
+        </div>
+        <select className="estimate-basis" aria-label={'计价方式 · ' + name} value={basis} onChange={e => edit({ basis: e.target.value as Operation['basis'] })}>
+          {bases.map(b => <option key={b}>{b}</option>)}
+        </select>
+        {group === '外发' && <input aria-label={'外发加工商 · ' + name} placeholder="填写加工商" value={vendor} maxLength={100}
+          aria-invalid={!vendor.trim()} onChange={e => edit({ vendor: e.target.value })}/>}
+      </> : <>{name || '未命名'}<small>{basis}{vendor && ' · ' + vendor}</small></>}
+    </td>
+    <td>{edit ? <Num label={'工艺单价 · ' + name} nullable value={price} placeholder="待核价" onChange={price => edit({ price })}/>
+      : price ?? '—'}</td>
+    <td>
+      {(!edit || !manual) && number(line.units)}
+      {edit && <div className="estimate-count">
+        {!manual && <span title="用量倍数">×</span>}
+        <Num label={(manual ? '工艺数量' : '用量倍数') + ' · ' + name} value={count} onChange={count => edit({ count })}/>
+      </div>}
+    </td>
+    <td className="estimate-amount">{operationPending(item, line.units) ? <Pending/> : money(line.amount)}
+      {extra && <small>{extra}</small>}
+    </td>
+  </>;
+}
+
+const processHeaders = ['工艺', '单价', '数量', '总价'];
+const processWidths = [12, 5.5, 6, 8.5];
+
+export default function EstimateSheetEditor(props: Props) {
+  const { recipe, result, catalog, setRecipe, inquiry } = props;
+  const [paper, plate, print, ...after] = estimateSections(recipe, result);
+  const papers = recipe.papers.map((item, index) => ({ item, line: result.papers[index], index }));
+  const materials = catalog.materials.filter(m => m.enabled);
+  const changePaper = (index: number, patch: Partial<PaperLine>) => setRecipe?.({
+    ...recipe, papers: recipe.papers.map((p, i) => i === index ? { ...p, ...patch } : p),
+  });
+  const operationRows = (group: Group) => {
+    const choices = catalog.processes.filter(p => p.enabled && p.group === group);
+    const add = (p: Process) => setRecipe?.({ ...recipe, operations: [...recipe.operations, operation(p)] });
+    const actions = setRecipe && <>
+      {choices.length > 0 && <select value="" aria-label={group + '工艺库'} onChange={e => {
+        const selected = choices.find(p => p.code === e.target.value);
+        if (selected) add(selected);
+      }}>
+        <option value="" disabled>＋ 从工艺库添加</option>
+        {choices.map(p => <option key={p.code} value={p.code}>{p.name} · {p.price ?? '待核价'} / {p.basis}</option>)}
+      </select>}
+      <button type="button" aria-label={'新增' + group + '品质或工艺'} onClick={() =>
+        add({ ...newProcess(), group, basis: '手填数量', pinned: true })}>＋ 新增品质 / 工艺</button>
+    </>;
+    const cells = recipe.operations.flatMap((op, index) => op.group === group
+      ? [<OperationCells key={op.id} item={op} line={result.operations[index]} choices={choices}
+        edit={setRecipe && (patch => setRecipe({ ...recipe, operations: recipe.operations.map(item =>
+          item.id === op.id ? { ...item, ...patch, pinned: true } : item) }))}
+        remove={() => setRecipe?.({ ...recipe, operations: recipe.operations.filter(item => item.id !== op.id) })}/>]
+      : []);
+    return { actions, cells };
+  };
+
+  const paperRows = papers.map(({ item: p, index, line }) => {
+    const m = p.material;
+    const set = (patch: Partial<PaperLine>) => changePaper(index, patch);
+    return <Fragment key={p.id}>
+      <td>{m.unit}</td>
+      <td>{setRecipe ? <><Num label={'拼数 · ' + p.name} min={1} step={1} value={line.nup} onChange={nup => set({ auto: false, nup })}/>
+        <button type="button" className="estimate-auto" aria-pressed={p.auto} title="切换自动拼数"
+          onClick={() => set({ auto: !p.auto, nup: line.nup })}>{p.auto ? '自动' : '手动'}</button></> : line.nup}</td>
+      <td>{setRecipe ? <select aria-label={'选择材料 · ' + p.name} title={m.name} value={m.code} onChange={e => {
+        const material = materials.find(item => item.code === e.target.value);
+        if (material) set({ material: { ...material, pinned: true } });
+      }}>
+        <option value={m.code}>{m.name || '待选材料'}</option>
+        {materials.filter(item => item.code !== m.code).map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+      </select> : m.name}
+        <small>{p.name} {setRecipe && <button type="button" className="estimate-remove" aria-label={'移除用纸 · ' + p.name}
+          onClick={() => setRecipe({ ...recipe, papers: recipe.papers.filter(item => item.id !== p.id) })}>×</button>}</small>
+      </td>
+      <td>{m.length} × {m.width}</td><td>{m.gsm}g</td><td>{number(line.net)}</td>
+      <td>{setRecipe ? <Num label={'印刷申放 · ' + p.name} value={p.printWaste} step={1} onChange={printWaste => set({ printWaste })}/> : p.printWaste}</td>
+      <td>{setRecipe ? <Num label={'装订申放 · ' + p.name} value={p.bindWaste} step={1} onChange={bindWaste => set({ bindWaste })}/> : p.bindWaste}</td>
+      <td>{p.plateCount}</td>
+      <td>{setRecipe ? <Num label={'上机开度 · ' + p.name} value={p.opening} step={1} min={1} max={32} onChange={opening => set({ opening })}/> : p.opening}</td>
+      <td>{line.kg.toFixed(3)}{m.unit !== '公斤' && <small>{number(line.units)} {m.unit === '面积' ? 'm²' : '张'}</small>}</td>
+      <td>{setRecipe ? <Num label={m.unit + '采购价 · ' + p.name} nullable value={m.price} placeholder="待核价"
+        onChange={price => set({ material: { ...m, price, pinned: true } })}/> : m.price ?? '—'}
+        {m.factor !== 1 && <small title="采购价 × 安全系数">× {m.factor}{m.price ? ' = ' + number(m.factor * m.price) : ''}</small>}</td>
+      <td className="estimate-amount">{positive(m.price) ? money(line.material) : <Pending/>}</td>
+    </Fragment>;
   });
 
-  const operationResults = useMemo(() => new Map(recipe.operations.map((op, index) => [op.id, result.operations[index]])), [recipe.operations, result.operations]);
-  const paperTotal = result.papers.reduce((sum, row) => sum + row.material, 0);
-  const plateTotal = result.papers.reduce((sum, row) => sum + row.plate, 0);
-  const printTotal = result.papers.reduce((sum, row) => sum + row.print, 0);
-  const prepressTotal = plateTotal + result.costs[groups[0]];
-  const quoteTotal = recipe.override ?? result.total;
-  const profitRate = quoteTotal > 0 ? ((quoteTotal - result.cost) / quoteTotal) * 100 : 0;
-  const paperCost = result.costs['纸张'];
-  const partCost = result.costs['部件'];
-  const transportCost = result.costs[groups[6]];
-  const bindingCost = result.costs[groups[2]] + result.costs[groups[3]] + result.costs[groups[4]] + result.costs[groups[5]];
+  const prepress = operationRows('印前');
+  const plateRows = Array.from({ length: Math.max(1, papers.length, prepress.cells.length) }, (_, i) => {
+    const p = papers[i]?.item;
+    return <Fragment key={i}>
+      {p ? <>
+        <td>{p.name}</td>
+        <td>{setRecipe ? <Num label={'每版单价 · ' + p.name} nullable value={p.platePrice} placeholder="待核价"
+          onChange={platePrice => changePaper(i, { platePrice })}/> : p.platePrice ?? '—'}</td>
+        <td>{setRecipe ? <Num label={'用版数 · ' + p.name} step={1} value={p.plateCount}
+          onChange={plateCount => changePaper(i, { plateCount })}/> : p.plateCount}</td>
+        <td className="estimate-amount">{platePending(p) ? <Pending/> : money(papers[i].line.plate)}</td>
+      </> : <Blank/>}
+      {prepress.cells[i] ?? <Blank/>}
+    </Fragment>;
+  });
 
-  const patchPaper = (index: number, patch: Partial<Recipe['papers'][number]>) => {
-    setRecipe({ ...recipe, papers: recipe.papers.map((paper, i) => i === index ? { ...paper, ...patch } : paper) });
+  const pressOps = operationRows('印刷');
+  const normal = papers.filter(({ item }) => item.press !== '数码印刷');
+  const digital = papers.filter(({ item }) => item.press === '数码印刷');
+  const impressionCells = ({ item: p, line, index }: typeof papers[number], isDigital: boolean) => {
+    const set = (patch: Partial<PaperLine>) => changePaper(index, patch);
+    const edit = setRecipe && p.press !== '不印刷';
+    return <>
+      {!isDigital && <td>{p.press}</td>}
+      <td>{p.name}</td>
+      <td>{edit ? <Num label={'印刷数量 · ' + p.name} nullable value={p.run} placeholder={String(line.net)} step={1} min={1}
+        onChange={run => set({ run })}/> : p.press === '不印刷' ? '—' : number(line.run)}</td>
+      {!isDigital && <>
+        <td>{p.front} / {p.back}</td><td>{p.special}</td>
+        <td>{edit ? <Num label={'贴数 · ' + p.name} step={1} min={1} value={p.impressions} onChange={impressions => set({ impressions })}/> : p.impressions}</td>
+      </>}
+      <td>{edit ? <Num label={'千张工价 · ' + p.name} nullable value={p.pressPrice} placeholder="待核价"
+        onChange={pressPrice => set({ pressPrice })}/> : p.pressPrice ?? '—'}
+        {p.pressFactor !== 1 && <small>× {p.pressFactor}</small>}</td>
+      <td className="estimate-amount">{printPending(p) ? <Pending/> : money(line.print)}</td>
+    </>;
   };
-  const patchOperation = (id: string, patch: Partial<Operation>) => {
-    setRecipe({ ...recipe, operations: recipe.operations.map(op => op.id === id ? { ...op, ...patch, pinned: true } : op) });
-  };
-  const operationsFor = (category: typeof categoryDefinitions[number]) => recipe.operations.filter(item => item.group === category.group);
-  const processesFor = (category: typeof categoryDefinitions[number]) => db.processes.filter(item => item.enabled && item.group === category.group);
-  const addCatalogProcess = (category: typeof categoryDefinitions[number]) => {
-    const process = db.processes.find(item => item.enabled && item.code === selectedProcess[category.key]);
-    if (!process) return;
-    setRecipe({ ...recipe, operations: [...recipe.operations, operation({ ...process })] });
-    setSelectedProcess(previous => ({ ...previous, [category.key]: '' }));
-  };
-  const addCustomProcess = () => {
-    const name = customName.trim();
-    if (!name) return;
-    const category = categoryDefinitions.find(item => item.key === customCategory) ?? categoryDefinitions[1];
-    const process = { ...newProcess(), name, group: category.group, price: 0, pinned: true };
-    setRecipe({ ...recipe, operations: [...recipe.operations, operation(process)] });
-    setCustomName('');
-  };
+  const printRows = Array.from({ length: Math.max(1, normal.length, digital.length) }, (_, i) => <Fragment key={i}>
+    {normal[i] ? impressionCells(normal[i], false) : <Blank count={8}/>}
+    {digital[i] ? impressionCells(digital[i], true) : <Blank/>}
+  </Fragment>);
+  if (pressOps.cells.length) {
+    printRows.push(<Fragment key="op-header">
+      <th colSpan={5}>印刷工艺</th><th>单价</th><th>数量</th><th>总价</th><Blank/>
+    </Fragment>);
+    pressOps.cells.forEach(cell => printRows.push(<Fragment key={cell.key}>{cell}<Blank/></Fragment>));
+  }
 
-  return <section className="estimate-sheet" aria-label="估价单样式核价明细">
-    <div className="estimate-sheet-head">
-      <div><span className="estimate-sheet-eyebrow">核价员工作表 · 对照估价单示例</span><h2>报价表</h2></div>
-      <div className="estimate-sheet-actions"><span className="estimate-sheet-status">内部核价草稿</span><span className="estimate-sheet-no">报价日期 {new Date().toLocaleDateString('zh-CN')}</span></div>
+  const partCells = recipe.parts.map((part, index) => <Fragment key={part.id}>
+    <td>{part.name}<small>{part.material}</small></td>
+    <td>{setRecipe ? <Num nullable label={'部件单价 · ' + part.name} value={part.price} placeholder="待核价" onChange={price =>
+      setRecipe({ ...recipe, parts: recipe.parts.map((p, i) => i === index ? { ...p, price } : p) })}/> : part.price ?? '—'}</td>
+    <td>{number(part.count * (inquiry.request.spec.quantity ?? 0))}<small>每套 {part.count}</small></td>
+    <td className="estimate-amount">{positive(part.price) ? money(result.parts[index]) : <Pending/>}</td>
+  </Fragment>);
+
+  const priceUnit = papers.every(({ item }) => item.material.unit === '公斤') ? '公斤价' : '采购单价';
+  const source = [...new Set(papers.map(({ item }) => item.material.source))].join('、');
+  return <section className="estimate-sheet" aria-label="内部估价单">
+    <div className="estimate-sheet-note">
+      <span>{setRecipe ? '浅绿色单元格可编辑，工艺数量按计价方式自动折算。' : '当前版本只读'}</span>
+      <span>金额单位　元</span>
     </div>
-    <div className="estimate-sheet-meta quote-meta-grid">
-      <label><span>印单号</span><strong>{printNo || orderNo || '待登记'}</strong></label><label><span>订单名称</span><strong>{spec.product === 'coupon' ? '兑换券' : (spec.product ?? '定制印刷品')}</strong></label><label><span>客户名称</span><strong>{customer || '待填写'}</strong></label><label><span>计价员</span><strong>当前核价员</strong></label>
-      <label><span>订单规格</span><strong>{spec.size || '待确认'}</strong></label><label><span>订单数量</span><strong>{quantity(spec.quantity)} 份</strong></label><label><span>装订方式</span><strong>{recipe.shape || '待确认'}</strong></label><label><span>订单 PP 数 / 联数</span><strong>{recipe.papers.map(paper => `${paper.name || '纸张'} ${paper.pp || '—'}PP`).join(' · ') || '待填写'}</strong></label>
+    <div className="estimate-sheet-scroll" role="region" aria-label="报价表明细，可横向滚动" tabIndex={0}>
+      <div className="estimate-sheet-paper">
+        <SheetHeader {...props}/>
+        <Section info={paper}
+          columns={['计价', '拼数', '品牌名称', '用纸规格', '克重', '正数', '印刷申放', '装订申放', '用版数（颜色）', '上机开度', '公斤数', priceUnit, '总价']}
+          widths={[5, 5, 14, 9.5, 5, 7, 6, 6, 7, 6, 8, 8, 9.5]}
+          rows={paperRows.length ? paperRows : [<td colSpan={13}>未使用纸张</td>]}
+          actions={<>
+            {setRecipe && <button type="button" onClick={() => setRecipe({ ...recipe, papers: [...recipe.papers,
+              { ...newPaper(materials[0] ?? newMaterial()), name: '用纸 ' + (papers.length + 1) }] })}>＋ 增加用纸</button>}
+            <span>纸张来源备注　{source || '—'}</span>
+          </>}/>
+        <Section info={plate} columns={['CTP制版', '单价', '数量', '总价', '平面设计/排版', '单价', '数量', '总价']}
+          widths={[17, 10, 9, 12, 17, 10, 9, 12]} rows={plateRows} actions={prepress.actions}/>
+        <Section info={print} columns={['印刷机选用', '类别', '数量', '正反正常色', '正反专色', '贴数', '单价', '总价', '数码印刷', '数量', '单价', '总价']}
+          widths={[10, 11, 7, 7, 6, 5, 7, 10, 10, 7, 7, 9]}
+          rows={printRows} actions={<>{pressOps.actions}<span>机型按千张计价，数量留空跟随正数。</span></>}/>
+        {after.map(section => {
+          const { actions, cells } = operationRows(section.group);
+          const all = section.code === 'D' ? [...partCells, ...cells] : cells;
+          return <Section key={section.code} info={section} rows={threeAcross(all)}
+            columns={[...processHeaders, ...processHeaders, ...processHeaders]}
+            widths={[...processWidths, ...processWidths, ...processWidths]} actions={actions}/>;
+        })}
+        <SheetSummary result={result} quantity={inquiry.request.spec.quantity ?? 0}/>
+        <div className="estimate-signatures">{['营业代表', '核价人', '营业经理', '总经理'].map(role => <span key={role}>{role}</span>)}</div>
+      </div>
     </div>
-    <div className="estimate-sheet-toolbar"><span>可直接在估价单表格内修改单价、数量，也可从工艺库下拉添加品质 / 工艺。</span><div><select value={customCategory} onChange={event => setCustomCategory(event.target.value as CategoryKey)} aria-label="自定义工艺归类">{categoryDefinitions.map(category => <option value={category.key} key={category.key}>{category.title}</option>)}</select><input value={customName} onChange={event => setCustomName(event.target.value)} placeholder="新增品质 / 工艺名称" aria-label="新增品质或工艺名称" /><button type="button" className="estimate-sheet-add" onClick={addCustomProcess}>＋新增工艺</button></div></div>
-
-    <SheetSection title="A 纸张" total={paperTotal} className="estimate-paper-section"><div className="estimate-sheet-scroll"><table className="estimate-sheet-table estimate-paper-grid"><thead><tr><th>拼数</th><th>品牌名称</th><th>用纸规格</th><th>克重</th><th>正数</th><th>印刷申放</th><th>装订申放</th><th>用版数（颜色）</th><th>上机开度</th><th>公斤数</th><th>公斤价</th><th>总价</th></tr></thead><tbody>{recipe.papers.map((paper, index) => { const row = result.papers[index]; return <tr key={paper.id}><td>{row?.nup ?? paper.nup ?? '—'}</td><td><select value={paper.material.code} onChange={event => { const selected = db.materials.find(item => item.code === event.target.value); if (selected) patchPaper(index, { material: { ...selected, pinned: true } }); }} aria-label="选择材料">{db.materials.filter(item => item.enabled).map(item => <option value={item.code} key={item.code}>{item.name}</option>)}{!db.materials.some(item => item.code === paper.material.code) && <option value={paper.material.code}>{paper.material.name}</option>}</select></td><td>{dimension(paper.material.length)} × {dimension(paper.material.width)}</td><td>{paper.material.gsm}g</td><td>{quantity(row?.net)}</td><td>{paper.printWaste || 0}</td><td>{paper.bindWaste || 0}</td><td>{paper.plateCount}（{paper.front}/{paper.back}/{paper.special}）</td><td>{paper.opening || '—'}</td><td>{row?.kg?.toFixed(2) ?? '—'}</td><td><input type="number" value={paper.material.price ?? ''} placeholder="待核价" onChange={event => patchPaper(index, { material: { ...paper.material, price: event.target.value === '' ? null : Number(event.target.value), pinned: true } })} aria-label="公斤价" /></td><td className="money-cell">{amount(row?.material)}</td></tr>; })}</tbody><tfoot><tr><th colSpan={11}>纸价合计</th><th className="money-cell">{amount(paperTotal)}</th></tr></tfoot></table></div></SheetSection>
-
-    <SheetSection title="B 印前" total={prepressTotal}><div className="estimate-sheet-scroll"><table className="estimate-sheet-table estimate-four-grid"><thead><tr><th>CTP制版</th><th>单价</th><th>数量</th><th>总价</th><th>平面设计 / 排版</th><th>单价</th><th>数量</th><th>总价</th></tr></thead><tbody>{recipe.papers.map((paper, index) => <tr key={`plate-${paper.id}`}><td>CTP制版 · {paper.name || `纸张${index + 1}`}</td><td>{amount(paper.platePrice)}</td><td>{paper.plateCount}</td><td className="money-cell">{amount(result.papers[index]?.plate)}</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>)}{recipe.operations.filter(item => item.group === groups[0]).map(item => <tr key={`prepress-${item.id}`}><td>—</td><td>—</td><td>—</td><td>—</td><td>{item.name}</td><td>{amount(item.price)}</td><td>{item.count}</td><td className="money-cell">{amount(operationResults.get(item.id)?.amount)}</td></tr>)}</tbody><tfoot><tr><th colSpan={7}>制版费合计</th><th className="money-cell">{amount(prepressTotal)}</th></tr></tfoot></table></div></SheetSection>
-
-    <SheetSection title="C 印刷" total={printTotal}><div className="estimate-sheet-scroll"><table className="estimate-sheet-table estimate-print-grid"><thead><tr><th>印刷机选用</th><th>类别</th><th>数量</th><th>正反正常色</th><th>正反专色</th><th>贴数</th><th>单价</th><th>总价</th><th>数码印刷</th><th>数量</th><th>单价</th><th>总价</th></tr></thead><tbody>{recipe.papers.map((paper, index) => <tr key={`print-${paper.id}`}><td>{paper.press}</td><td>{paper.name || '常规印刷'}</td><td>{quantity(paper.run ?? result.papers[index]?.net)}</td><td>{paper.front} / {paper.back}</td><td>{paper.special}</td><td>{paper.impressions}</td><td>{amount(paper.pressPrice)}</td><td className="money-cell">{amount(result.papers[index]?.print)}</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>)}</tbody><tfoot><tr><th colSpan={11}>印刷费合计</th><th className="money-cell">{amount(printTotal)}</th></tr></tfoot></table></div></SheetSection>
-
-    {categoryDefinitions.map(category => <ProcessSection key={category.key} category={category} recipe={recipe} result={result} operationResults={operationResults} operations={operationsFor(category)} processes={processesFor(category)} selected={selectedProcess[category.key]} onSelect={value => setSelectedProcess(previous => ({ ...previous, [category.key]: value }))} onAdd={() => addCatalogProcess(category)} onChange={patchOperation} setRecipe={setRecipe} />)}
-
-    <div className="estimate-sheet-summary quote-sheet-summary"><div className="summary-label">纸张及辅料单价<strong>{amount(paperCost + partCost)}</strong><small>纸张 {amount(paperCost)} · 辅料 {amount(partCost)}</small></div><div className="summary-label">制版费<strong>{amount(prepressTotal)}</strong></div><div className="summary-label">印刷单价<strong>{amount(printTotal)}</strong></div><div className="summary-label">装订单价<strong>{amount(bindingCost)}</strong></div><div className="summary-label">运输<strong>{amount(transportCost)}</strong></div><div className="summary-label">总价<strong>{amount(quoteTotal)}</strong></div><div className="summary-metrics"><span>纸张辅料占总价 {quoteTotal ? ((paperCost + partCost) / quoteTotal * 100).toFixed(1) : '0.0'}%</span><span>版占总价 {quoteTotal ? (prepressTotal / quoteTotal * 100).toFixed(1) : '0.0'}%</span><span>印刷占总价 {quoteTotal ? (printTotal / quoteTotal * 100).toFixed(1) : '0.0'}%</span><span>装订占总价 {quoteTotal ? (bindingCost / quoteTotal * 100).toFixed(1) : '0.0'}%</span><span>运输占总价 {quoteTotal ? (transportCost / quoteTotal * 100).toFixed(1) : '0.0'}%</span><span>单价 {amount(result.unitPrice)}</span></div><div className="summary-cost-lines"><span>材料成本总额 <b>{amount(paperCost + partCost)}</b></span><span>可变成本总额 <b>{amount(result.cost)}</b></span><span>可变成本折扣 <b>0.00%</b></span><span>折扣金额 <b>¥0.00</b></span><span>可变成本折后总额 <b>{amount(result.cost)}</b></span><span>实际报出单价 <b>{amount(result.unitPrice)}</b></span></div><div className="summary-final"><span>利率 {profitRate.toFixed(1)}%</span><span>比正常工价盈亏金额 {amount(result.profit)}</span><span>折后总额 {amount(quoteTotal)}</span><span>折扣单价 {amount(result.unitPrice)}</span><span>可变成本比例 {quoteTotal ? (result.cost / quoteTotal * 100).toFixed(1) : '0.0'}%</span><strong>实报出总额 {amount(quoteTotal)}</strong></div></div>
-    <div className="estimate-sheet-footer-sign"><span>营业代表：________________</span><span>核价人：________________</span><span>营业经理：________________</span><span>总经理：________________</span></div><div className="estimate-sheet-warning">示例表中存在 #NAME? / #REF! 公式异常，此处按当前系统试算结果展示，提交前请人工复核。</div>
+    <p className="estimate-footnote">金额按当前明细试算，请复核纸价与装订材料费。实报含税，税前差额见核价汇总。</p>
   </section>;
 }
 
-function SheetSection({ title, total, className = '', children }: { title: string; total: number; className?: string; children: ReactNode }) { return <section className={`estimate-sheet-section ${className}`}><div className="estimate-section-title"><strong>{title}</strong><span>小计 <b>{amount(total)}</b></span></div>{children}</section>; }
-
-function ProcessSection({ category, recipe, result, operationResults, operations, processes, selected, onSelect, onAdd, onChange, setRecipe }: { category: typeof categoryDefinitions[number]; recipe: Recipe; result: Estimate; operationResults: Map<string, Estimate['operations'][number] | undefined>; operations: Operation[]; processes: Process[]; selected: string; onSelect: (value: string) => void; onAdd: () => void; onChange: (id: string, patch: Partial<Operation>) => void; setRecipe: (recipe: Recipe) => void; }) {
-  const partRows = category.key === 'binding-material' ? recipe.parts : [];
-  const total = partRows.reduce((sum, _part, index) => sum + (result.parts[index] ?? 0), 0) + operations.reduce((sum, op) => sum + (operationResults.get(op.id)?.amount ?? 0), 0);
-  return <SheetSection title={category.title} total={total}><div className="estimate-sheet-scroll"><table className="estimate-sheet-table estimate-four-grid"><thead><tr><th>工艺</th><th>单价</th><th>数量</th><th>总价</th></tr></thead><tbody>{partRows.map((part, index) => <tr key={part.id}><td>{part.name || '装订部件'} · {part.material || '自定义材料'}</td><td><input type="number" value={part.price ?? ''} placeholder="待核价" onChange={event => setRecipe({ ...recipe, parts: recipe.parts.map((item, i) => i === index ? { ...item, price: event.target.value === '' ? null : Number(event.target.value) } : item) })} aria-label="材料单价" /></td><td>{quantity(part.count)}</td><td className="money-cell">{amount(result.parts[index])}</td></tr>)}{!partRows.length && !operations.length && <tr><td colSpan={4} className="estimate-empty-row">暂无明细，使用下方选择器添加</td></tr>}{operations.map(op => <OperationRow key={op.id} operationItem={op} result={operationResults.get(op.id)} processes={processes} onChange={patch => onChange(op.id, patch)} />)}</tbody></table></div><div className="estimate-section-footer"><select value={selected} onChange={event => onSelect(event.target.value)} aria-label={`${category.title}工艺库`}><option value="">从工艺库添加品质 / 工艺</option>{processes.map(item => <option key={item.code} value={item.code}>{item.name} · {item.price == null ? '待核价' : money(item.price)}</option>)}</select><button type="button" onClick={onAdd}>添加到本组</button></div></SheetSection>;
+function threeAcross(cells: ReactNode[]) {
+  return Array.from({ length: Math.max(1, Math.ceil(cells.length / 3)) }, (_, i) => <Fragment key={i}>
+    {[0, 1, 2].map(n => <Fragment key={n}>{cells[i * 3 + n] ?? <Blank/>}</Fragment>)}
+  </Fragment>);
 }
 
-function OperationRow({ operationItem, result, processes, onChange }: { operationItem: Operation; result?: Estimate['operations'][number]; processes: Process[]; onChange: (patch: Partial<Operation>) => void; }) { return <tr><td><select value={operationItem.code} onChange={event => { const selected = processes.find(item => item.code === event.target.value); onChange(selected ? { ...selected, count: operationItem.count, id: operationItem.id, pinned: true } : { code: event.target.value }); }} aria-label="选择品质或工艺"><option value="">自定义工艺</option>{processes.map(item => <option value={item.code} key={item.code}>{item.name}</option>)}</select></td><td><input type="number" min="0" value={operationItem.price ?? ''} placeholder="待核价" onChange={event => onChange({ price: event.target.value === '' ? null : Number(event.target.value) })} aria-label="工艺单价" /></td><td><input type="number" min="0" value={operationItem.count} onChange={event => onChange({ count: Number(event.target.value) })} aria-label="工艺数量" /><small className="basis-note">{operationItem.basis}</small></td><td className="money-cell">{operationItem.price == null ? '待核价' : amount(result?.amount)}</td></tr>; }
+function SheetSummary({ result, quantity }: { result: Estimate; quantity: number }) {
+  // 原表第 64–67 行。总价是 A–H 成本，实报出总额才是含税报出价。
+  const { costs, cost, total } = result;
+  const supplies = round(costs.纸张 + costs.部件 + costs.装订材料);
+  const plates = round(result.papers.reduce((sum, p) => sum + p.plate, 0));
+  const binding = round(costs.装订加工 + costs.手工 + costs.外发);
+  const material = round(supplies + plates);
+  const variable = round(costs.印前 - plates + costs.印刷 + costs.装订加工 + costs.手工);
+  const each = (amount: number) => quantity > 0 ? unitPrice(amount / quantity) : '—';
+  const ratios = [supplies, plates, costs.印刷, binding, costs.运输].map(value => percent(value, cost));
+  const rows = [
+    [['纸张及辅料单价', '制版费', '印刷单价', '装订单价', '运输', '总价'],
+      [each(supplies), money(plates), each(costs.印刷), each(binding), each(costs.运输), money(cost)]],
+    [['纸张辅料占总价', '版占总价', '印刷占总价', '装订占总价', '运输占总价', '单价'], [...ratios, each(cost)]],
+    [['材料成本总额', '可变成本总额', '可变成本折扣', '折扣金额', '可变成本折后总额', '实际报出单价'],
+      [money(material), money(variable), '未设置', '—', money(variable), each(total)]],
+    [['利率', '比正常工价盈亏金额', '折后总额', '折扣单价', '可变成本比例', '实报出总额'],
+      [percent(total - cost, total), money(total - cost), money(total), each(total), percent(total - cost, variable), money(total)]],
+  ];
+  return <table className="estimate-summary-table" aria-label="报价汇总">
+    <caption>
+      <span>增值率　{result.issues.length ? '—' : percent(total - material - costs.外发 - costs.运输, total)}</span>
+      <span>总价为 A–H 成本合计，实报出总额含税。</span>
+    </caption>
+    <tbody>
+    {rows.map(([labels, values]) => <tr key={labels[0]}>
+      {labels.map((label, i) => <Fragment key={label}>
+        <th>{label}</th><td>{result.issues.length ? (i === 5 ? <Pending/> : '—') : values[i]}</td>
+      </Fragment>)}
+    </tr>)}
+  </tbody></table>;
+}

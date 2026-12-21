@@ -11,7 +11,7 @@ const readers = new Set<() => Promise<void>>();
 export const refresh = () => Promise.all([...readers].map(read => read()));
 
 async function request<T>(target: string, role: Role, body?: Action): Promise<T> {
-  const response = await fetch('/api/' + target, {
+  const response = await fetch('./api/' + target, {
     method: body ? 'POST' : 'GET',
     cache: 'no-store',
     headers: { 'X-Demo-Role': role, 'Content-Type': 'application/json' },

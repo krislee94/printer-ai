@@ -1,226 +1,259 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { usePortal, usePost } from '../quotation/session';
+import { canRevise, completeSpec, draftFromInquiry, selectedInquiry, updateChatDraft, type ChatDraft } from '../quotation/conversation';
+import type { PublicInquiry } from '../quotation/model';
+import { usePortal } from '../quotation/session';
+import { fmtDate, fmtTime } from '../services/utils';
+import { quantityText } from '../components/Fields';
+import ChatDetails, { DraftCard, InquiryCard, type DetailTab } from '../components/ChatDetails';
 import CustomerForm, { type StartRequest } from '../components/CustomerForm';
 import Icon from '../components/Icon';
 
-type Message = {
-  id: number;
-  role: 'assistant' | 'customer' | 'system';
-  text?: string;
-  time: string;
-  kind?: 'requirements' | 'quote' | 'file';
-};
+type Message = { text: string; reply: string; time: number };
+type Thread = { draft?: ChatDraft; input: string; messages: Message[] };
+const empty: Thread = { input: '', messages: [] };
+const threadId = (q?: PublicInquiry) => q ? q.id + '/' + q.version : 'new';
+const stamp = (time: number) => fmtDate(time) === fmtDate(Date.now()) ? fmtTime(time, false) : fmtDate(time).slice(5);
 
-type DetailTab = 'summary' | 'quote' | 'files';
-
-const initialMessages: Message[] = [
-  {
-    id: 1,
-    role: 'assistant',
-    text: '你好，我是印刷报价助手。告诉我产品名称、尺寸、数量、纸张 / 工艺和交期，我会帮你整理资料并生成估价单。',
-    time: '09:41',
-  },
-  {
-    id: 2,
-    role: 'assistant',
-    text: '先补充下面这些信息，支持直接粘贴需求，也可以上传报价单、设计稿或样品照片。',
-    time: '09:41',
-    kind: 'requirements',
-  },
-  {
-    id: 3,
-    role: 'customer',
-    text: '兑换券，10000 份，成品 150×60mm。铜版纸，不干胶覆膜，6 月 28 日前交付。',
-    time: '09:42',
-  },
-  {
-    id: 4,
-    role: 'assistant',
-    text: '收到，我已识别为订单 25/02300。还缺少收货地址和是否需要设计排版，其他信息可以先进入核价。',
-    time: '09:42',
-  },
-  {
-    id: 5,
-    role: 'assistant',
-    text: '资料收集进度 4/6',
-    time: '09:43',
-    kind: 'requirements',
-  },
-  {
-    id: 6,
-    role: 'assistant',
-    text: '根据示例估价单已生成一版报价草稿，金额会在资料补齐后再次校验。',
-    time: '09:44',
-    kind: 'quote',
-  },
-];
-
-const conversations = [
-  { name: '报价助手', subtitle: '报价草稿已生成', avatar: '报', tone: 'green', unread: 2 },
-  { name: '业务顾问 · 林晓', subtitle: '可以帮你确认交期', avatar: '林', tone: 'blue', unread: 0 },
-  { name: '印前预检', subtitle: '等待上传设计稿', avatar: '检', tone: 'orange', unread: 0 },
-];
-
-const quoteRows = [
-  ['纸张与材料', '¥2,490.00'],
-  ['制版', '¥622.24'],
-  ['印刷', '¥2,996.00'],
-  ['装订加工', '¥650.00'],
-  ['手工与运输', '¥141.00'],
-];
-
-export default function ProductConsole() {
-  const [messages, setMessages] = useState(initialMessages);
-  const [draft, setDraft] = useState('');
-  const [detailTab, setDetailTab] = useState<DetailTab>('summary');
-  const [toast, setToast] = useState('');
-  const [quoteConfirmed, setQuoteConfirmed] = useState(false);
-  const [requestStart, setRequestStart] = useState<StartRequest>();
-  const [params] = useSearchParams();
-  const { inquiries } = usePortal();
-  const { post, busy } = usePost();
-  const activeInquiry = inquiries.find(item => item.id === params.get('id')) ?? inquiries[0];
-
-  const showToast = (text: string) => {
-    setToast(text);
-    window.setTimeout(() => setToast(''), 2400);
-  };
-
-  const addMessage = (text: string, role: Message['role'] = 'customer') => {
-    setMessages(items => [...items, { id: Date.now(), text, role, time: '刚刚' }]);
-  };
-
-  const sendMessage = (value = draft) => {
-    const text = value.trim();
-    if (!text) return;
-    addMessage(text);
-    setDraft('');
-    window.setTimeout(() => {
-      setMessages(items => [...items, {
-        id: Date.now() + 1,
-        role: 'assistant',
-        text: '已记录。我会把这条信息同步到报价单，资料齐全后再提醒你确认。',
-        time: '刚刚',
-      }]);
-    }, 350);
-  };
-
-  const handleQuickReply = (text: string) => {
-    addMessage(text);
-    if (text.includes('\u8865\u5145')) {
-      setRequestStart(activeInquiry ? { source: activeInquiry, withFile: true } : { withFile: true });
-      return;
-    }
-    if (text.includes('\u4e0a\u6b21') && activeInquiry) {
-      setRequestStart({ source: activeInquiry });
-      return;
-    }
-    window.setTimeout(() => {
-      setMessages(items => [...items, {
-        id: Date.now() + 1,
-        role: 'assistant',
-        text: '??????????????????????????????',
-        time: '??',
-      }]);
-    }, 300);
-  };
-
-  const confirmQuote = async () => {
-    if (activeInquiry?.offer) {
-      const accepted = await post({
-        kind: 'accept',
-        id: activeInquiry.id,
-        revision: activeInquiry.revision,
-        offerId: activeInquiry.offer.id,
-        expectedTotal: activeInquiry.offer.total,
-      }, '???????????????');
-      if (!accepted) return;
-    }
-    setQuoteConfirmed(true);
-    setDetailTab('quote');
-    addMessage('?????????????????');
-    showToast(activeInquiry?.offer ? '???????' : '?????????????????');
-  };
-
-  const uploadFile = () => {
-    setRequestStart(activeInquiry ? { source: activeInquiry, withFile: true } : { withFile: true });
-  };
-
-  return (
-    <div className="quotation-prototype">
-      <div className="wecom-shell">
-        <header className="wecom-topbar">
-          <div className="wecom-brand"><span className="brand-mark">印</span><div><strong>印刷报价助手</strong><small>客户服务工作台</small></div></div>
-          <div className="topbar-status"><i />服务在线</div>
-          <div className="topbar-actions"><Link to="/admin">打开报价后台</Link><button aria-label="更多操作" onClick={() => showToast('更多操作已收起')}>•••</button></div>
-        </header>
-
-        <div className="wecom-body">
-          <aside className="wecom-rail" aria-label="主导航">
-            <button className="rail-avatar" aria-label="我的账号">客</button>
-            <div className="rail-menu">
-              <button className="rail-button active" aria-label="会话"><Icon name="chat" size={19} /><b>2</b></button>
-              <button className="rail-button" aria-label="联系人" onClick={() => showToast('联系人列表已在演示版隐藏')}><Icon name="user" size={19} /></button>
-              <button className="rail-button" aria-label="文件" onClick={() => setDetailTab('files')}><Icon name="file" size={19} /></button>
-            </div>
-            <button className="rail-button rail-bottom" aria-label="设置" onClick={() => showToast('当前为原型演示')}><span>⚙</span></button>
-          </aside>
-
-          <aside className="conversation-panel">
-            <div className="conversation-heading"><div><h1>消息</h1><p>企业微信会话</p></div><button onClick={() => showToast('新会话入口已预留')} aria-label="新建会话"><Icon name="add" size={17} /></button></div>
-            <label className="search-field"><Icon name="search" size={15} /><input placeholder="搜索会话" /></label>
-            <div className="conversation-tabs"><button className="active">全部 <b>3</b></button><button>未读 <b>2</b></button></div>
-            <div className="conversation-list">
-              {conversations.map((conversation, index) => <button key={conversation.name} className={`conversation-row ${index === 0 ? 'selected' : ''}`} onClick={() => index !== 0 && showToast(`已切换到 ${conversation.name}`)}>
-                <span className={`conversation-avatar ${conversation.tone}`}>{conversation.avatar}</span>
-                <span className="conversation-copy"><strong>{conversation.name}</strong><small>{conversation.subtitle}</small></span>
-                <span className="conversation-meta"><small>{index === 0 ? '09:44' : '昨天'}</small>{conversation.unread > 0 && <b>{conversation.unread}</b>}</span>
-              </button>)}
-            </div>
-            <div className="conversation-tip"><span>✦</span><p>把需求发给报价助手，资料和报价会自动归档。</p></div>
-          </aside>
-
-          <main className="chat-panel">
-            <header className="chat-header"><div className="assistant-avatar">报</div><div><strong>报价助手</strong><span><i />正在服务 · 自动整理需求</span></div><div className="chat-header-actions"><span className="customer-label">山岚茶集</span><button aria-label="聊天设置" onClick={() => showToast('会话设置已打开')}><Icon name="down" size={17} /></button></div></header>
-            <div className="chat-scroll" aria-live="polite">
-              <div className="chat-day">今天 09:41</div>
-              {messages.map(message => <MessageBubble key={message.id} message={message} onViewQuote={() => setDetailTab('quote')} />)}
-            </div>
-            <div className="quick-actions"><button onClick={() => handleQuickReply('补充资料')}>补充资料</button><button onClick={() => handleQuickReply('按上次规格再算一版')}>按上次规格再算一版</button><button onClick={() => setDetailTab('quote')}>查看报价单</button></div>
-            <div className="composer"><div className="composer-toolbar"><button onClick={uploadFile} aria-label="上传文件"><Icon name="file" size={17} /></button><button onClick={() => showToast('语音功能已预留')} aria-label="语音">◉</button><span>Enter 发送，Shift + Enter 换行</span></div><textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} placeholder="输入产品、数量、工艺或交期" rows={2} /><div className="composer-footer"><span>消息将同步到企业微信会话</span><button className="send-button" disabled={!draft.trim()} onClick={() => sendMessage()}><Icon name="send" size={15} />发送</button></div></div>
-          </main>
-
-          <aside className="detail-panel">
-            <div className="detail-tabs"><button className={detailTab === 'summary' ? 'active' : ''} onClick={() => setDetailTab('summary')}>订单摘要</button><button className={detailTab === 'quote' ? 'active' : ''} onClick={() => setDetailTab('quote')}>估价单</button><button className={detailTab === 'files' ? 'active' : ''} onClick={() => setDetailTab('files')}>文件</button></div>
-            {detailTab === 'summary' && <SummaryPanel onConfirm={confirmQuote} onReview={() => setRequestStart(activeInquiry ? { source: activeInquiry } : { withFile: true })} quoteConfirmed={quoteConfirmed} busy={busy} />}
-            {detailTab === 'quote' && <QuotePanel onConfirm={confirmQuote} quoteConfirmed={quoteConfirmed} busy={busy} />}
-            {detailTab === 'files' && <FilesPanel onUpload={uploadFile} />}
-          </aside>
-        </div>
-      </div>
-      {requestStart && <CustomerForm start={requestStart} onClose={() => setRequestStart(undefined)} />}
-      {toast && <div className="prototype-toast" role="status">{toast}</div>}
+function Bubble({ time, mine, children }: { time?: number; mine?: boolean; children: ReactNode }) {
+  return <div className={'pc-message' + (mine ? ' mine' : '')}>
+    {!mine && <span className="pc-bot"><Icon name="chat" size={17}/></span>}
+    <div><small>{mine ? '我' : '报价助手'}{time && <time> {fmtTime(time, false)}</time>}</small>
+      <div className="pc-bubble">{children}</div>
     </div>
-  );
-}
-
-function MessageBubble({ message, onViewQuote }: { message: Message; onViewQuote: () => void }) {
-  if (message.role === 'system') return <div className="system-message">{message.text}</div>;
-  return <div className={`message-row ${message.role}`}>
-    {message.role === 'assistant' && <span className="message-avatar">报</span>}
-    <div className="message-stack"><span className="message-author">{message.role === 'assistant' ? '报价助手' : '我'}</span><div className={`message-bubble ${message.kind || ''}`}>{message.text}{message.kind === 'file' && <div className="file-card"><Icon name="file" size={18} /><span><strong>{message.text}</strong><small>Excel · 已上传</small></span></div>}{message.kind === 'requirements' && message.text?.includes('进度') && <div className="progress-card"><div><span>产品信息</span><b>已完成</b></div><div><span>数量与尺寸</span><b>已完成</b></div><div><span>纸张与工艺</span><b>已完成</b></div><div><span>交期 / 地址</span><em>待补充</em></div><div className="progress-bar"><i /></div><small>还差 2 项资料即可提交核价</small></div>}{message.kind === 'quote' && <div className="quote-card"><div className="quote-card-head"><span>报价单 · 25/02300</span><b>草稿</b></div><strong className="quote-price">¥6,900.00</strong><span className="quote-subline">约 ¥0.69 / 份 · 有效期 7 天</span><div className="quote-specs"><span>10000 份</span><span>150×60mm</span><span>铜版纸 · 覆膜</span></div><button onClick={onViewQuote}>查看明细 <Icon name="arrow" size={14} /></button></div>}</div><time>{message.time}</time></div>
   </div>;
 }
 
-function SummaryPanel({ onConfirm, onReview, quoteConfirmed, busy }: { onConfirm: () => void; onReview: () => void; quoteConfirmed: boolean; busy: boolean }) {
-  return <div className="detail-content"><section className="customer-card"><div className="customer-avatar">山</div><div><strong>山岚茶集</strong><small>杭州山岚茶业有限公司</small></div><span className="online-badge">在线</span></section><section className="detail-section"><div className="section-title"><strong>资料收集</strong><span>4 / 6</span></div><div className="mini-progress"><i /></div><dl className="summary-list"><div><dt>订单号</dt><dd>25/02300</dd></div><div><dt>产品</dt><dd>兑换券</dd></div><div><dt>数量</dt><dd>10,000 份</dd></div><div><dt>规格</dt><dd>150 × 60 mm</dd></div><div><dt>工艺</dt><dd>铜版纸 · 覆膜</dd></div><div><dt>交期</dt><dd>6 月 28 日前</dd></div></dl></section><section className="detail-section"><div className="section-title"><strong>待补充</strong><span className="warning-text">2 项</span></div><button className="missing-field" onClick={() => onReview()}><span>＋</span><div><b>收货地址</b><small>影响运输费用</small></div><Icon name="arrow" size={14} /></button><button className="missing-field" onClick={() => onReview()}><span>＋</span><div><b>是否需要设计</b><small>可由印前预检协助</small></div><Icon name="arrow" size={14} /></button></section><section className="review-card"><span>估价草稿</span><strong>¥6,900.00</strong><small>含税预估 · 资料补齐后复核</small><button className="primary-small" disabled={busy} onClick={onConfirm}>{quoteConfirmed ? '已提交审核' : '确认需求并发起审核'}</button></section></div>;
+function orderMessage(q: PublicInquiry) {
+  switch (q.status) {
+    case '待您确认': return '您的正式报价已发布，请核对金额、交期和交付条件。';
+    case '已接受': return '已收到您的确认，正在等待营业员核对。';
+    case '已登记': return '营业员已核对登记，生产安排将另行确认。';
+    case '已过期': return '本版报价已过期，可以申请重新核价。';
+    default: return '询价已提交，报价员正在核对规格和费用。';
+  }
 }
 
-function QuotePanel({ onConfirm, quoteConfirmed, busy }: { onConfirm: () => void; quoteConfirmed: boolean; busy: boolean }) {
-  return <div className="detail-content"><div className="quote-panel-title"><div><span className="eyebrow">估价单</span><strong>25/02300</strong></div><span className="draft-badge">{quoteConfirmed ? '待审核' : '草稿'}</span></div><div className="quote-total"><small>含税预估总价</small><strong>¥6,900.00</strong><span>单价约 ¥0.69 / 份</span></div><div className="quote-lines">{quoteRows.map(([label, amount]) => <div key={label}><span>{label}</span><b>{amount}</b></div>)}</div><div className="quote-note">示例估算，附件原表部分公式异常，正式报价前会由核价员复核。</div><button className="primary-small" disabled={busy} onClick={onConfirm}>{quoteConfirmed ? '已提交审核' : '确认报价并发起审核'}</button><button className="outline-small" onClick={() => window.print()}><Icon name="download" size={14} />下载估价单</button></div>;
-}
+export default function ProductConsole() {
+  const { inquiries, templates, customerOnly } = usePortal();
+  const [params, setParams] = useSearchParams();
+  const [threads, setThreads] = useState<Record<string, Thread>>({});
+  const [search, setSearch] = useState('');
+  const [pendingOnly, setPendingOnly] = useState(false);
+  const [form, setForm] = useState<StartRequest>();
+  const searchInput = useRef<HTMLInputElement>(null);
+  const stream = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const q = selectedInquiry(inquiries, params);
+  const key = threadId(q);
+  const thread = threads[key] ?? empty;
+  const { input, messages, draft } = thread;
+  const missing = !q && params.has('id') && params.get('new') !== '1';
+  const stage = params.get('stage');
+  const tab = stage === 'quote' || stage === 'files' ? stage : 'summary';
+  const pane = stage === 'list' ? 'list' : stage === 'summary' || stage === 'files' || stage === 'quote' ? 'detail' : 'chat';
+  const pending = inquiries.filter(item => item.status === '待您确认');
+  const filtered = (pendingOnly ? pending : inquiries).filter(({ id, request: r }) =>
+    [id, r.customer, r.name, r.po, r.spec.paper, r.spec.size].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+  const workspace = q ? '/workspace?stage=darkroom&id=' + encodeURIComponent(q.id) : '/workspace';
+  const reviseDraft = canRevise(q, draft);
+  const note = messages.map(message => message.text).join('\n');
 
-function FilesPanel({ onUpload }: { onUpload: () => void }) {
-  return <div className="detail-content"><div className="files-heading"><strong>会话文件</strong><button onClick={onUpload}><Icon name="upload" size={14} />上传</button></div><div className="file-list"><div className="file-row"><span className="file-type xlsx">表</span><div><strong>估价单示例.xlsx</strong><small>已解析 · 42 KB</small></div><Icon name="check" size={14} /></div><div className="file-row"><span className="file-type docx">文</span><div><strong>收集资料.docx</strong><small>业务流程 · 2.6 MB</small></div><Icon name="check" size={14} /></div></div><div className="upload-drop" onClick={onUpload}><Icon name="upload" size={18} /><span>点击上传需求表、设计稿或样品</span><small>支持 xlsx、docx、pdf、jpg</small></div></div>;
+  // Pin the initial selection so polling cannot move an open conversation to another order.
+  useEffect(() => {
+    if (params.has('id') || params.get('new') === '1') return;
+    const next = new URLSearchParams(params);
+    if (q) next.set('id', q.id);
+    else next.set('new', '1');
+    setParams(next, { replace: true });
+  }, [params, q, setParams]);
+  useEffect(() => {
+    document.title = (q?.request.name || '印刷报价助手') + ' · 中华印刷 PrintAI';
+  }, [q?.request.name]);
+  useEffect(() => {
+    const node = stream.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [key, messages.length, q?.status, pane]);
+
+  function update(patch: Partial<Thread>) {
+    setThreads(all => ({ ...all, [key]: { ...(all[key] ?? empty), ...patch } }));
+  }
+  function select(id?: string) {
+    if (!id) { setSearch(''); setPendingOnly(false); }
+    setParams(id ? { id } : { new: '1' });
+    setForm(undefined);
+  }
+  function show(next?: DetailTab | 'list') {
+    const target = new URLSearchParams(params);
+    if (next) target.set('stage', next);
+    else target.delete('stage');
+    setParams(target, { replace: true });
+  }
+  function send() {
+    const text = input.trim();
+    if (!text || missing) return;
+    const base = draft || (q ? draftFromInquiry(q) : undefined);
+    const parsed = updateChatDraft(base, text, templates);
+    const product = parsed.draft.spec.product;
+    if (!parsed.changes.length && !draft && q && /^(查看)?(正式)?报价(单)?[？?]?$/.test(text)) {
+      update({ input: '' });
+      show('quote');
+      return;
+    }
+    const reply = !product ? '请再告诉我产品名称，例如兑换券、包装盒或画册。' :
+      !parsed.draft.templateId ? '当前没有对应的产品模板，请在询价单里选择可用模板。' :
+      q && !canRevise(q, parsed.draft) ? '将按新询价整理，原单保持不变。' :
+      parsed.changes.length ? '已整理到草稿，' + parsed.changes.join('，') + '。' :
+      '已记入草稿的补充说明。请核对后提交给报价员。';
+    update({ input: '', draft: parsed.draft, messages: [...messages, { text, reply, time: Date.now() }] });
+    show();
+    composer.current?.focus();
+  }
+  function revise() {
+    if (!q) return;
+    setForm({
+      revise: q, spec: reviseDraft ? draft?.spec : undefined,
+      message: (reviseDraft && note) || (q.status === '已过期' ? '请按当前规格重新核价。' : ''),
+    });
+  }
+  function review(withFile = false) {
+    if (!withFile && reviseDraft) return revise();
+    const source = draft ?? (q ? draftFromInquiry(q) : undefined);
+    setForm({ withFile, message: note, ...source });
+  }
+  function done(id: string) {
+    if (!form?.source) {
+      setThreads(all => {
+        const next = { ...all };
+        delete next[key];
+        return next;
+      });
+    }
+    setPendingOnly(false);
+    setSearch('');
+    select(id);
+  }
+
+  return <div className="pc-app">
+    <div className="wecom-shell">
+      <header className="pc-top">
+        <span className="pc-logo">印</span><strong>印刷报价助手</strong>
+        <span className="pc-mode">本机演示</span>
+        <nav>
+          <Link to={workspace}><Icon name="box" size={16}/>打样工作台</Link>
+          {!customerOnly && <Link to={q ? '/admin/costing?id=' + encodeURIComponent(q.id) : '/admin'}><Icon name="work" size={16}/>管理后台</Link>}
+        </nav>
+      </header>
+      <div className={'pc-body pc-show-' + (missing && pane !== 'list' ? 'chat' : pane)}>
+        <nav className="pc-rail" aria-label="客户导航">
+          <button onClick={() => { show('list'); searchInput.current?.focus(); }} className={tab !== 'files' ? 'active' : ''} aria-label="询价会话" title="询价会话"><Icon name="chat" size={21}/></button>
+          <Link to="/inquiries" aria-label="我的询价" title="我的询价"><Icon name="history" size={21}/></Link>
+          <button onClick={() => show('files')} className={tab === 'files' ? 'active' : ''} disabled={missing} aria-label="会话文件" title="会话文件"><Icon name="file" size={21}/></button>
+          <Link to={q ? '/workspace?stage=track&id=' + encodeURIComponent(q.id) : '/workspace?stage=track'} aria-label="生产进度" title="生产进度"><Icon name="box" size={21}/></Link>
+        </nav>
+        <aside className="pc-list" aria-label="询价会话">
+          <div className="pc-between">
+            <button className="pc-list-toggle" aria-label="返回聊天" onClick={() => show()}><Icon name="back"/></button>
+            <h1>消息</h1>
+            <button type="button" className="pc-new" aria-label="新建询价" title="新建询价" onClick={() => select()}><Icon name="add" size={19}/></button>
+          </div>
+          <label className="pc-search"><Icon name="search" size={16}/>
+            <input ref={searchInput} type="search" aria-label="搜索会话" placeholder="搜索客户、产品或单号" value={search} onChange={event => setSearch(event.target.value)}/>
+          </label>
+          <div className="pc-tabs">
+            <button aria-pressed={!pendingOnly} onClick={() => setPendingOnly(false)}>全部 {inquiries.length}</button>
+            <button aria-pressed={pendingOnly} onClick={() => setPendingOnly(true)}>待确认 {pending.length}</button>
+          </div>
+          <div className="pc-list-scroll">
+            {!pendingOnly && !search && (key === 'new' && !missing || threads.new?.draft) &&
+              <button className="pc-row" aria-current={!q && !missing} onClick={() => select()}>
+                <span className="pc-initial"><Icon name="edit" size={17}/></span>
+                <span><b>新询价</b><small>{threads.new?.draft?.name || '未提交'}</small></span>
+              </button>}
+            {filtered.map(item => <button className="pc-row" key={item.id} title={item.request.name + ' · ' + item.id} aria-current={q?.id === item.id} onClick={() => select(item.id)}>
+              <span className="pc-initial">{item.request.customer.slice(0, 1)}</span>
+              <span>
+                <span className="pc-between"><b>{item.request.name}</b><time>{stamp(item.updated)}</time></span>
+                <span className="pc-between"><small>{item.request.customer}</small>
+                  <em className={item.status === '待您确认' ? 'pending' : ''}>{threads[threadId(item)]?.draft ? '草稿' : item.status}</em>
+                </span>
+              </span>
+            </button>)}
+            {!filtered.length && (search || pendingOnly) && <div className="pc-blank">
+              <p>{search ? '未找到匹配的询价' : '暂无待确认报价'}</p>
+              <button className="text-link" onClick={() => {setPendingOnly(false); setSearch('');}}>显示全部</button>
+            </div>}
+          </div>
+          <Link className="pc-history" to="/inquiries"><Icon name="history" size={15}/>我的询价<Icon name="arrow" size={14}/></Link>
+        </aside>
+
+        {missing ? <main className="pc-blank" role="alert">
+          <h2>找不到这张询价单</h2><p>请从会话列表重新选择。</p>
+          <button className="pc-primary" onClick={() => select(inquiries[0]?.id)}>返回会话</button>
+        </main> : <>
+          <main className="pc-chat">
+            <header className="pc-chat-head">
+              <button className="pc-list-toggle" aria-label="会话列表" onClick={() => show('list')}><Icon name="back"/></button>
+              <div><h2>{q?.request.name || '新询价'}</h2><p>{q ? q.request.customer + ' · ' + q.id : '告诉我您的印刷需求'}</p></div>
+              {q?.sample && <span className="sample-mark">示例</span>}
+              <button className="pc-details-toggle" onClick={() => show('summary')}>详情<Icon name="arrow" size={14}/></button>
+              {q && <button className="pc-new" aria-label="新建询价会话" title="新建询价会话" onClick={() => select()}><Icon name="add"/></button>}
+            </header>
+            <div className="pc-stream" ref={stream} role="log" aria-label="聊天消息">
+              {q ? <>
+                <div className="pc-day">{fmtDate(q.created)}</div>
+                <Bubble mine time={q.created}>{q.request.description || q.request.name + ' · ' + quantityText(q.request.spec)}</Bubble>
+                {q.request.file && <button className="pc-chat-file" onClick={() => show('files')}><Icon name="file" size={15}/>{q.request.file.name}</button>}
+                {fmtDate(q.updated) !== fmtDate(q.created) && <div className="pc-day">{fmtDate(q.updated)}</div>}
+                {q.feedback && <div className="pc-day">最新回复 · {q.feedback}</div>}
+                <Bubble time={q.updated}>{orderMessage(q)}<InquiryCard inquiry={q} onOpen={() => show('quote')}/></Bubble>
+              </> : <Bubble>您好，请告诉我想印什么、数量和尺寸，我会整理一份可修改的询价草稿。
+                <div className="pc-example">例如，兑换券 1 万张，150×60 mm，140g 哑铜纸，双面印刷。</div>
+                {!draft?.spec.product && templates.length > 0 && <div className="pc-actions pc-start" aria-label="按模板询价">
+                  {templates.slice(0, 5).map(t => <button key={t.id} onClick={() => setForm({
+                    templateId: t.id, name: t.name, customer: draft?.customer,
+                    spec: completeSpec(t.spec, draft?.spec), message: note,
+                  })}>{t.name}</button>)}
+                </div>}
+              </Bubble>}
+              {messages.map((message, index) => <div key={index}>
+                <Bubble mine time={message.time}>{message.text}</Bubble>
+                <Bubble time={message.time}>{message.reply}
+                  {draft?.spec.product && index === messages.length - 1 &&
+                    <DraftCard draft={draft} revise={reviseDraft} onReview={() => review()}/>}
+                </Bubble>
+              </div>)}
+            </div>
+            <div className="pc-actions">
+              <button onClick={() => review()}>{draft ? '核对草稿' : reviseDraft ? '补充资料' : '填写询价单'}</button>
+              {q && <button onClick={() => setForm({ source: q })}>按原单再印</button>}
+              {q && <button onClick={() => show('quote')}>{q.offer ? '查看报价单' : '查看进度'}</button>}
+              {draft && <button onClick={() => update({ draft: undefined, messages: [] })}>清空草稿</button>}
+            </div>
+            <div className="pc-compose">
+              <div className="pc-between">
+                <button onClick={() => review(true)}><Icon name="upload" size={16}/>{q ? '带附件新建询价' : '上传文件询价'}</button>
+                <span>Enter 发送，Shift + Enter 换行</span>
+              </div>
+              <textarea ref={composer} value={input} rows={2} maxLength={4000} aria-label="输入印刷需求"
+                placeholder={q ? '例如，改成 2 万张，再加一道烫金' : '输入产品、数量、尺寸、材质或工艺'}
+                onChange={event => update({ input: event.target.value })}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+                    event.preventDefault();
+                    send();
+                  }
+                }}/>
+              <div className="pc-between"><span>核对并提交后，报价员才会收到需求</span>
+                <button className="pc-primary" disabled={!input.trim()} onClick={send}>发送<Icon name="send" size={15}/></button>
+              </div>
+            </div>
+          </main>
+          <ChatDetails key={key} inquiry={q} draft={draft} tab={tab} open={show} close={() => show()}
+            review={() => review()} revise={revise} upload={() => review(true)}/>
+        </>}
+      </div>
+    </div>
+    {form && <CustomerForm start={form} onDone={done} onClose={() => setForm(undefined)}/>}
+  </div>;
 }

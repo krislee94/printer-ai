@@ -9,25 +9,36 @@ export default function Layout({ children }: { children: ReactNode }) {
   const office = useOffice();
   const portal = usePortal();
   const flash = useFlash();
-  const { data: atelier } = useAtelier();
+  const { data: atelier, workspace } = useAtelier();
 
   const isAdmin = pathname.startsWith('/admin') && !portal.customerOnly;
-  const isFlushWorkspace = pathname === '/' || pathname === '/admin' || /^\/admin\/(costing|production|crm|kb)$/.test(pathname);
+  const isWorkspace = pathname === '/workspace';
+  const hideFooter = isWorkspace || pathname === '/admin' || /^\/admin\/(costing|production|crm|kb)$/.test(pathname);
+  const params = new URLSearchParams(search);
+  const stage = isWorkspace ? params.get('stage') : null;
+  const title = isAdmin ? '管理后台 · 印厂中枢' : isWorkspace
+    ? stage === 'track' ? '生产进度' : stage === 'quote' ? '正式报价单' : '打样工作台'
+    : pathname.startsWith('/preview/') ? '效果预览' : pathname.startsWith('/orders') ? '我的订单' : '我的询价';
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = (isAdmin ? '管理后台 · 印厂中枢' : '暗房工作台') + ' · 中华印刷 PrintAI';
-  }, [pathname, isAdmin]);
+    document.title = title + ' · 中华印刷 PrintAI';
+  }, [pathname, title]);
 
-  const inquiryId=pathname.match(/^\/(?:admin\/quote|inquiries)\/([^/]+)/)?.[1] || new URLSearchParams(search).get('id');
-  const customerPath=inquiryId && isAdmin ? '/?stage=quote&id='+encodeURIComponent(inquiryId) : '/';
-  const costingPath=inquiryId ? '/admin/costing?id='+encodeURIComponent(inquiryId) : '/admin/costing';
+  const orderId = params.get('order') || atelier.selectedTrackOrderId;
+  const order = stage === 'track' ? (orderId ? atelier.orders.find(o => o.id === orderId) : atelier.orders[0]) : undefined;
+  const inquiryId = pathname.match(/^\/(?:admin\/quote|inquiries)\/([^/]+)/)?.[1]
+    ?? (pathname.startsWith('/preview/') ? params.get('from') : null)
+    ?? (pathname === '/admin/costing' || isWorkspace ? params.get('id') : null)
+    ?? (stage === 'track' ? order?.inquiryId : isWorkspace ? workspace.inquiryId : '');
+  const customerPath = inquiryId ? '/?stage=quote&id=' + encodeURIComponent(inquiryId) : '/';
+  const costingPath = inquiryId ? '/admin/costing?id=' + encodeURIComponent(inquiryId) : '/admin/costing';
   const activeRole = isAdmin ? office?.role : 'client';
 
   const handleRoleClick = (target: 'client' | 'pricer' | 'sales' | 'admin') => {
     if (target === 'client') {
       navigate(customerPath);
-      flash('已切换至「客户」暗房工作台视角');
+      flash('已返回客户报价会话');
       return;
     }
     if (office) office.switchRole(target);
@@ -38,7 +49,9 @@ export default function Layout({ children }: { children: ReactNode }) {
     flash(`已切换模拟岗位为「${labels[target]}」`);
   };
 
-  const pendingClientConfirm = portal.inquiries.filter(q => q.status === '待您确认').length;
+  const pendingQuotes = portal.inquiries.filter(q => q.status === '待您确认');
+  const pendingClientConfirm = pendingQuotes.length;
+  const pendingQuote = pendingQuotes.find(q => q.id === inquiryId) || pendingQuotes[0];
   const pendingAdminPricing = office ? office.db.inquiries.filter(q => q.stage === 'pricing' || q.stage === 'sales' || q.stage === 'ready').length : 0;
 
   const notifText =
@@ -53,9 +66,9 @@ export default function Layout({ children }: { children: ReactNode }) {
       : atelier.notif.tone;
   const notifTarget =
     isAdmin && pendingAdminPricing > 0
-      ? '/admin/costing'
-      : !isAdmin && pendingClientConfirm > 0
-        ? '/?stage=quote'
+      ? '/admin/costing?filter=待处理'
+      : !isAdmin && pendingQuote
+        ? '/?stage=quote&id=' + encodeURIComponent(pendingQuote.id)
         : portal.customerOnly && atelier.notif.to.startsWith('/admin') ? '/inquiries' : atelier.notif.to;
 
   return (
@@ -83,7 +96,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <rect x="3" y="4" width="18" height="14" rx="2" />
                 <path d="M8 20h8M12 18v2" />
               </svg>
-              客户端<span className="dk-hide-sm"> · 暗房工作台</span>
+              客户端<span className="dk-hide-sm"> · 报价会话</span>
             </NavLink>
             <NavLink to="/admin" className={() => 'dk-mode-btn' + (isAdmin ? ' active' : '')}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -94,7 +107,8 @@ export default function Layout({ children }: { children: ReactNode }) {
           </nav>
         ) : (
           <nav className="dk-mode-switch" aria-label="客户导航">
-            <NavLink to="/" end className={({ isActive }) => 'dk-mode-btn' + (isActive ? ' active' : '')}>暗房工作台</NavLink>
+            <NavLink to={customerPath} end className="dk-mode-btn">报价会话</NavLink>
+            <NavLink to="/workspace" className={({ isActive }) => 'dk-mode-btn' + (isActive ? ' active' : '')}>打样工作台</NavLink>
             <NavLink to="/inquiries" className={({ isActive }) => 'dk-mode-btn' + (isActive ? ' active' : '')}>
               我的询价{pendingClientConfirm > 0 ? ` (${pendingClientConfirm})` : ''}
             </NavLink>
@@ -118,11 +132,11 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className={'content' + (isFlushWorkspace ? ' flush' : '')}>{children}</main>
+      <main className={'content' + (isWorkspace || isAdmin ? ' flush' : '')}>{children}</main>
 
-      {!isFlushWorkspace && (
+      {!hideFooter && (
         <footer className="app-footer">
-          <span>中华印刷 · PrintAI 暗房工作台</span>
+          <span>中华印刷 · PrintAI</span>
           <span>{isAdmin ? '价格与岗位均为本机演示数据，支持真实核价与发布流转' : '参考价供选型对比，正式报价以核价发布版本为准'}</span>
           {isAdmin && portal.customerUrl && (
             <a className="text-link" href={portal.customerUrl} target="_blank" rel="noreferrer">打开客户专用窗口</a>

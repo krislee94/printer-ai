@@ -13,7 +13,6 @@ import QuotePanel from '../components/QuotePanel';
 import Stepper from '../components/Stepper';
 import { fmtDate, fmtTime, money } from '../services/utils';
 import { useStore } from '../store';
-import { useAtelier } from '../atelier/store';
 
 export function InquiryRows({ list, select }: { list: PublicInquiry[]; select?: (q:PublicInquiry) => void }) {
   return <div className="inquiry-rows">
@@ -38,8 +37,6 @@ export function InquiryRows({ list, select }: { list: PublicInquiry[]; select?: 
 }
 
 export default function Inquiries() {
-  const { dispatch } = useStore();
-  const { workspace } = useAtelier();
   const { inquiries } = usePortal();
   const [params, setParams] = useSearchParams();
   const repeat = params.has('repeat');
@@ -51,7 +48,10 @@ export default function Inquiries() {
   return <div className="stack page">
     <SectionHead title={repeat ? '选择历史询价' : '我的询价'} text={repeat ? '复用原单规格，调整数量和要求后重新核价。' : '查看已发布的报价，或选择原单再次询价。'}>
       {repeat ? <button className="btn" onClick={() => setParams({})}>返回询价列表</button> :
-        <Link className="btn primary" to="/" onClick={() => {workspace.reset();dispatch({type:'resetProject'});}}><Icon name="add"/>新建询价</Link>}
+        <div className="actions">
+          <Link className="btn" to="/workspace"><Icon name="box"/>打样工作台</Link>
+          <Link className="btn primary" to="/?new=1"><Icon name="add"/>新建询价</Link>
+        </div>}
     </SectionHead>
     <section className="card">
       <div className="table-tools">
@@ -78,6 +78,8 @@ export function InquiryDetail() {
     <Link className="back-link" to="/inquiries"><Icon name="back" size={16}/>我的询价</Link>
     <SectionHead title={r.name} text={q.id + ' · V' + q.version + '　' + fmtDate(q.updated) + ' 更新' + (q.sample ? '　示例' : '')}>
       <div className="actions">
+        <Link className="btn" to={'/?stage=quote&id=' + encodeURIComponent(q.id)}><Icon name="chat"/>本单会话</Link>
+        <Link className="btn" to={'/workspace?stage=darkroom&id=' + encodeURIComponent(q.id)}><Icon name="box"/>按此单打样</Link>
         <button className="btn" onClick={() => setStart({ source: q })}><Icon name="history"/>按此单再印</button>
         {!customerOnly && <Link className="btn ghost" to={'/admin/quote/' + q.id}><Icon name="work"/>后台处理此单</Link>}
       </div>

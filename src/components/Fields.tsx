@@ -48,7 +48,7 @@ export function ErrorNote({ message }: { message?: string }) {
   return message ? <div className="warning" role="alert">{message}</div> : null;
 }
 export function AttachmentLink({ file }: { file?: Attachment }) {
-  return file ? <a className="text-link file-link" download={file.name} href={'/api/files/' + file.id}>
+  return file ? <a className="text-link file-link" download={file.name} href={'./api/files/' + file.id}>
     下载 {file.name}（{Math.max(1, Math.round(file.size / 1024))} KB）
   </a> : null;
 }

@@ -14,13 +14,13 @@ export default function ImpositionMap({plan}:{plan:TrialAmount}) {
   return <svg className="dk-layout-map" viewBox="0 0 260 126" role="img" aria-label={nup+' 拼，纸张利用率 '+layout.usage+'%'}>
     <defs>
       <pattern id={id} patternUnits="userSpaceOnUse" width={dx} height={dy}>
-        <rect x={bleed} y={bleed} width={w} height={h} fill="#d4a853" fillOpacity=".22" stroke="#d4a853" strokeWidth={Math.min(dx,dy)*0.018}/>
+        <rect x={bleed} y={bleed} width={w} height={h} fill="var(--primary-soft)" stroke="var(--primary)" strokeWidth={Math.min(dx,dy)*0.018}/>
       </pattern>
     </defs>
     <g transform={'translate('+(260-sheetW*scale)/2+' '+(126-sheetH*scale)/2+') scale('+scale+')'}>
-      <rect width={sheetW} height={sheetH} fill="#211d24" stroke="#797180" strokeWidth={1/scale}/>
+      <rect width={sheetW} height={sheetH} fill="var(--card)" stroke="var(--muted)" strokeWidth={1/scale}/>
       <path d={'M0 0h'+(cols*dx)+'v'+(full*dy)+'H'+(last*dx)+'v'+(last?dy:0)+'H0Z'} fill={'url(#'+id+')'}/>
-      <rect y={sheetH-gripper} width={sheetW} height={gripper} fill="#e11d48" opacity=".7"/>
+      <rect y={sheetH-gripper} width={sheetW} height={gripper} fill="var(--warn)" opacity=".7"/>
     </g>
   </svg>;
 }

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { completeSpec } from '../quotation/conversation';
 import { useTrial } from '../atelier/useTrial';
 import { money } from '../services/utils';
 import { useNavigate } from 'react-router-dom';
@@ -42,7 +43,7 @@ export function BasicSpec({ spec, onChange, materials = [], custom, setCustom, w
 }) {
   const set = (patch: Partial<PrintSpec>) => onChange({ ...spec, ...patch,
     ...('size' in patch || 'paper' in patch ? {requestedNup:undefined} : {}) });
-  const toggle = (name: string) => set(changeFinish(spec,name,spec.finishes.includes(name) ? 'remove' : 'add'));
+  const toggle = (name: string) => set(changeFinish(spec,name,spec.finishes.includes(name) ? 'exclude' : 'add'));
   const append = () => {
     const name = custom.trim();
     if (name && !spec.finishes.includes(name)) toggle(name);
@@ -120,12 +121,14 @@ export default function CustomerForm({ start, onClose, onDone }: {
   const first = templates.find(t => t.id === (start.templateId || previous?.templateId))
     ?? templates.find(t => t.id === 'T-' + spec?.product)
     ?? templates.find(t => t.product === spec?.product) ?? templates[0];
+  const origin = office ? '营业代录' : start.withFile ? '客户来稿' : start.design || start.message ? '对话询价' : '模板询价';
   const [request, setRequest] = useState<RequestInfo>(() => ({
-    name: start.name || previous?.name || first?.name || '', spec: spec || first?.spec,
+    name: start.name || previous?.name || (spec && !spec.product ? '' : first?.name) || '',
+    spec: spec ?? first?.spec ?? { finishes: [], notes: [] },
     templateId: first?.id || '', customer: start.customer || previous?.customer || (office ? '' : '访客'),
     contact: previous?.contact || '', po: revise?.request.po || '', due: revise?.request.due || '',
     description: start.message || (source ? '参考 ' + source.id + ' 再印，请重新核价。' : ''),
-    origin: source ? '历史翻单' : office ? '营业代录' : start.withFile ? '客户来稿' : start.design ? '对话询价' : '模板询价',
+    origin: source ? '历史翻单' : origin,
     sourceId: source?.id, design: start.design ?? previous?.design,
   }));
   const [custom, setCustom] = useState('');
@@ -135,17 +138,19 @@ export default function CustomerForm({ start, onClose, onDone }: {
   const quoteNow=!!(!source && !revise && !mismatch && validQty(request.spec.quantity||0) && request.spec.paper?.trim() && request.spec.size?.trim());
   const {trial,trialError,retryTrial}=useTrial({spec:request.spec,templateId:request.templateId},portal.catalogRevision,portal.simulation.settings.r1!==false,quoteNow);
   const noted = revise && quantityOptions(request.description).length < 2 ? parseQuantity(request.description) : undefined;
+  const descriptionLimit = revise ? 500 : 4000;
+  const tooLong = request.description.length > descriptionLimit;
   const noteKey = request.description + '/' + request.spec?.quantity;
   const conflict = noted !== undefined && validQty(noted) && noted !== request.spec?.quantity && kept !== noteKey;
   const [reading, setReading] = useState(false);
   const set = (patch: Partial<RequestInfo>) => setRequest(current => ({...current, ...patch}));
   const choose = (t: PublicTemplate) => {
     setCustom('');
-    set({ templateId: t.id, name: t.name, spec: t.spec, design: undefined, sourceId: undefined, origin: office ? '营业代录' : '模板询价' });
+    set({ templateId: t.id, name: t.name, spec: completeSpec(t.spec, spec), design: undefined, sourceId: undefined, origin });
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (reading || busy || !!custom.trim() || mismatch || conflict || (quoteNow && !trial)) return;
+    if (reading || busy || tooLong || !!custom.trim() || mismatch || conflict || (quoteNow && !trial)) return;
     setError('');
     const { spec } = request;
     if ((spec.quantityOptions?.length || 0) > 6) return setError('请将比较的印量调整至 6 档以内。');
@@ -172,12 +177,12 @@ export default function CustomerForm({ start, onClose, onDone }: {
     {!first && !revise ? <p className="empty-sm">暂无可用模板，请营业员先启用产品模板。</p> :
     <form className="stack quick-request" onSubmit={submit}>
       {ref && <p className="soft-note">{ref.id} · V{ref.version}　{revise ? '提交后本单进入新版本，旧报价不再有效。' : '沿用规格，不沿用旧价格或附件。'}</p>}
-      {mismatch && <p className="warning">当前品类的模板已停用。请重新选择合适的产品模板，或请营业员启用原模板。</p>}
+      {!request.spec.product ? <p className="soft-note">请选择产品模板，已填写的规格会一并带入。</p> : mismatch && <p className="warning">当前品类的模板已停用。请重新选择合适的产品模板，或请营业员启用原模板。</p>}
       {!revise && <div className="form-grid three">
         <Field label="产品模板">
           <select aria-label="产品模板" value={mismatch ? "" : request.templateId} disabled={!!source && first.id === source.request.templateId}
             onChange={e => choose(templates.find(t => t.id === e.target.value)!)}>
-            {mismatch && <option value="" disabled>重新选择模板</option>}
+            {mismatch && <option value="" disabled>请选择产品模板</option>}
             {templates.map(t => <option value={t.id} key={t.id}>{t.name}</option>)}
           </select>
         </Field>
@@ -185,7 +190,7 @@ export default function CustomerForm({ start, onClose, onDone }: {
         <Input label="客户称呼" value={request.customer} placeholder="公司或姓名" onChange={customer => set({customer})} max={80}/>
       </div>}
       {request.design && <p className="muted">当前效果稿 · {request.design.name}，仅供外观参考</p>}
-      <BasicSpec withAttributes spec={request.spec} onChange={spec => set({spec})} custom={custom} setCustom={setCustom} materials={portal.stockNames}/>
+      {request.spec.product && <BasicSpec withAttributes spec={request.spec} onChange={spec => set({spec})} custom={custom} setCustom={setCustom} materials={portal.stockNames}/>}
       {!revise && <details className="request-extra" open={Boolean(start.withFile || office || previous?.contact)}>
         <summary>上传采购单或稿件、填写交期和联系方式（选填）{file && ' · 已选文件'}</summary>
         <div className="form-grid three">
@@ -200,10 +205,11 @@ export default function CustomerForm({ start, onClose, onDone }: {
         </Field>
       </details>}
       <Field label={revise ? '变更或议价说明' : '需求原文与补充说明'}>
-        <textarea value={request.description} maxLength={revise ? 500 : 4000} rows={revise || request.description.length > 65 ? 3 : 2}
+        <textarea value={request.description} maxLength={descriptionLimit} aria-invalid={tooLong} rows={revise || request.description.length > 65 ? 3 : 2}
           placeholder={revise ? '例如改成 2 万张，请重新报价' : '可补充形状、重量、部件及分批配送要求'}
           onChange={e => set({description: e.target.value})}/>
       </Field>
+      {tooLong && <p className="warning" role="alert">说明共 {request.description.length} 字，请精简至 {descriptionLimit} 字以内再提交。</p>}
       {revise && office && <small className="muted">变更说明会在客户页显示。内部计价依据请填在后台核价说明中。</small>}
       {conflict && <div className="warning stack tight" role="alert">
         <span>说明中的印量与本单不同，请确认这次按哪个数量核价。</span>
@@ -219,7 +225,7 @@ export default function CustomerForm({ start, onClose, onDone }: {
           ? <button type="button" className="text-link" onClick={retryTrial}>{trialError} · 重试</button>
           : !trial ? '正在试算…' : trial.current.total===null?'需报价员补充核算':'含税参考价 '+money(trial.current.total)}</span>}
         <button type="button" className="btn ghost" onClick={onClose}>取消</button>
-        <button className="btn primary" disabled={busy || reading || !!custom.trim() || conflict || mismatch || (quoteNow && !trial)}>{busy || reading ? '正在提交…' : revise ? '提交变更并重核' : '提交询价'}</button>
+        <button className="btn primary" disabled={busy || reading || tooLong || !!custom.trim() || conflict || mismatch || (quoteNow && !trial)}>{busy || reading ? '正在提交…' : revise ? '提交变更并重核' : '提交询价'}</button>
       </div>
     </form>}
   </Modal>;

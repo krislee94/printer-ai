@@ -12,6 +12,7 @@ function setup(server) {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [react(), {
     name: 'local-quotation-service',
     configureServer: setup,

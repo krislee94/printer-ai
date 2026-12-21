@@ -35,25 +35,25 @@ export default function DarkroomDieline({spec,plan}:{spec:PrintSpec; plan?:Trial
     </div>
     <div className="dk-dieline-svg-area">
       {layout ? <svg viewBox="0 0 680 340" width="100%" style={{maxHeight:360}} aria-label="2D 刀版展开图">
-        <text x="340" y="28" textAnchor="middle" fill="#ADAAB5" fontSize="13">出血 {layout.bleed} mm · 展平 {flatW} × {flatH} mm</text>
+        <text x="340" y="28" textAnchor="middle" fill="var(--dk-text-2)" fontSize="13">出血 {layout.bleed} mm · 展平 {flatW} × {flatH} mm</text>
         <rect x={x-bleed} y={y-bleed} width={flatW*scale+bleed*2} height={flatH*scale+bleed*2} stroke="#696675" strokeDasharray="3 4" fill="none"/>
         {showCut && <rect x={x} y={y} width={flatW*scale} height={flatH*scale} stroke="#F43F5E" strokeWidth="1.6" fill="#E11D48" fillOpacity=".05"/>}
-        {fold && showFold && <g stroke="#38BDF8" strokeWidth="1.4" strokeDasharray="6 4">
+        {fold && showFold && <g stroke="var(--info)" strokeWidth="1.4" strokeDasharray="6 4">
           {[flap,panel,panel+w*scale,panel+(w+d)*scale].map((offset,i)=>
             <line key={i} x1={x+offset} y1={y} x2={x+offset} y2={y+flatH*scale}/>)}
           {[top,top+h*scale].map(offset=><line key={offset} x1={x} y1={y+offset} x2={x+flatW*scale} y2={y+offset}/>)}
         </g>}
         {showFoil && hasFoil && <g transform={'translate('+centerX+' '+centerY+') scale('+Math.min(1,(fold?w:flatW)*scale/175,(fold?h:flatH)*scale/105)+')'}>
           <rect x="-55" y="-24" width="110" height="48" rx="4" stroke="#D4A853" fill="#D4A853" fillOpacity=".09"/>
-          <path d="M-38 5 Q-16 -20 0 1 T38 -4" stroke="#E8C57B" strokeWidth="2" fill="none"/>
+          <path d="M-38 5 Q-16 -20 0 1 T38 -4" stroke="#9b6c23" strokeWidth="2" fill="none"/>
         </g>}
         {fold && w*scale>90 && h*scale>48 && <>
-          <text x={centerX} y={centerY-h*scale*.31} fontSize="12" textAnchor="middle" fill="#F4F4F5">主面</text>
-          <text x={centerX+(w+d)*scale} y={centerY} fontSize="12" textAnchor="middle" fill="#B6B3BE">背面</text>
+          <text x={centerX} y={centerY-h*scale*.31} fontSize="12" textAnchor="middle" fill="var(--dk-text-1)">主面</text>
+          <text x={centerX+(w+d)*scale} y={centerY} fontSize="12" textAnchor="middle" fill="var(--dk-text-2)">背面</text>
         </>}
         {fold && [d,w,d,w].map((n,i)=>n*scale>=38 && <text key={i} x={x+flap+[0,d,d+w,2*d+w][i]*scale+n*scale/2}
-          y={y+flatH*scale+26} textAnchor="middle" fill="#D1CEDC" fontSize="12">{n} mm</text>)}
-        <text x={x-22} y="170" textAnchor="middle" transform={'rotate(-90 '+(x-22)+' 170)'} fill="#B6B3BE" fontSize="12">{flatH} mm</text>
+          y={y+flatH*scale+26} textAnchor="middle" fill="var(--dk-text-2)" fontSize="12">{n} mm</text>)}
+        <text x={x-22} y="170" textAnchor="middle" transform={'rotate(-90 '+(x-22)+' 170)'} fill="var(--dk-text-2)" fontSize="12">{flatH} mm</text>
       </svg> : <span>待核对成品尺寸与原纸开度</span>}
     </div>
     <div className="dk-dieline-foot">

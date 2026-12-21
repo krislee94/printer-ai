@@ -5,6 +5,11 @@ import { DEFAULT_RULES, PRODUCTION_STAGES } from './simulation';
 
 export { PRODUCTION_STAGES };
 
+// 旧模拟工单保存的是站点根路径，展示时改为相对当前应用目录。
+export function orderImageSrc(src: string) {
+  return src.startsWith('/assets/') ? '.' + src : src;
+}
+
 interface CrossNotif {
   text: string;
   tone: 'ok' | 'alert' | 'gold';
@@ -12,7 +17,7 @@ interface CrossNotif {
 }
 
 function useView() {
-  const [notif, setNotif] = useState<CrossNotif>({text:'暗房在线', tone:'ok', to:'/'});
+  const [notif, setNotif] = useState<CrossNotif>({text:'打样工作台', tone:'ok', to:'/workspace'});
   const [selectedTrackOrderId,setSelectedTrackOrderId] = useState('');
   const [savedDraft,setDraft]=useState<Draft>();
   const [picture,setPicture]=useState<Picture>();
@@ -50,7 +55,7 @@ export function useAtelier() {
     if (!order || !office) return;
     if (await post({kind:'advance',orderId,stageIndex:order.stageIndex},'模拟进度已更新')) {
       view.setSelectedTrackOrderId(orderId);
-      view.setNotif({text:orderId+' · '+PRODUCTION_STAGES[order.stageIndex+1],tone:'gold',to:'/?stage=track&order='+orderId});
+      view.setNotif({text:orderId+' · '+PRODUCTION_STAGES[order.stageIndex+1],tone:'gold',to:'/workspace?stage=track&order='+encodeURIComponent(orderId)});
     }
   };
   const toggleAIRule=async (rule:string)=>{

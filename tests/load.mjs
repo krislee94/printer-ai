@@ -6,10 +6,11 @@ const vite = await createServer({
   configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: { server: createHttpServer() }, watch: null },
   optimizeDeps: { noDiscovery: true },
 });
-export const [pricing, workflow, seed, recipe, data, ai, api, exporter, draft, insights] = await Promise.all([
+export const [pricing, workflow, seed, recipe, data, ai, api, exporter, draft, insights, estimateSheet, conversation] = await Promise.all([
   '/src/services/pricing.ts', '/src/quotation/workflow.ts', '/src/quotation/seed.ts',
   '/src/quotation/recipe.ts', '/src/quotation/data.ts', '/src/services/ai.ts', '/server/api.mjs', '/src/quotation/export.ts',
   '/src/atelier/draft.ts', '/src/atelier/insights.ts',
+  '/src/components/EstimateSheetEditor.tsx', '/src/quotation/conversation.ts',
 ].map(file => vite.ssrLoadModule(file)));
 await vite.close();
 export const now = Date.parse('2026-12-15T01:00:00+08:00');

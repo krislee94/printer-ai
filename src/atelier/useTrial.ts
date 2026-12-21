@@ -18,7 +18,7 @@ export function useTrial(input:TrialRequest, catalogRevision:number, enabled:boo
         setResponse({key,error:'本次试算超时，请检查服务后重试。'});
       },10000);
       try {
-        const result=await fetch('/api/estimate',{
+        const result=await fetch('./api/estimate',{
           method:'POST',headers:{'Content-Type':'application/json','X-Demo-Role':'customer'},
           signal:controller.signal,body,
         });

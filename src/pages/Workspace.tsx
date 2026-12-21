@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useFlash, usePortal, usePost } from '../quotation/session';
 import { generateDesigns } from '../services/ai';
 import { money, uid, fmtTime } from '../services/utils';
 import { PRODUCTS } from '../services/catalog';
 import { validQty } from '../services/pricing';
-import { PRODUCTION_STAGES, useAtelier } from '../atelier/store';
+import { orderImageSrc, PRODUCTION_STAGES, useAtelier } from '../atelier/store';
 import { applyPicture, chatDraft, readPicture, sampleDraft, tierQuantities, toggleFinish, type Draft, type Picture } from '../atelier/draft';
 import { useTrial } from '../atelier/useTrial';
 import { finishText } from '../quotation/spec';
@@ -40,6 +40,35 @@ const message=(text:string,options:Partial<Message>={}):Message=>({
 const describe=(s:PrintSpec)=>[quantityText(s),s.size,s.paper,finishText(s,'素面'),s.requestedNup?s.requestedNup+' 拼':''].filter(Boolean).join(' · ');
 
 export default function Workspace() {
+  const [params] = useSearchParams();
+  const { inquiries } = usePortal();
+  const { workspace } = useAtelier();
+  const stage = params.get('stage');
+  const sourceId = stage === 'quote' || stage === 'track' ? null : params.get('id');
+  const source = inquiries.find(q => q.id === sourceId);
+  const [loadedId, setLoadedId] = useState('');
+
+  // 仅在进入指定单据时复制规格，避免服务轮询覆盖正在编辑的打样稿。
+  useLayoutEffect(() => {
+    if (!source && loadedId) setLoadedId('');
+    if (!source || loadedId === source.id) return;
+    const { spec, templateId, customer, name, design } = source.request;
+    workspace.setDraft({ spec: { ...spec, brandName: spec.brandName || customer }, templateId, customer, name });
+    workspace.setVariant(design?.layout === 'modern' ? 1 : design?.layout === 'bold' ? 2 : 0);
+    workspace.setPicture(undefined);
+    workspace.setInquiryId(source.id);
+    setLoadedId(source.id);
+  }, [source, loadedId, workspace]);
+
+  if (sourceId !== null && !source) return <div className="empty card">
+    <p>未找到这张询价单，无法载入打样规格。</p>
+    <Link className="btn primary" to="/inquiries">查看我的询价</Link>
+  </div>;
+  if (source && source.id !== loadedId) return null;
+  return <Studio/>;
+}
+
+function Studio() {
   const [params,setParams]=useSearchParams();
   const navigate=useNavigate();
   const portal=usePortal();
@@ -60,10 +89,10 @@ export default function Workspace() {
   const [previous,setPrevious]=useState<PrintSpec>();
   const [reading,setReading]=useState(false);
   const [uploading,setUploading]=useState(false);
-  const [showDesign,setShowDesign]=useState(false);
+  const [showDesign,setShowDesign]=useState(!!inquiryId);
   const [messages,setMessages]=useState<Message[]>(()=>[
     message('我想定制「'+productName+'」，请帮我核对规格和报价。',{sender:'user'}),
-    message('已载入'+(savedDraft?'上次的打样规格':'示例')+'。'+describe(spec)+'。可以直接告诉我想改的数量、尺寸和工艺。',{preview:true}),
+    message('已载入'+(inquiryId ? inquiryId+' 的打样稿' : savedDraft ? '上次的打样规格' : '示例')+'。'+describe(spec)+'。可以直接告诉我想改的数量、尺寸和工艺。',{preview:true}),
   ]);
   const chatEndRef=useRef<HTMLDivElement>(null);
   const fileInputRef=useRef<HTMLInputElement>(null);
@@ -73,9 +102,8 @@ export default function Workspace() {
   },[messages.length,picture]);
   const rawStage=params.get('stage') as StageTab;
   const stageTab=['darkroom','dieline','quote','track'].includes(rawStage)?rawStage:'darkroom';
-  const targetId=params.get('id') || (stageTab==='quote'?'':inquiryId);
-  const activeInquiry=targetId ? portal.inquiries.find(q=>q.id===targetId) :
-    portal.inquiries.find(q=>q.status==='待您确认') || portal.inquiries[0];
+  const targetId=params.get('id') ?? inquiryId;
+  const activeInquiry=portal.inquiries.find(q=>q.id===targetId);
   const pendingConfirmCount=portal.inquiries.filter(q=>q.status==='待您确认').length;
   const track=atelier.orders.find(o=>o.inquiryId===activeInquiry?.id && !!o.inquiryId && o.version===activeInquiry?.version);
   const orderId=params.get('order') || atelier.selectedTrackOrderId;
@@ -86,7 +114,6 @@ export default function Workspace() {
     ? portal.inquiries.find(q=>q.id===activeOrder.inquiryId && q.version===activeOrder.version) : undefined;
   const reviewedInquiry=stageTab==='track'?orderInquiry:activeInquiry;
   const selectQuote=(id:string)=>{
-    setInquiryId(id);
     setParams({stage:'quote',id},{replace:true});
   };
   const selectOrder=(order:string)=>{
@@ -94,8 +121,12 @@ export default function Workspace() {
     setParams({stage:'track',order},{replace:true});
   };
   const switchStage=(stage:StageTab)=>{
-    if (stage==='quote' && (orderInquiry || activeInquiry)) return selectQuote((orderInquiry || activeInquiry)!.id);
-    if (stage==='track' && stageTab==='track') return;
+    if (stage===stageTab) return;
+    if ((stage==='darkroom' || stage==='dieline') && reviewedInquiry && reviewedInquiry.id!==inquiryId) {
+      return setParams({stage, id:reviewedInquiry.id},{replace:true});
+    }
+    if (stage==='quote' && reviewedInquiry) return selectQuote(reviewedInquiry.id);
+    if (stage==='quote' && stageTab==='track') return navigate('/inquiries');
     if (stage==='track' && (stageTab==='quote' || targetId)) {
       if (track) return selectOrder(track.id);
       if (targetId || activeInquiry) return setParams({stage, id:targetId || activeInquiry!.id},{replace:true});
@@ -113,12 +144,16 @@ export default function Workspace() {
   const plan=trial?.current;
   const suggestion=trial?.suggestion;
   const paperDisplay=plan?.paper || spec.paper;
-  const heroImageSrc=productType==='box'?'/assets/tea-box-hero.jpg':'/assets/voucher-stickers.jpg';
+  const heroImageSrc=productType==='box'?'./assets/tea-box-hero.jpg':'./assets/voucher-stickers.jpg';
   const heroFrameClass=['dk-hero-frame',...CRAFT_OPTIONS.filter(c=>spec.finishes.includes(c.specName)).map(c=>'craft-'+c.key)].join(' ');
   const add=(...items:Message[])=>setMessages(old=>[...old,...items].slice(-60));
   const update=(next:Draft)=>{
     setError('');setPrevious(undefined);
-    if (next.spec.product!==productType) {setVariant(0);setPicture(undefined);setShowDesign(false);}
+    if (next.spec.product!==productType) {
+      setVariant(0);setPicture(undefined);setShowDesign(false);
+      setInquiryId('');
+      setParams({}, {replace:true});
+    }
     setDraft(next);
   };
   const setSpec=(spec:PrintSpec)=>update({...draft,spec});
@@ -151,7 +186,7 @@ export default function Workspace() {
     setUploading(true);
     try {
       const next:Picture=file? await readPicture(file,isRuleEnabled('r5')) : {
-        preview:'/assets/competitor-box-ref.jpg',theme:'高级黑金',color:'',finishes:['烫金','击凸/压纹','覆哑膜'],
+        preview:'./assets/competitor-box-ref.jpg',theme:'高级黑金',color:'',finishes:['烫金','击凸/压纹','覆哑膜'],
       };
       setPicture(next);
       setIntent('photo');
@@ -216,8 +251,12 @@ export default function Workspace() {
     }
   };
 
-  const submitted=(id:string)=>{
+  const submitted=(id:string, submittedDraft:Draft = draft)=>{
     setNotif({text:id+' 已送核价',tone:'gold',to:'/?stage=quote&id='+id});
+    const { spec, templateId, customer, name } = submittedDraft;
+    setDraft({ spec, templateId, customer, name });
+    if (spec.product !== productType) setVariant(0);
+    setInquiryId(id);
     selectQuote(id);
     setPicture(undefined);
     add(message('已提交询价 '+id+'。可在正式报价单中查看当前进度。',{inquiryId:id}));
@@ -261,7 +300,7 @@ export default function Workspace() {
       <aside className="dk-col-chat" aria-label="AI 印艺总监对话">
         <div className="dk-panel-head">
           <div className="dk-panel-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E11D48" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--dk-vermilion)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
             </svg>
             AI 印艺总监
@@ -643,7 +682,7 @@ export default function Workspace() {
               <div className="dk-quote-paper">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14 }}>
                   <div>
-                    <div style={{ fontSize: 17, fontWeight: 600 }}>{targetId?'未找到对应询价':'尚未提交本次正式核价'}</div>
+                    <div style={{ fontSize: 17, fontWeight: 600 }}>{targetId?'未找到对应询价':portal.inquiries.length?'请选择上方的询价单':'尚未提交本次正式核价'}</div>
                     <div style={{ color: 'var(--dk-text-2)', marginTop: 4 }}>
                       可在全部询价中查看已有记录，或返回暗房打样。
                     </div>
@@ -687,7 +726,7 @@ export default function Workspace() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                   <img
-                    src={activeOrder.img}
+                    src={orderImageSrc(activeOrder.img)}
                     alt={activeOrder.product}
                     style={{ width: 74, height: 56, borderRadius: 10, objectFit: 'cover', border: '1px solid var(--dk-border-default)' }}
                   />
@@ -724,7 +763,7 @@ export default function Workspace() {
                         )}
                       </div>
                       <div style={{ fontSize: 12, fontWeight: 600 }}>{st}</div>
-                      <div style={{ fontSize: 11, color: done ? '#6EE7B7' : current ? '#FDA4AF' : 'var(--dk-text-3)' }}>
+                      <div style={{ fontSize: 11, color: done ? 'var(--dk-success)' : current ? 'var(--dk-vermilion)' : 'var(--dk-text-3)' }}>
                         {done ? '已完成' : current ? '当前工序' : '待排程'}
                       </div>
                     </div>
@@ -777,7 +816,7 @@ export default function Workspace() {
       <aside className="dk-col-inspector" aria-label="实时规格与降本估算">
         <div className="dk-panel-head">
           <div className="dk-panel-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4A853" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--dk-info)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <polygon points="12 2 2 7 12 12 22 7 12 2" />
               <polyline points="2 17 12 22 22 17" />
               <polyline points="2 12 12 17 22 12" />

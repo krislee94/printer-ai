@@ -31,6 +31,9 @@ function attachment(action) {
 }
 
 export function createApi(dir, customerUrl = '') {
+  // Both reverse-proxy paths share one explicit HTTPS origin. The upstream
+  // host must still be loopback. Never derive the origin from forwarded headers.
+  const publicOrigin = customerUrl.startsWith('https://') ? new URL(customerUrl).origin : undefined;
   const path = join(dir, 'inquiries.json');
   const instance = randomUUID();
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -48,7 +51,8 @@ export function createApi(dir, customerUrl = '') {
   else read();
   return async function api(req, res, customerOnly = false) {
     const url = req.url.split('?')[0];
-    if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) return json(res, 403, { error: '只允许本机同源访问' });
+    const origin = publicOrigin ?? 'http://' + req.headers.host;
+    if (req.headers.origin && req.headers.origin !== origin) return json(res, 403, { error: '只允许同源访问' });
     if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(req.headers.host || '')) return json(res, 403, {error:'仅限本机演示'});
     const role = req.headers['x-demo-role'] || 'customer';
     if (!['sales', 'pricer', 'admin', 'customer'].includes(role) || (customerOnly && role !== 'customer')) return json(res, 403, { error: '无此岗位权限' });
