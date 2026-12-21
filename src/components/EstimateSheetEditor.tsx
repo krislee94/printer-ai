@@ -25,6 +25,16 @@ const printPending = (p: PaperLine) => p.press !== '不印刷' && (!positive(p.p
 const operationPending = (op: Operation, units: number) =>
   !positive(op.price) || !positive(op.factor) || !positive(units) || !op.name.trim() || (op.group === '外发' && !op.vendor.trim());
 
+function OperationCostInput({ label, value, step = 'any', onChange }: {
+  label: string; value: number; step?: number | 'any'; onChange: (value: number) => void;
+}) {
+  return <label className="estimate-cost-input">
+    <span>{label}</span>
+    <input aria-label={label} type="number" min="0" step={step} value={value}
+      onChange={event => onChange(Number(event.target.value))}/>
+  </label>;
+}
+
 // 与台账共用同一组小计。印前、印刷已分别包含用纸产生的版费和印工。
 export function estimateSections(recipe: Recipe, result: Estimate) {
   const { costs } = result;
@@ -130,9 +140,16 @@ function OperationCells({ item, line, choices, edit, remove }: {
         <select className="estimate-basis" aria-label={'计价方式 · ' + name} value={basis} onChange={e => edit({ basis: e.target.value as Operation['basis'] })}>
           {bases.map(b => <option key={b}>{b}</option>)}
         </select>
+        <div className="estimate-operation-costs" title="工艺成本 = max(最低收费，计量 × 单价 × 系数 + 开机费)">
+          <OperationCostInput label={'最低收费 · ' + name} value={item.minimum} onChange={minimum => edit({ minimum })}/>
+          <OperationCostInput label={'开机费 · ' + name} value={item.setup} onChange={setup => edit({ setup })}/>
+          <OperationCostInput label={'计价系数 · ' + name} value={item.factor} step={0.01} onChange={factor => edit({ factor })}/>
+        </div>
         {group === '外发' && <input aria-label={'外发加工商 · ' + name} placeholder="填写加工商" value={vendor} maxLength={100}
           aria-invalid={!vendor.trim()} onChange={e => edit({ vendor: e.target.value })}/>}
-      </> : <>{name || '未命名'}<small>{basis}{vendor && ' · ' + vendor}</small></>}
+      </> : <>{name || '未命名'}<small>{basis}{vendor && ' · ' + vendor}</small>
+        <small>最低 {money(item.minimum)} · 开机 {money(item.setup)} · 系数 {item.factor}</small>
+      </>}
     </td>
     <td>{edit ? <Num label={'工艺单价 · ' + name} nullable value={price} placeholder="待核价" onChange={price => edit({ price })}/>
       : price ?? '—'}</td>
@@ -171,8 +188,8 @@ export default function EstimateSheetEditor(props: Props) {
         <option value="" disabled>＋ 从工艺库添加</option>
         {choices.map(p => <option key={p.code} value={p.code}>{p.name} · {p.price ?? '待核价'} / {p.basis}</option>)}
       </select>}
-      <button type="button" aria-label={'新增' + group + '品质或工艺'} onClick={() =>
-        add({ ...newProcess(), group, basis: '手填数量', pinned: true })}>＋ 新增品质 / 工艺</button>
+      <button type="button" aria-label={'新增' + group + '工艺成本'} onClick={() =>
+        add({ ...newProcess(), group, basis: '手填数量', pinned: true })}>＋ 新增工艺成本</button>
     </>;
     const cells = recipe.operations.flatMap((op, index) => op.group === group
       ? [<OperationCells key={op.id} item={op} line={result.operations[index]} choices={choices}
@@ -274,7 +291,7 @@ export default function EstimateSheetEditor(props: Props) {
   const source = [...new Set(papers.map(({ item }) => item.material.source))].join('、');
   return <section className="estimate-sheet" aria-label="内部估价单">
     <div className="estimate-sheet-note">
-      <span>{setRecipe ? '浅绿色单元格可编辑，工艺数量按计价方式自动折算。' : '当前版本只读'}</span>
+      <span>{setRecipe ? '浅绿色单元格可编辑，工艺成本 = max(最低收费，计量 × 单价 × 系数 + 开机费)。' : '当前版本只读'}</span>
       <span>金额单位　元</span>
     </div>
     <div className="estimate-sheet-scroll" role="region" aria-label="报价表明细，可横向滚动" tabIndex={0}>

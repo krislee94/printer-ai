@@ -43,3 +43,18 @@ test('数码机型在数码栏展示，外发缺价时隐藏实报金额并允�
   assert.match(html, /实报出总额<\/th><td><span class="estimate-pending">待核价/);
   assert.equal(html.match(/<th scope="col">工艺<\/th>/g).length, 15);
 });
+
+test('估价单工艺行可直接录入单价、最低收费、开机费和计价系数，并按规则计算成本', () => {
+  const sample = fixture();
+  const process = recipe.operation({ ...recipe.newProcess(), group: '装订加工', name: '局部UV', basis: '每件', price: 0.1, factor: 2, minimum: 5000, setup: 100 });
+  sample.r.operations.push(process);
+  const { html, result } = render(sample, true);
+  const line = result.operations.at(-1);
+  assert.equal(line.amount, 5000);
+  assert.equal(result.costs.装订加工, 5600);
+  assert.match(html, /最低收费 · 局部UV/);
+  assert.match(html, /开机费 · 局部UV/);
+  assert.match(html, /计价系数 · 局部UV/);
+  assert.match(html, /工艺成本 = max/);
+  assert.match(html, /新增印前工艺成本/);
+});

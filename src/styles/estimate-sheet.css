@@ -135,6 +135,18 @@
 .estimate-sheet :is(select, input):focus { border-color: #1b916c; outline: 1px solid #1b916c; outline-offset: 0; }
 .estimate-sheet .estimate-basis { margin-top: 2px; color: #536f68; font-size: 11px; }
 .estimate-sheet .estimate-basis + input { margin-top: 2px; }
+.estimate-operation-costs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px dotted #b8d7cb;
+}
+.estimate-cost-input { display: grid; min-width: 0; gap: 1px; color: #527269; font-size: 9px; line-height: 1.1; }
+.estimate-cost-input span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.estimate-cost-input input { min-height: 22px !important; height: 22px !important; padding: 1px !important; font-size: 11px !important; }
+.estimate-operation-costs + input { margin-top: 3px; }
 .estimate-count { margin-top: 2px; color: #536f68; }
 .estimate-auto { color: #526e64; font-size: 11px; border-bottom: 1px dotted currentColor; }
 .estimate-auto[aria-pressed=true] { color: var(--sheet-accent); }
